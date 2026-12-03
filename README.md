@@ -1,5 +1,8 @@
 # Pixel Art Nodes for ComfyUI
 
+[![Get the Solstice-80M model on Hugging Face](https://img.shields.io/badge/Hugging%20Face-Solstice--80M-FFD21E?logo=huggingface)](https://huggingface.co/ThalisAI/solstice-80m)
+[![Try the Solstice WebGPU demo on Hugging Face Spaces](https://img.shields.io/badge/Spaces-Try%20WebGPU%20demo-579ACA?logo=huggingface)](https://huggingface.co/spaces/ThalisAI/solstice-80m-webgpu)
+
 Generate native 32×32 transparent pixel sprites from Solstice-80M or Nyx Image 36M. No VAE or KSampler is needed.
 
 1. Put this repo in `ComfyUI/custom_nodes/comfyui-pixel-art-nodes`. Using **ComfyUI's Python**, run `python -m pip install -r requirements.txt`. For ONNX, also install **one** of `onnxruntime` (CPU) or `onnxruntime-gpu` (NVIDIA CUDA). Native models use the existing ComfyUI torch install.
