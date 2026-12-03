@@ -268,24 +268,23 @@ NODE_DISPLAY_NAME_MAPPINGS.update(
 )
 
 from .clip import ClipEncode, ClipLoader
-from .picker import FIELDS, choices
+from .download import fetch
+from .picker import FIELDS, choices, release_files, rows as release_rows
 
 
 class ModelPicker(Loader):
+    DESCRIPTION = (
+        "Choose any published release file. Files marked ⬇ are not downloaded yet; "
+        "running the workflow downloads them from the pinned Hugging Face revision "
+        "into models/pixel_art, with progress on this node. "
+        + BF16_WARNING
+    )
+
     @classmethod
     def INPUT_TYPES(cls):
-        rows = sorted(
-            choices(),
-            key=lambda k: (
-                k[0] != "Solstice",
-                k[1] != "r80-1202",
-                k[2] != "safetensors",
-                k[3] != "teacher",
-                k,
-            ),
-        )
+        rows = release_rows()
         required = {
-            name: (list(dict.fromkeys(row[i] for row in rows)) or ["not installed"],)
+            name: (list(dict.fromkeys(row[i] for row in rows)),)
             for i, name in enumerate(FIELDS)
         }
         required["family"] = (required["family"][0], {"pixel_art_rows": rows})
@@ -293,15 +292,40 @@ class ModelPicker(Loader):
 
     @classmethod
     def VALIDATE_INPUTS(cls, family, release, weight, student):
-        filename = choices().get((family, release, weight, student))
-        return (
-            Loader.VALIDATE_INPUTS(filename)
-            if filename
-            else "No installed file matches these choices. Preserve the upstream release paths under models/pixel_art."
-        )
+        key = (family, release, weight, student)
+        filename = choices().get(key) or release_files().get(key)
+        if filename is None:
+            return "No published release file matches these choices."
+        return Loader.VALIDATE_INPUTS(filename)
 
     def load(self, family, release, weight, student):
-        return super().load(family, choices()[family, release, weight, student])
+        key = (family, release, weight, student)
+        filename = choices().get(key)
+        if filename:
+            return super().load(family, filename)
+        from comfy import model_management as mm
+        from comfy.utils import ProgressBar
+
+        bar = ProgressBar(100)
+        path = fetch(
+            key,
+            lambda done, total: total and bar.update_absolute(done * 100 // total, 100),
+            mm.throw_exception_if_processing_interrupted,
+        )
+        _announce_download(key, path)
+        return (Spec(family, path),)
+
+
+def _announce_download(key, path):
+    """Tell open browsers to refresh their downloaded markers."""
+    try:
+        from server import PromptServer
+
+        PromptServer.instance.send_sync(
+            "pixel_art.downloaded", {"key": list(key), "path": path.name}
+        )
+    except (ImportError, AttributeError):
+        pass
 
 
 Loader.DEPRECATED = Encode.DEPRECATED = True

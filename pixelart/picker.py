@@ -1,18 +1,46 @@
-"""Index installed release files by graph-friendly choices, not filenames."""
+"""Index release files by graph-friendly choices, not filenames."""
 
 from pathlib import Path
 import folder_paths
 from .backend import CATALOG
 
 FIELDS = ("family", "release", "weight", "student")
+NYX_FILE = "nyx-image-36m.safetensors"
+NYX_KEY = ("Nyx", "36m", "safetensors", "base")
+# Pinned upstream revisions (see NOTICE); downloads never float to a newer commit.
+SOURCES = {
+    "Solstice": ("ThalisAI/solstice-80m", "51e7acef316fea3adbbb3bfd9c19fcb29537534d"),
+    "Nyx": ("Bhoidy/nyx-image-36m", "3ac6af2a911f9d23525751a6bcc8689742690a0e"),
+}
+
+
+def catalog_key(relpath):
+    """Map an upstream release path to its (family, release, weight, student)."""
+    if relpath == NYX_FILE:
+        return NYX_KEY
+    kind, release, *rest = relpath.split("/")
+    return (
+        "Solstice",
+        release,
+        "safetensors" if kind == "pytorch" else Path(rest[-1]).stem,
+        Path(rest[0]).stem,
+    )
+
+
+def release_files():
+    """Every published file this plugin can run, installed or not."""
+    files = {catalog_key(p): p for p in CATALOG}
+    files[NYX_KEY] = NYX_FILE
+    return files
 
 
 def choices():
+    """Installed files: {key: filename relative to models/pixel_art}."""
     rows = {}
     for filename in folder_paths.get_filename_list("pixel_art"):
         path = Path(filename)
-        if path.name == "nyx-image-36m.safetensors":
-            key = ("Nyx", "36m", "safetensors", "base")
+        if path.name == NYX_FILE:
+            key = NYX_KEY
         else:
             parts = path.as_posix().split("/")
             match = next(
@@ -25,16 +53,26 @@ def choices():
             )
             if not match:
                 continue
-            kind, release, *rest = match.split("/")
-            key = (
-                "Solstice",
-                release,
-                "safetensors" if kind == "pytorch" else Path(rest[-1]).stem,
-                Path(rest[0]).stem,
-            )
+            key = catalog_key(match)
         if key in rows:
             raise ValueError(
                 f"Duplicate installed checkpoint for {key}: {filename} and {rows[key]}"
             )
         rows[key] = filename
     return rows
+
+
+def rows():
+    """All release choices in menu order, each with an installed flag."""
+    installed = choices()
+    keys = sorted(
+        release_files(),
+        key=lambda k: (
+            k[0] != "Solstice",
+            k[1] != "r80-1202",
+            k[2] != "safetensors",
+            k[3] != "teacher",
+            k,
+        ),
+    )
+    return [[*k, k in installed] for k in keys]
