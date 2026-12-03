@@ -151,7 +151,7 @@ class Sampler:
             "required": {
                 "model": ("PIXEL_MODEL",),
                 "conditioning": ("PIXEL_CONDITION",),
-                "seed": ("INT", {"default": 0, "min": 0, "max": 2**64 - 1}),
+                "seed": ("INT", {"default": 0, "min": 0, "max": 2**64 - 1, "control_after_generate": True}),
                 "steps": (
                     "INT",
                     {
@@ -265,4 +265,56 @@ NODE_CLASS_MAPPINGS.update(
 NODE_DISPLAY_NAME_MAPPINGS.update(
     PixelArtCornerKey="Connected Corner Chroma Key",
     PixelArtSilhouetteMasks="Sprite Silhouette Masks",
+)
+
+from .clip import ClipEncode, ClipLoader
+from .picker import FIELDS, choices
+
+
+class ModelPicker(Loader):
+    @classmethod
+    def INPUT_TYPES(cls):
+        rows = sorted(
+            choices(),
+            key=lambda k: (
+                k[0] != "Solstice",
+                k[1] != "r80-1202",
+                k[2] != "safetensors",
+                k[3] != "teacher",
+                k,
+            ),
+        )
+        required = {
+            name: (list(dict.fromkeys(row[i] for row in rows)) or ["not installed"],)
+            for i, name in enumerate(FIELDS)
+        }
+        required["family"] = (required["family"][0], {"pixel_art_rows": rows})
+        return {"required": required}
+
+    @classmethod
+    def VALIDATE_INPUTS(cls, family, release, weight, student):
+        filename = choices().get((family, release, weight, student))
+        return (
+            Loader.VALIDATE_INPUTS(filename)
+            if filename
+            else "No installed file matches these choices. Preserve the upstream release paths under models/pixel_art."
+        )
+
+    def load(self, family, release, weight, student):
+        return super().load(family, choices()[family, release, weight, student])
+
+
+Loader.DEPRECATED = Encode.DEPRECATED = True
+ModelPicker.DEPRECATED = False
+NODE_CLASS_MAPPINGS.update(
+    PixelArtModelPicker=ModelPicker,
+    PixelArtTextEncoderLoader=ClipLoader,
+    PixelArtClipEncode=ClipEncode,
+)
+NODE_DISPLAY_NAME_MAPPINGS.update(
+    PixelArtLoader="Pixel Art Model (legacy)",
+    PixelArtEncode="Pixel Art Text Encode (legacy)",
+    PixelArtModelPicker="Pixel Art Model",
+    PixelArtTextEncoderLoader="Pixel Art Text Encoder Loader",
+    PixelArtClipEncode="Pixel Art Text Encode",
 )

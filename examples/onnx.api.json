@@ -1,21 +1,25 @@
 {
   "1": {
-    "class_type": "PixelArtLoader",
+    "class_type": "PixelArtModelPicker",
     "inputs": {
       "family": "Solstice",
-      "checkpoint": "onnx/s80-1201/student-5-step/int8_dynamic.onnx"
+      "release": "s80-1201",
+      "weight": "int8_dynamic",
+      "student": "student-5-step"
     }
   },
   "2": {
-    "class_type": "PixelArtEncode",
+    "class_type": "PixelArtClipEncode",
     "inputs": {
       "model": [
         "1",
         0
       ],
       "prompt": "golden crown with rubies",
-      "encoder_path": "",
-      "allow_download": false
+      "clip": [
+        "5",
+        0
+      ]
     }
   },
   "3": {
@@ -43,6 +47,12 @@
         0
       ],
       "filename_prefix": "PixelArt-onnx"
+    }
+  },
+  "5": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
     }
   }
 }

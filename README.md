@@ -7,8 +7,8 @@ Generate native 32×32 transparent pixel sprites from Solstice-80M or Nyx Image 
 
 1. Put this repo in `ComfyUI/custom_nodes/comfyui-pixel-art-nodes`. Using **ComfyUI's Python**, run `python -m pip install -r requirements.txt`. For ONNX, also install **one** of `onnxruntime` (CPU) or `onnxruntime-gpu` (NVIDIA CUDA). Native models use the existing ComfyUI torch install.
 2. From [Solstice](https://huggingface.co/ThalisAI/solstice-80m) copy the desired `pytorch/...` or `onnx/...` file into `ComfyUI/models/pixel_art/`, preserving its relative path. For [Nyx](https://huggingface.co/Bhoidy/nyx-image-36m) put `nyx-image-36m.safetensors` there. No model weights are bundled. Place adapters under `ComfyUI/models/loras/`. Restart ComfyUI after installing the plugin.
-3. Under **Pixel Art**, connect **Model → Text Encode** and connect **Model + Text Encode → Sampler → Save Image**. Choose the matching family. For an adapter, route Model through **Pixel Art LoRA** into the sampler. These nodes use their own socket types, not CLIP/MODEL. LoRAs only change the generator, not the encoder.
-4. Supply a local Hugging Face encoder directory (tokenizer, config and weights) or leave `encoder_path` empty to use the HF cache. `allow_download` is off by default; enable it to fetch the matching tower at execution time. Solstice uses `google/t5gemma-2b-2b-ul2`; Nyx uses `google/siglip-base-patch16-224`. Upstream access terms apply. Write a short object description; the encoder supplies the training prefix.
+3. In **Pixel Art Model**, choose family → release → weight format → teacher/student. Each menu narrows to installed files. Connect its output to **Pixel Art Text Encode** and **Pixel Art Sampler**.
+4. Connect **Pixel Art Text Encoder Loader → CLIP → Pixel Art Text Encode**. Select a complete HF encoder directory under `models/text_encoders` (config, tokenizer and weights), or the matching offline HF cache entry. Solstice needs `google/t5gemma-2b-2b-ul2`; Nyx needs `google/siglip-base-patch16-224`. This loader uses Comfy's standard CLIP type and model management. Other CLIP loaders must implement the matching tower, token length, attention mask and pooling; generic SD CLIP is not a substitute. The prompt node applies the family template; changing the prompt does not reload weights. Connect its conditioning to the sampler and the sampler to **Save Image**. Old graphs retain their original legacy nodes.
 5. Leave `steps=0` to use the checkpoint's trained schedule. The optional `solver` defaults to `checkpoint`; select `euler` or `heun` only to override it as in the Solstice CLI. Native Solstice uses upstream BF16 autocast on capable CUDA devices. `guidance=4` is the upstream default. Set `preview_every=0` to disable previews without disabling progress. The IMAGE is BHWC RGBA; MASK is 1 where transparent. Use nearest-exact scaling for larger sprites.
 
 ## Formats
@@ -21,7 +21,9 @@ See [NOTICE](NOTICE) for pinned sources and licenses. To check local weights, ru
 
 ## Examples and verification
 
-[Native Solstice](examples/solstice.api.json), [ONNX Solstice](examples/onnx.api.json) and [Nyx](examples/nyx.api.json) are ComfyUI **API-format prompts**. Submit the JSON as the `prompt` field of a `/prompt` request to your own ComfyUI instance, or wire the four nodes as described above. Each example has a matching rendered PNG in [verification](verification/).
+Canvas workflows (drag onto ComfyUI): [Solstice](examples/solstice.json), [Solstice ONNX](examples/onnx.json), [Nyx](examples/nyx.json).
+
+[Native Solstice](examples/solstice.api.json), [ONNX Solstice](examples/onnx.api.json) and [Nyx](examples/nyx.api.json) are ComfyUI **API-format prompts**. Submit the JSON as the `prompt` field of a `/prompt` request to your own ComfyUI instance, or wire the nodes as described above. Each example has a matching rendered PNG in [verification](verification/).
 
 Offline CPU validation: all 12 Solstice native files and all 21 CPU-compatible ONNX files produced finite 32×32 tensors. Seven BF16-compute files require CUDA; CUDA execution was not verified here. The loader leaves them visible and reports the limitation before inference. All three example graphs saved RGBA images, both text encoders matched upstream exactly, and LoRA checks covered six published Solstice styles and a synthetic adapter for native Nyx.
 

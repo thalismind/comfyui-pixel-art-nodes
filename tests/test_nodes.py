@@ -52,6 +52,11 @@ class NodeTests(unittest.TestCase):
         self.assertIn("CUDA", Loader.VALIDATE_INPUTS("bf16.onnx"))
         self.assertIs(Loader.VALIDATE_INPUTS("bf16w.onnx"), True)
 
+    def test_seed_widget(self):
+        kind, options = Sampler.INPUT_TYPES()["required"]["seed"]
+        self.assertEqual(kind, "INT")
+        self.assertIs(options["control_after_generate"], True)
+
     def test_sampler(self):
         model = Spec("Nyx", Path("unused"))
         cond = ("Nyx", (torch.tensor([1.0]),), (torch.tensor([0.0]),))

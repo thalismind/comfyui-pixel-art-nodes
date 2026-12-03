@@ -1,21 +1,25 @@
 {
   "1": {
-    "class_type": "PixelArtLoader",
+    "class_type": "PixelArtModelPicker",
     "inputs": {
       "family": "Nyx",
-      "checkpoint": "nyx-image-36m.safetensors"
+      "release": "36m",
+      "weight": "safetensors",
+      "student": "base"
     }
   },
   "2": {
-    "class_type": "PixelArtEncode",
+    "class_type": "PixelArtClipEncode",
     "inputs": {
       "model": [
         "1",
         0
       ],
       "prompt": "golden crown with rubies",
-      "encoder_path": "",
-      "allow_download": false
+      "clip": [
+        "5",
+        0
+      ]
     }
   },
   "3": {
@@ -43,6 +47,12 @@
         0
       ],
       "filename_prefix": "PixelArt-nyx"
+    }
+  },
+  "5": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Nyx (HF cache)"
     }
   }
 }

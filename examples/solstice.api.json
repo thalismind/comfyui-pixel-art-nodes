@@ -1,21 +1,25 @@
 {
   "1": {
-    "class_type": "PixelArtLoader",
+    "class_type": "PixelArtModelPicker",
     "inputs": {
       "family": "Solstice",
-      "checkpoint": "pytorch/r80-1202/student-20-step.safetensors"
+      "release": "r80-1202",
+      "weight": "safetensors",
+      "student": "student-20-step"
     }
   },
   "2": {
-    "class_type": "PixelArtEncode",
+    "class_type": "PixelArtClipEncode",
     "inputs": {
       "model": [
         "1",
         0
       ],
       "prompt": "golden crown with rubies",
-      "encoder_path": "",
-      "allow_download": false
+      "clip": [
+        "5",
+        0
+      ]
     }
   },
   "3": {
@@ -43,6 +47,12 @@
         0
       ],
       "filename_prefix": "PixelArt-solstice"
+    }
+  },
+  "5": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
     }
   }
 }
