@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 import torch
 from pixelart.backend import CATALOG, Graph, Native
-from pixelart.sampling import sample
+from pixelart.sampling import native, sample
 
 
 def main(root, device):
@@ -28,7 +28,7 @@ def main(root, device):
                 torch.ones(1, 64, dtype=torch.bool, device=b.device),
                 torch.zeros(1, 2304, device=b.device),
             )
-            out = sample(b, cond, cond, 2, 4.0, 42, b.sampler)
+            out = sample(b, cond, cond, 2, 4.0, 42, native(b.sampler))
             assert out.shape == (1, 4, 32, 32) and out.isfinite().all()
             print("PASS", path, flush=True)
             del b

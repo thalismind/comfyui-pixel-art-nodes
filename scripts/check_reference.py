@@ -10,7 +10,7 @@ from comfy.cli_args import args
 args.cpu = True
 from pixelart.nodes import Encode, Spec, rgba
 from pixelart.backend import Native
-from pixelart.sampling import sample
+from pixelart.sampling import native, sample
 import generate as sol
 from nyx_v2 import text as nt, sampler as ns
 
@@ -51,7 +51,7 @@ def main():
         for path in paths:
             b = Native(family, path, device)
             steps = b.steps
-            x = sample(b, pos, neg, steps, 4.0, 42, b.sampler)
+            x = sample(b, pos, neg, steps, 4.0, 42, native(b.sampler))
             if family == "Solstice":
                 ref = sol.sample(
                     sol.TorchBackend(path, device), *expected, steps, 4.0, 42, b.sampler

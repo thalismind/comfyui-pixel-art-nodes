@@ -112,3 +112,15 @@ class NodeTests(unittest.TestCase):
                 1.0,
                 0,
             )
+
+
+class SchedulerDefaultTests(unittest.TestCase):
+    def test_sampler_defaults_are_exact_upstream(self):
+        optional = Sampler.INPUT_TYPES()["optional"]
+        self.assertEqual(optional["solver"][0][0], "checkpoint")
+        self.assertEqual(optional["scheduler"][1]["default"], "pixel_art_uniform")
+        import inspect
+
+        params = inspect.signature(Sampler.generate).parameters
+        self.assertEqual(params["scheduler"].default, "pixel_art_uniform")
+        self.assertEqual(params["solver"].default, "checkpoint")

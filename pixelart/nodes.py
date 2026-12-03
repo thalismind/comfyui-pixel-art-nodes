@@ -6,7 +6,7 @@ import torch
 from PIL import Image
 
 from .backend import BF16_WARNING, Graph, Native
-from .sampling import sample
+from .sampling import native, sample, sampler_names, scheduler_names
 
 FOLDER = "pixel_art"
 folder_paths.add_model_folder_path(FOLDER, str(Path(folder_paths.models_dir) / FOLDER))
@@ -166,11 +166,21 @@ class Sampler:
             },
             "optional": {
                 "solver": (
-                    ["checkpoint", "euler", "heun"],
+                    ["checkpoint", *sampler_names()],
                     {
-                        "tooltip": "Use checkpoint unless intentionally comparing solvers. Distilled students are trained for Euler."
+                        "tooltip": "Use checkpoint unless intentionally comparing solvers. Distilled students are trained for Euler. "
+                        "pixel_art_euler and pixel_art_heun are this module's upstream-verified Solstice integrators (checkpoint picks one). "
+                        "The rest, including plain euler and heun, are ComfyUI's samplers run as a flow model."
                     },
-                )
+                ),
+                "scheduler": (
+                    scheduler_names(),
+                    {
+                        "default": "pixel_art_uniform",
+                        "tooltip": "pixel_art_uniform is this module's exact uniform 1→0 grid, the one every release was trained and verified on. "
+                        "The rest are ComfyUI's schedulers; simple matches it only when steps divide 1000, and distilled students may degrade on others."
+                    },
+                ),
             },
         }
 
@@ -184,6 +194,7 @@ class Sampler:
         guidance,
         preview_every,
         solver="checkpoint",
+        scheduler="pixel_art_uniform",
     ):
         from comfy import model_management as mm
         from comfy.utils import ProgressBar
@@ -218,9 +229,10 @@ class Sampler:
             steps,
             guidance,
             seed,
-            backend.sampler if solver == "checkpoint" else solver,
+            native(backend.sampler) if solver == "checkpoint" else solver,
             progress,
             mm.throw_exception_if_processing_interrupted,
+            scheduler,
         )
         image = rgba(x, model.family).float() / 255
         return image, 1 - image[..., 3]
