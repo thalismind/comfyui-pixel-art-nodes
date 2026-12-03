@@ -1,0 +1,22 @@
+test_diagonal_border (test_experimental.PixelTests.test_diagonal_border) ... ok
+test_grid_methods (test_experimental.PixelTests.test_grid_methods) ... ok
+test_missing_and_double (test_experimental.PixelTests.test_missing_and_double) ... ok
+test_outline_box (test_experimental.PixelTests.test_outline_box) ... ok
+test_diagonal_and_enclosed_key (test_masking.MaskTests.test_diagonal_and_enclosed_key) ... ok
+test_key_tolerance_and_invalid_patch (test_masking.MaskTests.test_key_tolerance_and_invalid_patch) ... ok
+test_trainer_threshold_ring_and_mask (test_masking.MaskTests.test_trainer_threshold_ring_and_mask) ... ok
+test_lora (test_nodes.NodeTests.test_lora) ... ok
+test_provider (test_nodes.NodeTests.test_provider) ... WARNING:root:WARNING: You need pytorch with cu130 or higher to use optimized CUDA operations.
+WARNING WARNING WARNING
+If you are on nvidia 20 series and above it is required that you update your pytorch to cu130 or higher.
+
+ok
+test_sampler (test_nodes.NodeTests.test_sampler) ... ok
+test_nodes_and_examples (test_release.ReleaseTests.test_nodes_and_examples) ... ok
+test_published_variants (test_release.ReleaseTests.test_published_variants) ... ok
+test_cfg_window_and_self_condition (test_sampling.FlowTests.test_cfg_window_and_self_condition) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.594s
+
+OK

@@ -1,0 +1,28 @@
+name: Pixel art node tests
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  cpu-tests:
+    runs-on: ubuntu-latest
+    container: python:3.12-bookworm
+    timeout-minutes: 25
+    env:
+      COMFY_REV: 9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac
+      HF_HUB_OFFLINE: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch tested ComfyUI revision
+        run: |
+          git init -q /tmp/comfy-ci
+          git -C /tmp/comfy-ci fetch --depth=1 https://github.com/Comfy-Org/ComfyUI.git "$COMFY_REV"
+          git -C /tmp/comfy-ci checkout --detach FETCH_HEAD
+      - name: Install CPU dependencies (no model downloads)
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.10.0 torchvision==0.25.0
+          python -m pip install -r requirements.txt -r /tmp/comfy-ci/requirements.txt
+      - name: Run offline node and workflow tests
+        env:
+          PYTHONPATH: /tmp/comfy-ci
+        run: python -m unittest discover -s tests -v

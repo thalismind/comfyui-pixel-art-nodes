@@ -1,0 +1,162 @@
+{
+  "onnx/r80-1202/student-10-step/bf16.onnx": [
+    10,
+    "euler"
+  ],
+  "onnx/r80-1202/student-10-step/bf16w.onnx": [
+    10,
+    "euler"
+  ],
+  "onnx/r80-1202/student-10-step/fp32.onnx": [
+    10,
+    "euler"
+  ],
+  "onnx/r80-1202/student-10-step/int8_dynamic.onnx": [
+    10,
+    "euler"
+  ],
+  "onnx/r80-1202/student-20-step/bf16.onnx": [
+    20,
+    "euler"
+  ],
+  "onnx/r80-1202/student-20-step/bf16w.onnx": [
+    20,
+    "euler"
+  ],
+  "onnx/r80-1202/student-20-step/fp32.onnx": [
+    20,
+    "euler"
+  ],
+  "onnx/r80-1202/student-20-step/int8_dynamic.onnx": [
+    20,
+    "euler"
+  ],
+  "onnx/r80-1202/student-5-step/bf16.onnx": [
+    5,
+    "euler"
+  ],
+  "onnx/r80-1202/student-5-step/bf16w.onnx": [
+    5,
+    "euler"
+  ],
+  "onnx/r80-1202/student-5-step/fp32.onnx": [
+    5,
+    "euler"
+  ],
+  "onnx/r80-1202/student-5-step/int8_dynamic.onnx": [
+    5,
+    "euler"
+  ],
+  "onnx/r80-1202/teacher/bf16.onnx": [
+    30,
+    "heun"
+  ],
+  "onnx/r80-1202/teacher/bf16w.onnx": [
+    30,
+    "heun"
+  ],
+  "onnx/r80-1202/teacher/fp32.onnx": [
+    30,
+    "heun"
+  ],
+  "onnx/r80-1202/teacher/int8_dynamic.onnx": [
+    30,
+    "heun"
+  ],
+  "onnx/s80-1201/student-10-step/bf16.onnx": [
+    10,
+    "euler"
+  ],
+  "onnx/s80-1201/student-10-step/bf16w.onnx": [
+    10,
+    "euler"
+  ],
+  "onnx/s80-1201/student-10-step/fp32.onnx": [
+    10,
+    "euler"
+  ],
+  "onnx/s80-1201/student-10-step/int8_dynamic.onnx": [
+    10,
+    "euler"
+  ],
+  "onnx/s80-1201/student-5-step/bf16.onnx": [
+    5,
+    "euler"
+  ],
+  "onnx/s80-1201/student-5-step/bf16w.onnx": [
+    5,
+    "euler"
+  ],
+  "onnx/s80-1201/student-5-step/fp32.onnx": [
+    5,
+    "euler"
+  ],
+  "onnx/s80-1201/student-5-step/int8_dynamic.onnx": [
+    5,
+    "euler"
+  ],
+  "onnx/s80-1201/teacher/bf16.onnx": [
+    40,
+    "euler"
+  ],
+  "onnx/s80-1201/teacher/bf16w.onnx": [
+    40,
+    "euler"
+  ],
+  "onnx/s80-1201/teacher/fp32.onnx": [
+    40,
+    "euler"
+  ],
+  "onnx/s80-1201/teacher/int8_dynamic.onnx": [
+    40,
+    "euler"
+  ],
+  "pytorch/r80-1202/student-20-step.safetensors": [
+    20,
+    "euler"
+  ],
+  "pytorch/r80-1202/teacher.safetensors": [
+    30,
+    "heun"
+  ],
+  "pytorch/s80-1201-100k/guidance-40-step.safetensors": [
+    40,
+    "euler"
+  ],
+  "pytorch/s80-1201-100k/student-10-step.safetensors": [
+    10,
+    "euler"
+  ],
+  "pytorch/s80-1201-100k/student-20-step.safetensors": [
+    20,
+    "euler"
+  ],
+  "pytorch/s80-1201-100k/student-5-step.safetensors": [
+    5,
+    "euler"
+  ],
+  "pytorch/s80-1201-100k/teacher.safetensors": [
+    40,
+    "euler"
+  ],
+  "pytorch/s80-1201/guidance-40-step.safetensors": [
+    40,
+    "euler"
+  ],
+  "pytorch/s80-1201/student-10-step.safetensors": [
+    10,
+    "euler"
+  ],
+  "pytorch/s80-1201/student-20-step.safetensors": [
+    20,
+    "euler"
+  ],
+  "pytorch/s80-1201/student-5-step.safetensors": [
+    5,
+    "euler"
+  ],
+  "pytorch/s80-1201/teacher.safetensors": [
+    40,
+    "euler"
+  ]
+}

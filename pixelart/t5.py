@@ -1,0 +1,44 @@
+"""Adapted from pinned Solstice generate.py: offline loading."""
+
+import torch
+
+
+class TextEncoder:
+    def __init__(self, name, device, local_files_only=True):
+        from transformers import AutoTokenizer, T5GemmaEncoderModel
+
+        self.device = device
+        self.tokenizer = AutoTokenizer.from_pretrained(
+            name, local_files_only=local_files_only
+        )
+        self.tokenizer.padding_side = "right"
+        dtype = torch.bfloat16 if device.type == "cuda" else torch.float32
+        self.encoder = (
+            T5GemmaEncoderModel.from_pretrained(
+                name,
+                local_files_only=local_files_only,
+                dtype=dtype,
+                is_encoder_decoder=False,
+            )
+            .to(device)
+            .eval()
+            .requires_grad_(False)
+        )
+
+    @torch.inference_mode()
+    def encode(self, prompt):
+        # The empty string is deliberately unprefixed: it is the unconditional prompt.
+        strings = ["pixel art, 32px, <caption>".replace("<caption>", prompt), ""]
+        batch = self.tokenizer(
+            strings,
+            padding="max_length",
+            max_length=64,
+            truncation=True,
+            return_tensors="pt",
+        ).to(self.device)
+        mask = batch.attention_mask.bool()
+        hidden = self.encoder(**batch).last_hidden_state.float()
+        hidden = torch.where(mask[..., None], hidden, 0.0)
+        pool = hidden.sum(1) / mask.sum(1).clamp(min=1)[:, None]
+        condition = (hidden, mask, pool)
+        return tuple(x[0:1] for x in condition), tuple(x[1:2] for x in condition)

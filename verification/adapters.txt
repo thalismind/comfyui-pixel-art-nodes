@@ -1,0 +1,7 @@
+PASS Solstice cyberpunk
+PASS Solstice ghost
+PASS Solstice knight
+PASS Solstice monochrome
+PASS Solstice princess
+PASS Solstice slime
+PASS Nyx native adapter; branch isolation and strength

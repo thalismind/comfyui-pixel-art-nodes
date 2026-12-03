@@ -1,0 +1,48 @@
+{
+  "1": {
+    "class_type": "PixelArtLoader",
+    "inputs": {
+      "family": "Solstice",
+      "checkpoint": "onnx/s80-1201/student-5-step/int8_dynamic.onnx"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "prompt": "golden crown with rubies",
+      "encoder_path": "",
+      "allow_download": false
+    }
+  },
+  "3": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "2",
+        0
+      ],
+      "steps": 0,
+      "seed": 42,
+      "guidance": 4.0,
+      "preview_every": 2
+    }
+  },
+  "4": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        0
+      ],
+      "filename_prefix": "PixelArt-onnx"
+    }
+  }
+}

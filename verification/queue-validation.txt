@@ -1,0 +1,1 @@
+PASS: Model loader exposes BF16 tooltip; CPU queue returned HTTP 400 with node-specific remediation before inference.

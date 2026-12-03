@@ -1,0 +1,48 @@
+{
+  "model_type": "solstice",
+  "model_class": "SolsticeGenerator",
+  "image_size": 32,
+  "constructor": {
+    "text_dim": 2304,
+    "pool_dim": 2304,
+    "text_tokens": 64,
+    "text_norm": true,
+    "cond_dim": 384,
+    "outer_blocks": 2,
+    "core_blocks": 20,
+    "outer_dim": 256,
+    "core_dim": 384,
+    "outer_heads": 4,
+    "core_heads": 6,
+    "outer_hidden": 768,
+    "core_hidden": 1024,
+    "stem": 64,
+    "channels": 4,
+    "phase_up": false,
+    "ada_rank": 0,
+    "guidance": false,
+    "pred": "v",
+    "self_cond": false,
+    "pix_blocks": 0
+  },
+  "text_encoder": {
+    "name": "google/t5gemma-2b-2b-ul2",
+    "frozen": true,
+    "pooling": "mean",
+    "prompt_template": "pixel art, 32px, <caption>"
+  },
+  "sampling": {
+    "solver": "euler",
+    "teacher_steps": 40,
+    "teacher_cfg": 4.0,
+    "guidance_interval_end": 0.75,
+    "distilled_guidance_range": [1.0, 7.0]
+  },
+  "weights": {
+    "format": "safetensors",
+    "selection": "ema"
+  },
+  "student_constructor": {
+    "guidance": true
+  }
+}

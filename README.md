@@ -1,0 +1,48 @@
+# Pixel Art Nodes for ComfyUI
+
+Generate native 32×32 transparent pixel sprites from Solstice-80M or Nyx Image 36M. No VAE or KSampler is needed.
+
+1. Put this repo in `ComfyUI/custom_nodes/comfyui-pixel-art-nodes`. Using **ComfyUI's Python**, run `python -m pip install -r requirements.txt`. For ONNX, also install **one** of `onnxruntime` (CPU) or `onnxruntime-gpu` (NVIDIA CUDA). Native models use the existing ComfyUI torch install.
+2. From [Solstice](https://huggingface.co/ThalisAI/solstice-80m) copy the desired `pytorch/...` or `onnx/...` file into `ComfyUI/models/pixel_art/`, preserving its relative path. For [Nyx](https://huggingface.co/Bhoidy/nyx-image-36m) put `nyx-image-36m.safetensors` there. No model weights are bundled. Place adapters under `ComfyUI/models/loras/`. Restart ComfyUI after installing the plugin.
+3. Under **Pixel Art**, connect **Model → Text Encode** and connect **Model + Text Encode → Sampler → Save Image**. Choose the matching family. For an adapter, route Model through **Pixel Art LoRA** into the sampler. These nodes use their own socket types, not CLIP/MODEL. LoRAs only change the generator, not the encoder.
+4. Supply a local Hugging Face encoder directory (tokenizer, config and weights) or leave `encoder_path` empty to use the HF cache. `allow_download` is off by default; enable it to fetch the matching tower at execution time. Solstice uses `google/t5gemma-2b-2b-ul2`; Nyx uses `google/siglip-base-patch16-224`. Upstream access terms apply. Write a short object description; the encoder supplies the training prefix.
+5. Leave `steps=0` to use the checkpoint's trained schedule. The optional `solver` defaults to `checkpoint`; select `euler` or `heun` only to override it as in the Solstice CLI. Native Solstice uses upstream BF16 autocast on capable CUDA devices. `guidance=4` is the upstream default. Set `preview_every=0` to disable previews without disabling progress. The IMAGE is BHWC RGBA; MASK is 1 where transparent. Use nearest-exact scaling for larger sprites.
+
+## Formats
+
+See [release inventory](pixelart/catalog.json) for exact paths and default steps/solver. Teacher interval CFG, distilled guidance inputs and r80 teacher self-conditioning are selected automatically. ONNX `bf16` requires CUDA ORT (flagged in the loader tooltip and at queue validation on CPU), `bf16w` stores BF16 weights but computes FP32, and `int8_dynamic` uses CPU. An unsupported graph/provider combination is an error; the plugin does not substitute another checkpoint. Nyx uses native safetensors with 30-step Heun; Nyx ONNX and pickle files are not supported.
+
+LoRAs are safetensors with exact linear module names and `.A`/`.B` or `.lora_A.weight`/`.lora_B.weight` factors. Scale is `strength × alpha/rank` with global `alpha` metadata (default: actual rank). Train against the same architecture; the published Solstice style LoRAs target the **r80 teacher**. Include the adapter's trigger in your prompt. Stack nodes to combine patches; no changes are written back to disk. ONNX graphs are baked and cannot receive native LoRAs.
+
+See [NOTICE](NOTICE) for pinned sources and licenses. To check local weights, run `python -m scripts.check_matrix /path/to/solstice-80m cpu` (or `cuda`); each exact file gets a two-step real forward smoke test with synthetic conditioning, not an image-quality score.
+
+## Examples and verification
+
+[Native Solstice](examples/solstice.api.json), [ONNX Solstice](examples/onnx.api.json) and [Nyx](examples/nyx.api.json) are ComfyUI **API-format prompts**. Submit the JSON as the `prompt` field of a `/prompt` request to your own ComfyUI instance, or wire the four nodes as described above. Each example has a matching rendered PNG in [verification](verification/).
+
+Offline CPU validation: all 12 Solstice native files and all 21 CPU-compatible ONNX files produced finite 32×32 tensors. Seven BF16-compute files require CUDA; CUDA execution was not verified here. The loader leaves them visible and reports the limitation before inference. All three example graphs saved RGBA images, both text encoders matched upstream exactly, and LoRA checks covered six published Solstice styles and a synthetic adapter for native Nyx.
+
+## Experimental sprite cleanup
+
+Under **Pixel Art → Experimental**, use either reducer on an existing image, with no generator or encoder loaded. Wire `Load Image`'s IMAGE **and MASK** for transparent PNGs, or pass an RGBA IMAGE directly. All three nodes accept batches and return RGBA plus the inverse-alpha Comfy mask.
+
+- **Grid Downsample (NumPy)**: choose *color vote* to preserve a real RGBA tuple from each cell (a tied center wins), *median* for per-channel noise reduction, or *center* for a single aligned sample. Scale is source pixels per output pixel. Both dimensions must divide evenly; nothing is silently cropped.
+- **Outline-Aware Box Downsample**: use on a sprite with a foreground alpha mask. Searches for an offset that splits fewer dark runs, votes on opacity, averages fill colors, and preserves small dark features such as paired eyes. Like the research kernel it includes a transparent grid margin: each dimension is `floor(input / scale) + 2`. Not a fixed-canvas resize.
+- **Sprite Border Repair**: a separate optional pass, best used on native-resolution sprites. **4-neighbor** (default) finds silhouette pixels touching transparency horizontally or vertically. **8-neighbor** also counts diagonal touches. Both preserve alpha, fill eligible gaps in dark outlines and thin isolated doubled pixels, rather than outlining every edge. The interior-line safeguards remain four-connected in both modes.
+
+Typical chain: `Load Image → Grid Downsample → Sprite Border Repair → Save Image`. For generated 32×32 sprites, skip the reducer and connect the sampler directly to repair.
+
+For masking before or after conversion:
+
+- **Connected Corner Chroma Key** estimates a key from one corner or all four. It removes matching pixels only if they connect to an image edge; enclosed details survive. Tolerance is Euclidean RGB distance on 8-bit channels. Use 8-neighbor for the original keyer, or 4-neighbor to stop at diagonal contacts. The image stays full size; connect a reducer next if desired.
+- **Sprite Silhouette Masks** applies Solstice's 127/128 byte-alpha cutoff and exports binary RGBA, foreground, the two-sided outline ring used by the trainer, and transparency. Foreground and transparency are complements. Neither node trains or loads a model.
+
+## Tests and CI
+
+[GitHub Actions](.github/workflows/test.yml) and [Forgejo Actions](.forgejo/workflows/test.yml) run the weight-free CPU suite on pushes and pull requests against a pinned ComfyUI checkout. From an environment with the plugin and ComfyUI dependencies installed:
+
+```sh
+HF_HUB_OFFLINE=1 PYTHONPATH=/path/to/ComfyUI python -m unittest discover -s tests -v
+```
+
+The suite checks node sockets and example graphs, solver guidance and self-conditioning, LoRA isolation, mask polarity, repair connectivity, preview pixels and the release inventory. The heavyweight `scripts/check_matrix.py`, `scripts/check_reference.py` and `scripts/check_adapters.py` checks are separate: they need locally installed release files and are not silently skipped as CI passes.

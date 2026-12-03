@@ -1,0 +1,7 @@
+# torch is supplied by ComfyUI. Install exactly one ONNX Runtime separately.
+transformers>=4.57,<6
+sentencepiece
+safetensors
+pillow
+numpy
+scipy

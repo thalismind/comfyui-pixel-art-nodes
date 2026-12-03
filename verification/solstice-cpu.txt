@@ -1,0 +1,40 @@
+CUDA REQUIRED (not executed) onnx/r80-1202/student-10-step/bf16.onnx
+PASS onnx/r80-1202/student-10-step/bf16w.onnx
+PASS onnx/r80-1202/student-10-step/fp32.onnx
+PASS onnx/r80-1202/student-10-step/int8_dynamic.onnx
+CUDA REQUIRED (not executed) onnx/r80-1202/student-20-step/bf16.onnx
+PASS onnx/r80-1202/student-20-step/bf16w.onnx
+PASS onnx/r80-1202/student-20-step/fp32.onnx
+PASS onnx/r80-1202/student-20-step/int8_dynamic.onnx
+CUDA REQUIRED (not executed) onnx/r80-1202/student-5-step/bf16.onnx
+PASS onnx/r80-1202/student-5-step/bf16w.onnx
+PASS onnx/r80-1202/student-5-step/fp32.onnx
+PASS onnx/r80-1202/student-5-step/int8_dynamic.onnx
+CUDA REQUIRED (not executed) onnx/r80-1202/teacher/bf16.onnx
+PASS onnx/r80-1202/teacher/bf16w.onnx
+PASS onnx/r80-1202/teacher/fp32.onnx
+PASS onnx/r80-1202/teacher/int8_dynamic.onnx
+CUDA REQUIRED (not executed) onnx/s80-1201/student-10-step/bf16.onnx
+PASS onnx/s80-1201/student-10-step/bf16w.onnx
+PASS onnx/s80-1201/student-10-step/fp32.onnx
+PASS onnx/s80-1201/student-10-step/int8_dynamic.onnx
+CUDA REQUIRED (not executed) onnx/s80-1201/student-5-step/bf16.onnx
+PASS onnx/s80-1201/student-5-step/bf16w.onnx
+PASS onnx/s80-1201/student-5-step/fp32.onnx
+PASS onnx/s80-1201/student-5-step/int8_dynamic.onnx
+CUDA REQUIRED (not executed) onnx/s80-1201/teacher/bf16.onnx
+PASS onnx/s80-1201/teacher/bf16w.onnx
+PASS onnx/s80-1201/teacher/fp32.onnx
+PASS onnx/s80-1201/teacher/int8_dynamic.onnx
+PASS pytorch/r80-1202/student-20-step.safetensors
+PASS pytorch/r80-1202/teacher.safetensors
+PASS pytorch/s80-1201-100k/guidance-40-step.safetensors
+PASS pytorch/s80-1201-100k/student-10-step.safetensors
+PASS pytorch/s80-1201-100k/student-20-step.safetensors
+PASS pytorch/s80-1201-100k/student-5-step.safetensors
+PASS pytorch/s80-1201-100k/teacher.safetensors
+PASS pytorch/s80-1201/guidance-40-step.safetensors
+PASS pytorch/s80-1201/student-10-step.safetensors
+PASS pytorch/s80-1201/student-20-step.safetensors
+PASS pytorch/s80-1201/student-5-step.safetensors
+PASS pytorch/s80-1201/teacher.safetensors

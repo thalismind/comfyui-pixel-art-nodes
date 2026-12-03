@@ -1,0 +1,268 @@
+from dataclasses import dataclass, replace
+from pathlib import Path
+
+import folder_paths
+import torch
+from PIL import Image
+
+from .backend import BF16_WARNING, Graph, Native
+from .sampling import sample
+
+FOLDER = "pixel_art"
+folder_paths.add_model_folder_path(FOLDER, str(Path(folder_paths.models_dir) / FOLDER))
+
+
+@dataclass(frozen=True)
+class Spec:
+    family: str
+    path: Path
+    adapters: tuple = ()
+
+
+class Loader:
+    CATEGORY = "Pixel Art"
+    FUNCTION = "load"
+    RETURN_TYPES = ("PIXEL_MODEL",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        names = [
+            n
+            for n in folder_paths.get_filename_list(FOLDER)
+            if n.endswith((".safetensors", ".onnx"))
+        ]
+        return {
+            "required": {
+                "family": (["Solstice", "Nyx"],),
+                "checkpoint": (names, {"tooltip": BF16_WARNING}),
+            }
+        }
+
+    DESCRIPTION = BF16_WARNING
+
+    @classmethod
+    def VALIDATE_INPUTS(cls, checkpoint):
+        if Path(checkpoint).name == "bf16.onnx":
+            from comfy import model_management as mm
+
+            if mm.get_torch_device().type != "cuda":
+                return BF16_WARNING
+        return True
+
+    def load(self, family, checkpoint):
+        path = Path(folder_paths.get_full_path_or_raise(FOLDER, checkpoint))
+        if family == "Nyx" and path.suffix != ".safetensors":
+            raise ValueError("Select the Nyx safetensors checkpoint")
+        return (Spec(family, path),)
+
+
+class Adapter:
+    CATEGORY = "Pixel Art"
+    FUNCTION = "apply"
+    RETURN_TYPES = ("PIXEL_MODEL",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        names = [
+            n
+            for n in folder_paths.get_filename_list("loras")
+            if n.endswith(".safetensors")
+        ]
+        return {
+            "required": {
+                "model": ("PIXEL_MODEL",),
+                "adapter": (names,),
+                "strength": ("FLOAT", {"default": 1.0, "min": -8.0, "max": 8.0}),
+            }
+        }
+
+    def apply(self, model, adapter, strength):
+        if model.path.suffix == ".onnx":
+            raise ValueError("LoRAs require native safetensors, not baked ONNX graphs")
+        patch = folder_paths.get_full_path_or_raise("loras", adapter), strength
+        return (replace(model, adapters=(*model.adapters, patch)),)
+
+
+class Encode:
+    CATEGORY = "Pixel Art"
+    FUNCTION = "encode"
+    RETURN_TYPES = ("PIXEL_CONDITION",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "model": ("PIXEL_MODEL",),
+                "prompt": ("STRING", {"multiline": True}),
+                "encoder_path": ("STRING", {"default": ""}),
+                "allow_download": ("BOOLEAN", {"default": False}),
+            }
+        }
+
+    @torch.inference_mode()
+    def encode(self, model, prompt, encoder_path="", allow_download=False):
+        from comfy import model_management as mm
+
+        device = mm.text_encoder_device()
+        if model.family == "Solstice":
+            from .t5 import TextEncoder
+
+            encoder = TextEncoder(
+                encoder_path or "google/t5gemma-2b-2b-ul2", device, not allow_download
+            )
+            cond = encoder.encode(prompt)
+        else:
+            from .siglip import SiglipTextEncoder, wrap_prompt, SIGLIP_MODEL_NAME
+
+            encoder = SiglipTextEncoder(
+                encoder_path or SIGLIP_MODEL_NAME,
+                device,
+                local_files_only=not allow_download,
+            )
+            batch = encoder.encode([wrap_prompt(prompt), ""])
+            cond = [
+                tuple(v[i : i + 1] for v in (batch.tokens, batch.mask, batch.pool))
+                for i in range(2)
+            ]
+        return ((model.family, *(tuple(x.cpu() for x in c) for c in cond)),)
+
+
+def rgba(x, family):
+    x = x.detach().cpu().float().clamp(-1, 1)
+    alpha = x[:, 3:] > 0 if family == "Solstice" else (x[:, 3:] + 1) * 127.5 >= 128
+    rgb = ((x[:, :3] + 1) * 127.5).round() * alpha
+    return (
+        torch.cat([rgb, alpha * 255], 1)
+        .to(torch.uint8)
+        .permute(0, 2, 3, 1)
+        .contiguous()
+    )
+
+
+class Sampler:
+    CATEGORY = "Pixel Art"
+    FUNCTION = "generate"
+    RETURN_TYPES = ("IMAGE", "MASK")
+    RETURN_NAMES = ("rgba", "transparency")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "model": ("PIXEL_MODEL",),
+                "conditioning": ("PIXEL_CONDITION",),
+                "seed": ("INT", {"default": 0, "min": 0, "max": 2**64 - 1}),
+                "steps": (
+                    "INT",
+                    {
+                        "default": 0,
+                        "min": 0,
+                        "max": 256,
+                        "tooltip": "0 uses checkpoint default",
+                    },
+                ),
+                "guidance": ("FLOAT", {"default": 4.0, "min": 0.0, "max": 20.0}),
+                "preview_every": ("INT", {"default": 1, "min": 0, "max": 256}),
+            },
+            "optional": {
+                "solver": (
+                    ["checkpoint", "euler", "heun"],
+                    {
+                        "tooltip": "Use checkpoint unless intentionally comparing solvers. Distilled students are trained for Euler."
+                    },
+                )
+            },
+        }
+
+    @torch.inference_mode()
+    def generate(
+        self,
+        model,
+        conditioning,
+        seed,
+        steps,
+        guidance,
+        preview_every,
+        solver="checkpoint",
+    ):
+        from comfy import model_management as mm
+        from comfy.utils import ProgressBar
+
+        if model.family != conditioning[0]:
+            raise ValueError("Encoder and generator families must match")
+        device = mm.get_torch_device()
+        backend = (
+            Graph(model.path, device)
+            if model.path.suffix == ".onnx"
+            else Native(model.family, model.path, device, model.adapters)
+        )
+        steps = steps or backend.steps
+        bar = ProgressBar(steps)
+
+        def progress(i, x):
+            preview = None
+            if preview_every and (i % preview_every == 0 or i == steps):
+                img = Image.fromarray(rgba(x, model.family)[0].numpy()).resize(
+                    (256, 256), Image.Resampling.NEAREST
+                )
+                preview = ("PNG", img, None)
+            bar.update_absolute(i, steps, preview)
+
+        cond, uncond = (
+            tuple(x.to(backend.device) for x in c) for c in conditioning[1:]
+        )
+        x = sample(
+            backend,
+            cond,
+            uncond,
+            steps,
+            guidance,
+            seed,
+            backend.sampler if solver == "checkpoint" else solver,
+            progress,
+            mm.throw_exception_if_processing_interrupted,
+        )
+        image = rgba(x, model.family).float() / 255
+        return image, 1 - image[..., 3]
+
+
+NODE_CLASS_MAPPINGS = {
+    "PixelArtLoader": Loader,
+    "PixelArtLoRA": Adapter,
+    "PixelArtEncode": Encode,
+    "PixelArtSampler": Sampler,
+}
+NODE_DISPLAY_NAME_MAPPINGS = dict(
+    zip(
+        NODE_CLASS_MAPPINGS,
+        [
+            "Pixel Art Model",
+            "Pixel Art LoRA",
+            "Pixel Art Text Encode",
+            "Pixel Art Sampler",
+        ],
+    )
+)
+
+from .experimental import BorderRepair, GridDownsample, OutlineBox
+
+NODE_CLASS_MAPPINGS.update(
+    PixelArtGridDownsample=GridDownsample,
+    PixelArtOutlineBox=OutlineBox,
+    PixelArtBorderRepair=BorderRepair,
+)
+NODE_DISPLAY_NAME_MAPPINGS.update(
+    PixelArtGridDownsample="Grid Downsample (NumPy)",
+    PixelArtOutlineBox="Outline-Aware Box Downsample",
+    PixelArtBorderRepair="Sprite Border Repair",
+)
+
+from .masking import CornerKey, SilhouetteMasks
+
+NODE_CLASS_MAPPINGS.update(
+    PixelArtCornerKey=CornerKey, PixelArtSilhouetteMasks=SilhouetteMasks
+)
+NODE_DISPLAY_NAME_MAPPINGS.update(
+    PixelArtCornerKey="Connected Corner Chroma Key",
+    PixelArtSilhouetteMasks="Sprite Silhouette Masks",
+)

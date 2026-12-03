@@ -1,0 +1,5 @@
+PASS Solstice conditional and unconditional encoder outputs (exact)
+PASS Solstice teacher.safetensors 30 heun reference trajectory; max abs diff 0.0
+PASS Solstice student-20-step.safetensors 20 euler reference trajectory; max abs diff 0.0
+PASS Nyx conditional and unconditional encoder outputs (exact)
+PASS Nyx nyx-image-36m.safetensors 30 heun reference trajectory; max abs diff 2.9355287551879883e-06

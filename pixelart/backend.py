@@ -1,0 +1,165 @@
+"""Backends share a small velocity interface; no global model or RNG state."""
+
+import json
+from pathlib import Path
+
+import numpy as np
+import torch
+from safetensors import safe_open
+from safetensors.torch import load_file
+
+from .nyx import NyxRGBAHourglassDiT
+from .solstice import SolsticeGenerator
+
+ROOT = Path(__file__).parent
+CATALOG = json.loads((ROOT / "catalog.json").read_text())
+
+
+class Native:
+    def __init__(self, family, path, device, adapters=()):
+        self.device = torch.device(device)
+        self.use_bf16 = (
+            family == "Solstice"
+            and self.device.type == "cuda"
+            and torch.cuda.is_bf16_supported()
+        )
+        self.guided = self.self_cond = False
+        self.steps, self.sampler = 30, "heun"
+        self.family = family
+        if family == "Nyx":
+            model = NyxRGBAHourglassDiT()
+        else:
+            with safe_open(str(path), framework="pt") as f:
+                meta = f.metadata() or {}
+            configs = {
+                "configs/s80-1201.json": "s-s80-1201.json",
+                "config.json": "s-config.json",
+            }
+            config = json.loads(
+                (
+                    ROOT
+                    / "configs"
+                    / configs[meta.get("config", "configs/s80-1201.json")]
+                ).read_text()
+            )
+            self.guided = meta.get("guidance_distilled") == "true"
+            model = SolsticeGenerator(
+                **dict(config["constructor"], guidance=self.guided)
+            )
+            self.self_cond = model.self_cond and not self.guided
+            self.steps = int(
+                meta.get("sampling_steps", config["sampling"]["teacher_steps"])
+            )
+            self.sampler = (
+                "euler"
+                if self.guided
+                else meta.get("sampler", config["sampling"].get("solver", "euler"))
+            )
+        model.load_state_dict(load_file(str(path)), strict=True)
+        for adapter, strength in adapters:
+            merge(model, adapter, strength)
+        self.model = model.eval().requires_grad_(False).to(device)
+
+    def call(self, x, t, condition, guidance, sc=None):
+        tokens, mask, pool = condition
+        tt = x.new_full((1,), t)
+        if self.family == "Nyx":
+            return self.model(x, tt, pool, tokens, mask)
+        w = x.new_full((1,), guidance) if self.guided else None
+        with torch.autocast("cuda", torch.bfloat16, enabled=self.use_bf16):
+            return self.model(x, tt, pool, tokens, mask, w, sc=sc).float()
+
+
+@torch.no_grad()
+def merge(model, path, strength):
+    """Merge only into a private native model. Validate every key, even at zero."""
+    with safe_open(str(path), framework="pt") as f:
+        meta = f.metadata() or {}
+        targets = {}
+        for key in f.keys():
+            for suffix, side in [
+                (".A", "A"),
+                (".B", "B"),
+                (".lora_A.weight", "A"),
+                (".lora_B.weight", "B"),
+            ]:
+                if key.endswith(suffix):
+                    pair = targets.setdefault(key[: -len(suffix)], {})
+                    if side in pair:
+                        raise ValueError(f"Duplicate LoRA factor: {key}")
+                    pair[side] = key
+                    break
+            else:
+                raise ValueError(f"Unknown LoRA key: {key}")
+        if not targets:
+            raise ValueError("Empty LoRA")
+        modules = dict(model.named_modules())
+        for name, pair in targets.items():
+            layer = modules.get(name)
+            if not isinstance(layer, torch.nn.Linear) or set(pair) != {"A", "B"}:
+                raise ValueError(f"Incompatible LoRA target: {name}")
+            a, b = (f.get_tensor(pair[k]).float() for k in "AB")
+            if (
+                a.ndim != 2
+                or b.shape != (layer.out_features, a.shape[0])
+                or a.shape[1] != layer.in_features
+                or not a.shape[0]
+            ):
+                raise ValueError(f"Incompatible LoRA shapes: {name}")
+            layer.weight.addmm_(
+                b,
+                a,
+                beta=1,
+                alpha=strength * float(meta.get("alpha", a.shape[0])) / a.shape[0],
+            )
+
+
+BF16_WARNING = "BF16 compute requires CUDA ONNX Runtime. On CPU choose fp32, int8_dynamic, or bf16w (FP32 compute)."
+
+
+class Graph:
+    def __init__(self, path, device):
+        import onnxruntime as ort
+
+        path = Path(path)
+        precision = path.stem
+        cuda = device.type == "cuda" and precision != "int8_dynamic"
+        if precision == "bf16" and not cuda:
+            raise ValueError(BF16_WARNING)
+        provider = "CUDAExecutionProvider" if cuda else "CPUExecutionProvider"
+        if provider not in ort.get_available_providers():
+            raise RuntimeError(f"Install an ONNX Runtime build with {provider}")
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = min(4, torch.get_num_threads())
+        self.session = ort.InferenceSession(
+            str(path), sess_options=opts, providers=[provider]
+        )
+        if self.session.get_providers()[0] != provider:
+            raise RuntimeError(f"ONNX Runtime failed to initialize {provider}")
+        names = {i.name for i in self.session.get_inputs()}
+        self.device = torch.device("cpu")  # host-side sampler passes numpy arrays
+        self.guided, self.self_cond = "w" in names, "sc" in names
+        key = "onnx/" + "/".join(path.parts[-3:])
+        if key in CATALOG:
+            self.steps, self.sampler = CATALOG[key]
+        elif self.self_cond and not self.guided:
+            self.steps, self.sampler = 30, "heun"  # r80 teacher export
+        else:
+            raise ValueError(
+                "Keep ONNX release/variant/precision.onnx directory names intact"
+            )
+
+    def call(self, x, t, condition, guidance, sc=None):
+        tokens, mask, pool = condition
+        feed = dict(
+            x=x.numpy(),
+            t=np.array([t], np.float32),
+            pool=pool.numpy(),
+            tokens=tokens.numpy(),
+            mask=mask.numpy(),
+        )
+        if self.guided:
+            feed["w"] = np.array([guidance], np.float32)
+        if self.self_cond:
+            feed["sc"] = (torch.zeros_like(x) if sc is None else sc).numpy()
+        return torch.from_numpy(self.session.run(None, feed)[0])

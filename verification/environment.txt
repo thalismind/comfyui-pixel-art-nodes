@@ -1,0 +1,1 @@
+ComfyUI 9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac; Python 3.12, torch 2.10.0, transformers 5.23.0, ONNX Runtime 1.32.0; CPU mode, offline encoder cache.

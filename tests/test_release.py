@@ -1,0 +1,49 @@
+import json
+import unittest
+from pathlib import Path
+from pixelart.backend import CATALOG
+from pixelart.nodes import NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_published_variants(self):
+        for release, variants in [
+            ("s80-1201", ["teacher", "student-5-step", "student-10-step"]),
+            (
+                "r80-1202",
+                ["teacher", "student-5-step", "student-10-step", "student-20-step"],
+            ),
+        ]:
+            for variant in variants:
+                for precision in ["fp32", "bf16", "bf16w", "int8_dynamic"]:
+                    defaults = CATALOG[f"onnx/{release}/{variant}/{precision}.onnx"]
+                    expected = (
+                        ([30, "heun"] if release == "r80-1202" else [40, "euler"])
+                        if variant == "teacher"
+                        else [int(variant.split("-")[1]), "euler"]
+                    )
+                    self.assertEqual(defaults, expected)
+
+    def test_nodes_and_examples(self):
+        self.assertEqual(NODE_CLASS_MAPPINGS.keys(), NODE_DISPLAY_NAME_MAPPINGS.keys())
+        for cls in NODE_CLASS_MAPPINGS.values():
+            self.assertTrue(callable(getattr(cls, cls.FUNCTION)))
+            self.assertTrue(cls.INPUT_TYPES()["required"])
+        for path in (Path(__file__).resolve().parents[1] / "examples").glob(
+            "*.api.json"
+        ):
+            graph = json.loads(path.read_text())
+            self.assertIn("SaveImage", [n["class_type"] for n in graph.values()])
+            for n in graph.values():
+                if n["class_type"] == "SaveImage":
+                    continue
+                spec = NODE_CLASS_MAPPINGS[n["class_type"]].INPUT_TYPES()["required"]
+                self.assertLessEqual(spec.keys(), n["inputs"].keys())
+                for name, value in n["inputs"].items():
+                    if isinstance(value, list):
+                        self.assertEqual(
+                            NODE_CLASS_MAPPINGS[
+                                graph[value[0]]["class_type"]
+                            ].RETURN_TYPES[value[1]],
+                            spec[name][0],
+                        )
