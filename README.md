@@ -5,6 +5,16 @@
 
 Generate native 32×32 transparent pixel sprites from Solstice-80M or Nyx Image 36M. No VAE or KSampler is needed.
 
+## Example workflows
+
+Download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified 32×32 outputs enlarged 8× with nearest-neighbor sampling; each PNG embeds its canvas graph and API prompt.
+
+| Solstice native | Solstice ONNX | Nyx native |
+|:---:|:---:|:---:|
+| [![Solstice native: golden crown sprite with embedded workflow](examples/solstice.png)](examples/solstice.png) | [![Solstice ONNX: golden crown sprite with embedded workflow](examples/onnx.png)](examples/onnx.png) | [![Nyx native: golden crown sprite with embedded workflow](examples/nyx.png)](examples/nyx.png) |
+
+## Setup
+
 1. Put this repo in `ComfyUI/custom_nodes/comfyui-pixel-art-nodes`. Using **ComfyUI's Python**, run `python -m pip install -r requirements.txt`. For ONNX, also install **one** of `onnxruntime` (CPU) or `onnxruntime-gpu` (NVIDIA CUDA). Native models use the existing ComfyUI torch install.
 2. From [Solstice](https://huggingface.co/ThalisAI/solstice-80m) copy the desired `pytorch/...` or `onnx/...` file into `ComfyUI/models/pixel_art/`, preserving its relative path. For [Nyx](https://huggingface.co/Bhoidy/nyx-image-36m) put `nyx-image-36m.safetensors` there. No model weights are bundled. Place adapters under `ComfyUI/models/loras/`. Restart ComfyUI after installing the plugin.
 3. In **Pixel Art Model**, choose family → release → weight format → teacher/student. Each menu narrows to installed files. Connect its output to **Pixel Art Text Encode** and **Pixel Art Sampler**.
@@ -21,7 +31,7 @@ See [NOTICE](NOTICE) for pinned sources and licenses. To check local weights, ru
 
 ## Examples and verification
 
-Canvas workflows (drag onto ComfyUI): [Solstice](examples/solstice.json), [Solstice ONNX](examples/onnx.json), [Nyx](examples/nyx.json).
+Canvas JSON alternatives: [Solstice](examples/solstice.json), [Solstice ONNX](examples/onnx.json), [Nyx](examples/nyx.json).
 
 [Native Solstice](examples/solstice.api.json), [ONNX Solstice](examples/onnx.api.json) and [Nyx](examples/nyx.api.json) are ComfyUI **API-format prompts**. Submit the JSON as the `prompt` field of a `/prompt` request to your own ComfyUI instance, or wire the nodes as described above. Each example has a matching rendered PNG in [verification](verification/).
 
