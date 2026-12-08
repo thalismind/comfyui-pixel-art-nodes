@@ -4,7 +4,7 @@ import torch
 
 
 class TextEncoder:
-    def __init__(self, name, device, local_files_only=True):
+    def __init__(self, name, device, local_files_only=True, weight_dtype="default"):
         from transformers import AutoTokenizer, T5GemmaEncoderModel
 
         self.device = device
@@ -13,17 +13,17 @@ class TextEncoder:
         )
         self.tokenizer.padding_side = "right"
         dtype = torch.bfloat16 if device.type == "cuda" else torch.float32
-        self.encoder = (
-            T5GemmaEncoderModel.from_pretrained(
-                name,
-                local_files_only=local_files_only,
-                dtype=dtype,
-                is_encoder_decoder=False,
-            )
-            .to(device)
-            .eval()
-            .requires_grad_(False)
+        encoder = T5GemmaEncoderModel.from_pretrained(
+            name,
+            local_files_only=local_files_only,
+            dtype=dtype,
+            is_encoder_decoder=False,
         )
+        if weight_dtype == "fp8" and device.type == "cuda":
+            from .fp8 import to_fp8
+
+            encoder = to_fp8(encoder)
+        self.encoder = encoder.to(device).eval().requires_grad_(False)
 
     @torch.inference_mode()
     def encode(self, prompt):

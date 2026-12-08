@@ -58,19 +58,19 @@ class Tokenizer:
 
 
 class Tower(torch.nn.Module):
-    def __init__(self, family, source, dtype, device, **kwargs):
+    def __init__(self, family, source, weight_dtype, dtype, device, **kwargs):
         super().__init__()
         from transformers import T5GemmaEncoderModel, SiglipTextModel
 
         self.family = family
         cls = T5GemmaEncoderModel if family == "Solstice" else SiglipTextModel
         args = {"is_encoder_decoder": False} if family == "Solstice" else {}
-        self.encoder = (
-            cls.from_pretrained(source, local_files_only=True, dtype=dtype, **args)
-            .eval()
-            .requires_grad_(False)
-            .to(device)
-        )
+        encoder = cls.from_pretrained(source, local_files_only=True, dtype=dtype, **args)
+        if weight_dtype == "fp8":
+            from .fp8 import to_fp8
+
+            encoder = to_fp8(encoder)
+        self.encoder = encoder.eval().requires_grad_(False).to(device)
         self.dtypes = {dtype}
 
     def reset_clip_options(self):
@@ -104,9 +104,12 @@ class ClipLoader:
 
     @classmethod
     def INPUT_TYPES(cls):
-        return {"required": {"encoder": (list(installed()),)}}
+        return {
+            "required": {"encoder": (list(installed()),)},
+            "optional": {"weight_dtype": (["default", "fp8"], {"default": "default"})},
+        }
 
-    def load(self, encoder):
+    def load(self, encoder, weight_dtype="default"):
         from comfy.sd import CLIP
         from comfy import model_management as mm
 
@@ -123,7 +126,7 @@ class ClipLoader:
         )
         target = SimpleNamespace(
             params={},
-            clip=partial(Tower, family, source),
+            clip=partial(Tower, family, source, weight_dtype if device.type == "cuda" else "default"),
             tokenizer=partial(Tokenizer, source),
         )
         return (

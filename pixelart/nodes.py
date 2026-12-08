@@ -96,11 +96,12 @@ class Encode:
                 "prompt": ("STRING", {"multiline": True}),
                 "encoder_path": ("STRING", {"default": ""}),
                 "allow_download": ("BOOLEAN", {"default": False}),
-            }
+            },
+            "optional": {"weight_dtype": (["default", "fp8"], {"default": "default"})},
         }
 
     @torch.inference_mode()
-    def encode(self, model, prompt, encoder_path="", allow_download=False):
+    def encode(self, model, prompt, encoder_path="", allow_download=False, weight_dtype="default"):
         from comfy import model_management as mm
 
         device = mm.text_encoder_device()
@@ -108,7 +109,7 @@ class Encode:
             from .t5 import TextEncoder
 
             encoder = TextEncoder(
-                encoder_path or "google/t5gemma-2b-2b-ul2", device, not allow_download
+                encoder_path or "google/t5gemma-2b-2b-ul2", device, not allow_download, weight_dtype
             )
             cond = encoder.encode(prompt)
         else:
