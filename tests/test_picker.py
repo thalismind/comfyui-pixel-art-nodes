@@ -1,6 +1,9 @@
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
+from comfy.cli_args import args
+
+args.cpu = True
 from pixelart.nodes import ModelPicker
 from pixelart.picker import choices
 from pixelart.clip import ClipEncode

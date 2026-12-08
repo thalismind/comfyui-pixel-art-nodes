@@ -9,7 +9,7 @@ NYX_FILE = "nyx-image-36m.safetensors"
 NYX_KEY = ("Nyx", "36m", "safetensors", "base")
 # Pinned upstream revisions (see NOTICE); downloads never float to a newer commit.
 SOURCES = {
-    "Solstice": ("ThalisAI/solstice-80m", "51e7acef316fea3adbbb3bfd9c19fcb29537534d"),
+    "Solstice": ("ThalisAI/solstice-80m", "cce94bc5e858d996bc1bb631dd6d5476626ab23d"),
     "Nyx": ("Bhoidy/nyx-image-36m", "3ac6af2a911f9d23525751a6bcc8689742690a0e"),
 }
 
@@ -69,7 +69,7 @@ def rows():
         release_files(),
         key=lambda k: (
             k[0] != "Solstice",
-            k[1] != "r80-1202",
+            k[1] != "l62-1204",
             k[2] != "safetensors",
             k[3] != "teacher",
             k,

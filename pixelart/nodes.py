@@ -181,6 +181,17 @@ class Sampler:
                         "The rest are ComfyUI's schedulers; simple matches it only when steps divide 1000, and distilled students may degrade on others."
                     },
                 ),
+                "core_loops": (
+                    "INT",
+                    {
+                        "default": 0,
+                        "min": 0,
+                        "max": 16,
+                        "tooltip": "0 uses checkpoint default. Passes of the weight-tied core per model evaluation, "
+                        "for looped Solstice safetensors (l62 and later, trained with 3). More passes cost more time; "
+                        "passes past the trained count reuse the last loop embedding. ONNX graphs bake in the trained count.",
+                    },
+                ),
             },
         }
 
@@ -195,17 +206,24 @@ class Sampler:
         preview_every,
         solver="checkpoint",
         scheduler="pixel_art_uniform",
+        core_loops=0,
     ):
         from comfy import model_management as mm
         from comfy.utils import ProgressBar
 
         if model.family != conditioning[0]:
             raise ValueError("Encoder and generator families must match")
+        if core_loops and model.family != "Solstice":
+            raise ValueError("core_loops applies to Solstice checkpoints; set it to 0 for Nyx")
+        if core_loops and model.path.suffix == ".onnx":
+            raise ValueError(
+                "ONNX graphs bake in the trained core loop count; set core_loops to 0 or choose safetensors"
+            )
         device = mm.get_torch_device()
         backend = (
             Graph(model.path, device)
             if model.path.suffix == ".onnx"
-            else Native(model.family, model.path, device, model.adapters)
+            else Native(model.family, model.path, device, model.adapters, core_loops)
         )
         steps = steps or backend.steps
         bar = ProgressBar(steps)

@@ -202,7 +202,7 @@ class SolsticeGenerator(nn.Module):
         self.rope_8 = Rotary2D(8, 8, core_dim // core_heads)
         self.bottleneck = nn.ModuleList([DiTBlock(core_dim, core_heads, core_hidden, cond_dim, ada_rank) for _ in range(core_blocks)])
         # weight-tied looped core (l62 and later): the bottleneck runs core_loops times per forward; a learned
-        # loop-index embedding added to the conditioning tells the passes apart
+        # loop-index embedding added to the conditioning tells the passes apart (zero-initialised in training)
         self.core_loops = core_loops
         self.loop_emb = nn.Embedding(core_loops, cond_dim) if core_loops > 1 else None
         self.up_16 = PhaseConv(core_dim, outer_dim, phase_up)

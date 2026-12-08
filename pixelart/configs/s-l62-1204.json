@@ -1,0 +1,59 @@
+{
+  "model_type": "solstice",
+  "model_class": "SolsticeGenerator",
+  "release": "l62-1204",
+  "size": "r80p-loop83",
+  "image_size": 32,
+  "constructor": {
+    "text_dim": 2304,
+    "pool_dim": 2304,
+    "text_tokens": 64,
+    "text_norm": true,
+    "cond_dim": 384,
+    "outer_blocks": 4,
+    "core_blocks": 8,
+    "outer_dim": 384,
+    "core_dim": 384,
+    "outer_heads": 6,
+    "core_heads": 6,
+    "outer_hidden": 1152,
+    "core_hidden": 1024,
+    "stem": 128,
+    "channels": 4,
+    "phase_up": false,
+    "ada_rank": 0,
+    "guidance": false,
+    "pred": "x0",
+    "self_cond": true,
+    "pix_blocks": 2,
+    "core_loops": 3,
+    "pix_heads": 4,
+    "pix_hidden": 384
+  },
+  "text_encoder": {
+    "name": "google/t5gemma-2b-2b-ul2",
+    "frozen": true,
+    "pooling": "mean",
+    "prompt_template": "pixel art, 32px, <caption>"
+  },
+  "sampling": {
+    "solver": "heun",
+    "teacher_steps": 30,
+    "teacher_cfg": 4.0,
+    "guidance_interval_end": 0.75,
+    "heun": "two evaluations per step (the second at the Euler predictor's endpoint); the last step is an Euler step to t = 0: 59 evaluations for 30 steps",
+    "self_conditioning": "the previous evaluation's x0 estimate (x - t * v).clamp(-1, 1) from the guided velocity; zeros at the first evaluation",
+    "output": "velocity (the head predicts x0; forward() returns (x_t - x0_hat) / max(t, 0.05))",
+    "note": "Sampling block copied from r80-1202; not re-verified for this checkpoint. Needs core_loops support in model.py (weight-tied core run 3 times)."
+  },
+  "weights": {
+    "format": "safetensors",
+    "selection": "ema",
+    "averaged_steps": [
+      230000,
+      236000,
+      244000
+    ],
+    "note": "mean of the EMA weights at 230k, 236k and 244k of run l62-1204 (250k steps, cooldown from 212.5k, floor 0.2); picked by eye and held-out metrics (user 2026-12-06)"
+  }
+}

@@ -1,5 +1,8 @@
 import unittest
 import torch
+from comfy.cli_args import args
+
+args.cpu = True  # before comfy.samplers loads model management
 from pixelart.sampling import sample
 
 

@@ -15,8 +15,25 @@ ROOT = Path(__file__).parent
 CATALOG = json.loads((ROOT / "catalog.json").read_text())
 
 
+def set_core_loops(model, loops):
+    """Run a looped Solstice core ``loops`` times instead of its trained count.
+
+    Each pass adds its learned loop embedding to the conditioning; passes past
+    the trained count reuse the last one, so the extra passes refine like the
+    final trained pass. Fewer passes use the first ``loops`` embeddings.
+    """
+    if model.loop_emb is None:
+        raise ValueError(
+            "core_loops needs a looped-core checkpoint (l62 and later); set it to 0 for this model"
+        )
+    weight = model.loop_emb.weight.detach()
+    index = torch.arange(loops).clamp(max=len(weight) - 1)
+    model.loop_emb = torch.nn.Embedding.from_pretrained(weight[index].clone())
+    model.core_loops = loops
+
+
 class Native:
-    def __init__(self, family, path, device, adapters=()):
+    def __init__(self, family, path, device, adapters=(), loops=0):
         self.device = torch.device(device)
         self.use_bf16 = (
             family == "Solstice"
@@ -34,6 +51,9 @@ class Native:
             configs = {
                 "configs/s80-1201.json": "s-s80-1201.json",
                 "config.json": "s-config.json",
+                "configs/l62-1204.json": "s-l62-1204.json",
+                # l62-1204 files published before cce94bc name the config by its averaged checkpoints
+                "configs/l62-1204-avg230-236-244.json": "s-l62-1204.json",
             }
             config = json.loads(
                 (
@@ -47,9 +67,10 @@ class Native:
                 **dict(config["constructor"], guidance=self.guided)
             )
             self.self_cond = model.self_cond and not self.guided
+            # the l62 guidance model stores sampling_steps 0; its catalog entry has the trained count
             self.steps = int(
                 meta.get("sampling_steps", config["sampling"]["teacher_steps"])
-            )
+            ) or CATALOG.get("/".join(Path(path).parts[-3:]), [40])[0]
             self.sampler = (
                 "euler"
                 if self.guided
@@ -58,6 +79,8 @@ class Native:
         model.load_state_dict(load_file(str(path)), strict=True)
         for adapter, strength in adapters:
             merge(model, adapter, strength)
+        if loops:
+            set_core_loops(model, loops)
         self.model = model.eval().requires_grad_(False).to(device)
 
     def call(self, x, t, condition, guidance, sc=None):

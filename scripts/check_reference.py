@@ -26,7 +26,8 @@ def main():
         if family == "Solstice":
             expected = sol.TextEncoder(sol.TEXT_ENCODER, device).encode(prompt)
             paths = [
-                solroot / "pytorch/r80-1202" / name
+                solroot / "pytorch" / release / name
+                for release in ["l62-1204", "r80-1202"]
                 for name in ["teacher.safetensors", "student-20-step.safetensors"]
             ]
         else:

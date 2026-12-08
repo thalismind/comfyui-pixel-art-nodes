@@ -1,4 +1,52 @@
 {
+  "onnx/l62-1204/guidance-40-step/bf16.onnx": [
+    40,
+    "euler"
+  ],
+  "onnx/l62-1204/guidance-40-step/bf16w.onnx": [
+    40,
+    "euler"
+  ],
+  "onnx/l62-1204/guidance-40-step/fp32.onnx": [
+    40,
+    "euler"
+  ],
+  "onnx/l62-1204/guidance-40-step/int8_dynamic.onnx": [
+    40,
+    "euler"
+  ],
+  "onnx/l62-1204/student-20-step/bf16.onnx": [
+    20,
+    "euler"
+  ],
+  "onnx/l62-1204/student-20-step/bf16w.onnx": [
+    20,
+    "euler"
+  ],
+  "onnx/l62-1204/student-20-step/fp32.onnx": [
+    20,
+    "euler"
+  ],
+  "onnx/l62-1204/student-20-step/int8_dynamic.onnx": [
+    20,
+    "euler"
+  ],
+  "onnx/l62-1204/teacher/bf16.onnx": [
+    30,
+    "heun"
+  ],
+  "onnx/l62-1204/teacher/bf16w.onnx": [
+    30,
+    "heun"
+  ],
+  "onnx/l62-1204/teacher/fp32.onnx": [
+    30,
+    "heun"
+  ],
+  "onnx/l62-1204/teacher/int8_dynamic.onnx": [
+    30,
+    "heun"
+  ],
   "onnx/r80-1202/student-10-step/bf16.onnx": [
     10,
     "euler"
@@ -111,8 +159,28 @@
     40,
     "euler"
   ],
+  "pytorch/l62-1204/guidance-40-step.safetensors": [
+    40,
+    "euler"
+  ],
+  "pytorch/l62-1204/student-20-step.safetensors": [
+    20,
+    "euler"
+  ],
+  "pytorch/l62-1204/teacher.safetensors": [
+    30,
+    "heun"
+  ],
+  "pytorch/r80-1202/student-10-step.safetensors": [
+    10,
+    "euler"
+  ],
   "pytorch/r80-1202/student-20-step.safetensors": [
     20,
+    "euler"
+  ],
+  "pytorch/r80-1202/student-5-step.safetensors": [
+    5,
     "euler"
   ],
   "pytorch/r80-1202/teacher.safetensors": [

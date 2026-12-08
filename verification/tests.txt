@@ -6,17 +6,26 @@ test_diagonal_and_enclosed_key (test_masking.MaskTests.test_diagonal_and_enclose
 test_key_tolerance_and_invalid_patch (test_masking.MaskTests.test_key_tolerance_and_invalid_patch) ... ok
 test_trainer_threshold_ring_and_mask (test_masking.MaskTests.test_trainer_threshold_ring_and_mask) ... ok
 test_lora (test_nodes.NodeTests.test_lora) ... ok
-test_provider (test_nodes.NodeTests.test_provider) ... WARNING:root:WARNING: You need pytorch with cu130 or higher to use optimized CUDA operations.
-WARNING WARNING WARNING
-If you are on nvidia 20 series and above it is required that you update your pytorch to cu130 or higher.
-
-ok
+test_provider (test_nodes.NodeTests.test_provider) ... ok
 test_sampler (test_nodes.NodeTests.test_sampler) ... ok
+test_seed_widget (test_nodes.NodeTests.test_seed_widget) ... ok
+test_sampler_defaults_are_exact_upstream (test_nodes.SchedulerDefaultTests.test_sampler_defaults_are_exact_upstream) ... ok
+test_fetch_rejects_bad_checksum (test_picker.DownloadTests.test_fetch_rejects_bad_checksum) ... ok
+test_fetch_verifies_and_places_release_path (test_picker.DownloadTests.test_fetch_verifies_and_places_release_path) ... ok
+test_load_downloads_missing_file (test_picker.DownloadTests.test_load_downloads_missing_file) ... ok
+test_missing_files_are_selectable (test_picker.DownloadTests.test_missing_files_are_selectable) ... ok
+test_installed_combinations (test_picker.PickerTests.test_installed_combinations) ... ok
+test_wrong_clip_family (test_picker.PickerTests.test_wrong_clip_family) ... ok
 test_nodes_and_examples (test_release.ReleaseTests.test_nodes_and_examples) ... ok
 test_published_variants (test_release.ReleaseTests.test_published_variants) ... ok
+test_ancestral_sampler_is_seeded (test_sampling.ComfySamplerTests.test_ancestral_sampler_is_seeded) ... ok
+Same grid and parameterization: Comfy's Euler is the upstream integrator up to rounding. ... ok
+With an oracle velocity, (x - x0) / t, every solver must land on x0. ... ok
 test_cfg_window_and_self_condition (test_sampling.FlowTests.test_cfg_window_and_self_condition) ... ok
+test_every_scheduler_with_native_and_comfy_solvers (test_sampling.SchedulerTests.test_every_scheduler_with_native_and_comfy_solvers) ... ok
+test_schedules (test_sampling.SchedulerTests.test_schedules) ... ok
 
 ----------------------------------------------------------------------
-Ran 13 tests in 0.594s
+Ran 26 tests in 2.827s
 
 OK

@@ -1,6 +1,9 @@
 import json
 import unittest
 from pathlib import Path
+from comfy.cli_args import args
+
+args.cpu = True  # Sampler.INPUT_TYPES lists Comfy samplers
 from pixelart.backend import CATALOG
 from pixelart.nodes import NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS
 
