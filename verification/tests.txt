@@ -2,6 +2,15 @@ test_diagonal_border (test_experimental.PixelTests.test_diagonal_border) ... ok
 test_grid_methods (test_experimental.PixelTests.test_grid_methods) ... ok
 test_missing_and_double (test_experimental.PixelTests.test_missing_and_double) ... ok
 test_outline_box (test_experimental.PixelTests.test_outline_box) ... ok
+test_l62_release (test_loops.LoopTests.test_l62_release) ... ok
+test_loop_count_changes_passes (test_loops.LoopTests.test_loop_count_changes_passes) ... ok
+test_sampler_input (test_loops.LoopTests.test_sampler_input) ... WARNING:root:WARNING: You need pytorch with cu130 or higher to use optimized CUDA operations.
+WARNING WARNING WARNING
+If you are on nvidia 20 series and above it is required that you update your pytorch to cu130 or higher.
+
+ok
+test_trained_count_is_unchanged (test_loops.LoopTests.test_trained_count_is_unchanged) ... ok
+test_unlooped_model_rejects_loops (test_loops.LoopTests.test_unlooped_model_rejects_loops) ... ok
 test_diagonal_and_enclosed_key (test_masking.MaskTests.test_diagonal_and_enclosed_key) ... ok
 test_key_tolerance_and_invalid_patch (test_masking.MaskTests.test_key_tolerance_and_invalid_patch) ... ok
 test_trainer_threshold_ring_and_mask (test_masking.MaskTests.test_trainer_threshold_ring_and_mask) ... ok
@@ -19,13 +28,15 @@ test_wrong_clip_family (test_picker.PickerTests.test_wrong_clip_family) ... ok
 test_nodes_and_examples (test_release.ReleaseTests.test_nodes_and_examples) ... ok
 test_published_variants (test_release.ReleaseTests.test_published_variants) ... ok
 test_ancestral_sampler_is_seeded (test_sampling.ComfySamplerTests.test_ancestral_sampler_is_seeded) ... ok
+test_comfy_euler_matches_pixel_art_euler (test_sampling.ComfySamplerTests.test_comfy_euler_matches_pixel_art_euler)
 Same grid and parameterization: Comfy's Euler is the upstream integrator up to rounding. ... ok
+test_every_comfy_sampler_reaches_exact_target (test_sampling.ComfySamplerTests.test_every_comfy_sampler_reaches_exact_target)
 With an oracle velocity, (x - x0) / t, every solver must land on x0. ... ok
 test_cfg_window_and_self_condition (test_sampling.FlowTests.test_cfg_window_and_self_condition) ... ok
 test_every_scheduler_with_native_and_comfy_solvers (test_sampling.SchedulerTests.test_every_scheduler_with_native_and_comfy_solvers) ... ok
 test_schedules (test_sampling.SchedulerTests.test_schedules) ... ok
 
 ----------------------------------------------------------------------
-Ran 26 tests in 2.827s
+Ran 31 tests in 2.793s
 
 OK
