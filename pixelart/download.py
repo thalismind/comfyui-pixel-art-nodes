@@ -1,4 +1,4 @@
-"""Download pinned release files into models/pixel_art when a workflow needs them.
+"""Download pinned release files (into models/pixel_art) and Solstice Prism files (into models/text_encoders).
 
 Files stream to a ``.part`` sibling, are checked against the Hub's size and
 SHA-256, then renamed into place, so a partial file is never picked up as a
@@ -31,14 +31,20 @@ def fetch(key, progress=lambda done, total: None, check=lambda: None):
     relpath = release_files().get(key)
     if relpath is None:
         raise ValueError(f"Unknown release file: {key}")
+    repo, revision = SOURCES[key[0]]
+    dest = Path(folder_paths.get_folder_paths(FOLDER)[0]) / relpath
+    return download(repo, revision, relpath, dest, progress, check)
+
+
+def download(repo, revision, relpath, dest, progress=lambda done, total: None, check=lambda: None):
+    """Download ``relpath`` of ``repo`` at the pinned ``revision`` to ``dest``, checked and renamed into place."""
     from huggingface_hub import get_hf_file_metadata, hf_hub_url
 
-    dest = Path(folder_paths.get_folder_paths(FOLDER)[0]) / relpath
+    dest = Path(dest)
     part = dest.with_name(dest.name + ".part")
     with _lock:
         if dest.exists():
             return dest
-        repo, revision = SOURCES[key[0]]
         meta = get_hf_file_metadata(hf_hub_url(repo, relpath, revision=revision))
         total = meta.size or 0
         dest.parent.mkdir(parents=True, exist_ok=True)

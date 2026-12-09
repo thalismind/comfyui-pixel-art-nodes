@@ -25,19 +25,34 @@ test_load_downloads_missing_file (test_picker.DownloadTests.test_load_downloads_
 test_missing_files_are_selectable (test_picker.DownloadTests.test_missing_files_are_selectable) ... ok
 test_installed_combinations (test_picker.PickerTests.test_installed_combinations) ... ok
 test_wrong_clip_family (test_picker.PickerTests.test_wrong_clip_family) ... ok
+test_dtypes (test_prism.PrismOfflineTests.test_dtypes) ... ok
+test_menu (test_prism.PrismOfflineTests.test_menu) ... ok
+test_pinned_sources (test_prism.PrismOfflineTests.test_pinned_sources) ... ok
+test_resolve (test_prism.PrismOfflineTests.test_resolve) ... ok
+test_tower_contract (test_prism.PrismOfflineTests.test_tower_contract) ... ok
+test_prism_140m (test_prism.PrismWeightTests.test_prism_140m) ... [transformers] You are using a model of type `solstice_prism` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] You are using a model of type `solstice_prism` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] You are using a model of type `solstice_prism` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+Loading weights:   0%|          | 0/141 [00:00<?, ?it/s]Loading weights: 100%|██████████| 141/141 [00:00<00:00, 14008.83it/s]
+ok
+test_prism_60m (test_prism.PrismWeightTests.test_prism_60m) ... [transformers] You are using a model of type `solstice_prism` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] You are using a model of type `solstice_prism` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] You are using a model of type `solstice_prism` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+Loading weights:   0%|          | 0/97 [00:00<?, ?it/s]Loading weights: 100%|██████████| 97/97 [00:00<00:00, 17404.50it/s]
+ok
 test_nodes_and_examples (test_release.ReleaseTests.test_nodes_and_examples) ... ok
 test_published_variants (test_release.ReleaseTests.test_published_variants) ... ok
 test_ancestral_sampler_is_seeded (test_sampling.ComfySamplerTests.test_ancestral_sampler_is_seeded) ... ok
 test_comfy_euler_matches_pixel_art_euler (test_sampling.ComfySamplerTests.test_comfy_euler_matches_pixel_art_euler)
 Same grid and parameterization: Comfy's Euler is the upstream integrator up to rounding. ... ok
 test_every_comfy_sampler_reaches_exact_target (test_sampling.ComfySamplerTests.test_every_comfy_sampler_reaches_exact_target)
-With an oracle velocity, (x - x0) / t, every solver must land on x0. ... /tmp/claude-1000/-home-ssube-code-gitea-ssube-pixel-art-training/d51764f9-be20-481b-ac9f-4cd57200b70d/scratchpad/comfy-ci/comfy/k_diffusion/sampling.py:697: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+With an oracle velocity, (x - x0) / t, every solver must land on x0. ... /tmp/tmp.p83bMNhDsy/ComfyUI/comfy/k_diffusion/sampling.py:697: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
   return dpm_solver.dpm_solver_fast(x, dpm_solver.t(torch.tensor(sigma_max)), dpm_solver.t(torch.tensor(sigma_min)), n, eta, s_noise, noise_sampler)
-/tmp/claude-1000/-home-ssube-code-gitea-ssube-pixel-art-training/d51764f9-be20-481b-ac9f-4cd57200b70d/scratchpad/comfy-ci/comfy/k_diffusion/sampling.py:709: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+/tmp/tmp.p83bMNhDsy/ComfyUI/comfy/k_diffusion/sampling.py:709: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
   x, info = dpm_solver.dpm_solver_adaptive(x, dpm_solver.t(torch.tensor(sigma_max)), dpm_solver.t(torch.tensor(sigma_min)), order, rtol, atol, h_init, pcoeff, icoeff, dcoeff, accept_safety, eta, s_noise, noise_sampler)
-/tmp/claude-1000/-home-ssube-code-gitea-ssube-pixel-art-training/d51764f9-be20-481b-ac9f-4cd57200b70d/scratchpad/comfy-ci/comfy/k_diffusion/deis.py:15: DeprecationWarning: __array_wrap__ must accept context and return_scalar arguments (positionally) in the future. (Deprecated NumPy 2.0)
+/tmp/tmp.p83bMNhDsy/ComfyUI/comfy/k_diffusion/deis.py:15: DeprecationWarning: __array_wrap__ must accept context and return_scalar arguments (positionally) in the future. (Deprecated NumPy 2.0)
   vp_beta_d = 2 * (np.log(torch.tensor(sigma_min).cpu() ** 2 + 1) / epsilon_s - np.log(torch.tensor(sigma_max).cpu() ** 2 + 1)) / (epsilon_s - 1)
-/tmp/claude-1000/-home-ssube-code-gitea-ssube-pixel-art-training/d51764f9-be20-481b-ac9f-4cd57200b70d/scratchpad/comfy-ci/comfy/k_diffusion/deis.py:16: DeprecationWarning: __array_wrap__ must accept context and return_scalar arguments (positionally) in the future. (Deprecated NumPy 2.0)
+/tmp/tmp.p83bMNhDsy/ComfyUI/comfy/k_diffusion/deis.py:16: DeprecationWarning: __array_wrap__ must accept context and return_scalar arguments (positionally) in the future. (Deprecated NumPy 2.0)
   vp_beta_min = np.log(torch.tensor(sigma_max).cpu() ** 2 + 1) - 0.5 * vp_beta_d
 ok
 test_cfg_window_and_self_condition (test_sampling.FlowTests.test_cfg_window_and_self_condition) ... ok
@@ -45,6 +60,6 @@ test_every_scheduler_with_native_and_comfy_solvers (test_sampling.SchedulerTests
 test_schedules (test_sampling.SchedulerTests.test_schedules) ... ok
 
 ----------------------------------------------------------------------
-Ran 31 tests in 2.788s
+Ran 38 tests in 16.791s
 
 OK

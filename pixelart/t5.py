@@ -37,8 +37,36 @@ class TextEncoder:
             return_tensors="pt",
         ).to(self.device)
         mask = batch.attention_mask.bool()
+        hidden, pool = self.states(batch, mask)
+        condition = (hidden, mask, pool)
+        return tuple(x[0:1] for x in condition), tuple(x[1:2] for x in condition)
+
+    def states(self, batch, mask):
         hidden = self.encoder(**batch).last_hidden_state.float()
         hidden = torch.where(mask[..., None], hidden, 0.0)
         pool = hidden.sum(1) / mask.sum(1).clamp(min=1)[:, None]
-        condition = (hidden, mask, pool)
-        return tuple(x[0:1] for x in condition), tuple(x[1:2] for x in condition)
+        return hidden, pool
+
+
+class PrismEncoder(TextEncoder):
+    """Solstice Prism from a local folder: same template, tokens and conditioning as TextEncoder."""
+
+    def __init__(self, path, device, weight_dtype="default"):
+        from transformers import AutoTokenizer
+        from .prism import Prism
+
+        self.device = device
+        self.tokenizer = AutoTokenizer.from_pretrained(
+            path, local_files_only=True, trust_remote_code=False
+        )
+        self.tokenizer.padding_side = "right"
+        fp8 = weight_dtype == "fp8" and device.type == "cuda"
+        encoder = Prism.from_pretrained(path, torch.bfloat16 if fp8 else torch.float32)
+        if fp8:
+            from .fp8 import to_fp8
+
+            encoder = to_fp8(encoder)
+        self.encoder = encoder.to(device)
+
+    def states(self, batch, mask):
+        return self.encoder(batch.input_ids, batch.attention_mask)

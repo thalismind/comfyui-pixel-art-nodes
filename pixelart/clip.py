@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import torch
 import folder_paths
+from . import prism
 from .siglip import wrap_prompt
 
 MODELS = {
@@ -14,13 +15,18 @@ MODELS = {
 
 
 def installed():
-    sources = {
-        f"{family} (HF cache)": (family, repo) for family, repo in MODELS.items()
-    }
+    """Menu label -> (family, source). Prism labels resolve (and download) at load time."""
+    sources = {"Solstice (HF cache)": ("Solstice", MODELS["Solstice"])}
+    sources.update((name, ("Solstice", name)) for name in prism.SOURCES)
+    sources["Nyx (HF cache)"] = ("Nyx", MODELS["Nyx"])
     import json
 
-    for root in folder_paths.get_folder_paths("text_encoders"):
+    roots = folder_paths.get_folder_paths("text_encoders")
+    named = {p.resolve() for name in prism.SOURCES for p in prism.folder(name, roots)}
+    for root in roots:
         for file in Path(root).glob("**/config.json"):
+            if file.parent.resolve() in named:
+                continue  # listed under its Solstice Prism name
             try:
                 kind = json.loads(file.read_text()).get("model_type")
             except (ValueError, OSError):
@@ -29,6 +35,7 @@ def installed():
                 "siglip": "Nyx",
                 "siglip_text_model": "Nyx",
                 "t5gemma": "Solstice",
+                prism.MODEL_TYPE: "Solstice",
             }.get(kind)
             if family:
                 sources.setdefault(
@@ -38,10 +45,13 @@ def installed():
 
 
 class Tokenizer:
-    def __init__(self, source, **kwargs):
+    def __init__(self, source, local_files_only=True, **kwargs):
         from transformers import AutoTokenizer
 
-        self.tok = AutoTokenizer.from_pretrained(source, local_files_only=True)
+        # Prism folders carry remote code for AutoModel; the tokenizer is plain Gemma and never needs it.
+        self.tok = AutoTokenizer.from_pretrained(
+            source, local_files_only=local_files_only, trust_remote_code=False
+        )
         self.tok.padding_side = "right"
 
     def tokenize_with_weights(self, text, return_word_ids=False, **kwargs):
@@ -58,14 +68,20 @@ class Tokenizer:
 
 
 class Tower(torch.nn.Module):
-    def __init__(self, family, source, weight_dtype, dtype, device, **kwargs):
+    def __init__(self, family, source, weight_dtype, dtype, device, local_files_only=True, **kwargs):
         super().__init__()
         from transformers import T5GemmaEncoderModel, SiglipTextModel
 
         self.family = family
-        cls = T5GemmaEncoderModel if family == "Solstice" else SiglipTextModel
-        args = {"is_encoder_decoder": False} if family == "Solstice" else {}
-        encoder = cls.from_pretrained(source, local_files_only=True, dtype=dtype, **args)
+        self.prism = family == "Solstice" and prism.is_prism(source)
+        if self.prism:
+            encoder = prism.Prism.from_pretrained(source, dtype)
+        else:
+            cls = T5GemmaEncoderModel if family == "Solstice" else SiglipTextModel
+            args = {"is_encoder_decoder": False} if family == "Solstice" else {}
+            encoder = cls.from_pretrained(
+                source, local_files_only=local_files_only, dtype=dtype, **args
+            )
         if weight_dtype == "fp8":
             from .fp8 import to_fp8
 
@@ -83,6 +99,9 @@ class Tower(torch.nn.Module):
         batch = batch.to(next(self.encoder.parameters()).device)
         if "attention_mask" not in batch:
             batch["attention_mask"] = torch.ones_like(batch.input_ids)
+        if self.prism:  # padding zeroed and masked-mean pool inside, as for T5Gemma below
+            hidden, pool = self.encoder(batch.input_ids, batch.attention_mask)
+            return hidden, pool, {"attention_mask": batch.attention_mask.bool()}
         o = self.encoder(**batch)
         hidden = o.last_hidden_state.float()
         mask = batch.attention_mask.bool()
@@ -97,6 +116,23 @@ class Tower(torch.nn.Module):
         return hidden, pool, {"attention_mask": mask}
 
 
+WEIGHT_DTYPES = ["default", "fp32", "bf16", "fp16", "fp8"]
+DTYPES = {"fp32": torch.float32, "bf16": torch.bfloat16, "fp16": torch.float16}
+
+
+def compute_dtype(family, is_prism, weight_dtype, device):
+    """Activation and stored-weight dtype for a tower (fp8 keeps fp8 weights and computes in this dtype)."""
+    if weight_dtype in DTYPES:
+        return DTYPES[weight_dtype]
+    if device.type != "cuda":
+        return torch.float32
+    if is_prism and weight_dtype != "fp8":
+        return torch.float32  # released in fp32; small enough to keep it
+    if family == "Solstice" and torch.cuda.is_bf16_supported():
+        return torch.bfloat16
+    return torch.float16
+
+
 class ClipLoader:
     CATEGORY = "Pixel Art"
     FUNCTION = "load"
@@ -106,28 +142,56 @@ class ClipLoader:
     def INPUT_TYPES(cls):
         return {
             "required": {"encoder": (list(installed()),)},
-            "optional": {"weight_dtype": (["default", "fp8"], {"default": "default"})},
+            "optional": {
+                "weight_dtype": (
+                    WEIGHT_DTYPES,
+                    {
+                        "default": "default",
+                        "tooltip": "default: fp32 on CPU; on CUDA bf16 for T5Gemma (fp16 without bf16 support), "
+                        "fp16 for SigLIP and fp32 for Solstice Prism. fp8 stores weights as fp8 with one scale "
+                        "per row (CUDA only; ignored on CPU).",
+                    },
+                ),
+                "allow_download": (
+                    "BOOLEAN",
+                    {
+                        "default": False,
+                        "tooltip": "Download a missing encoder: Solstice Prism from its pinned Hugging Face "
+                        "revision into models/text_encoders, HF cache entries into the HF cache.",
+                    },
+                ),
+            },
         }
 
-    def load(self, encoder, weight_dtype="default"):
+    def load(self, encoder, weight_dtype="default", allow_download=False):
         from comfy.sd import CLIP
         from comfy import model_management as mm
 
         family, source = installed()[encoder]
-        device = mm.text_encoder_device()
-        dtype = (
-            torch.float32
-            if device.type != "cuda"
-            else (
-                torch.bfloat16
-                if family == "Solstice" and torch.cuda.is_bf16_supported()
-                else torch.float16
+        if source in prism.SOURCES:
+            from comfy.utils import ProgressBar
+
+            bar = ProgressBar(100)
+            source = prism.resolve(
+                source,
+                folder_paths.get_folder_paths("text_encoders"),
+                allow_download,
+                lambda done, total: total and bar.update_absolute(done * 100 // total, 100),
+                mm.throw_exception_if_processing_interrupted,
             )
-        )
+        device = mm.text_encoder_device()
+        dtype = compute_dtype(family, prism.is_prism(source), weight_dtype, device)
+        local = not allow_download
         target = SimpleNamespace(
             params={},
-            clip=partial(Tower, family, source, weight_dtype if device.type == "cuda" else "default"),
-            tokenizer=partial(Tokenizer, source),
+            clip=partial(
+                Tower,
+                family,
+                source,
+                weight_dtype if device.type == "cuda" else "default",
+                local_files_only=local,
+            ),
+            tokenizer=partial(Tokenizer, source, local),
         )
         return (
             CLIP(
@@ -180,8 +244,11 @@ class ClipEncode:
                 or pool is None
                 or tuple(pool.shape) != (1, shape[2])
             ):
+                wanted = MODELS[family] + (
+                    " or a Solstice Prism" if family == "Solstice" else ""
+                )
                 raise ValueError(
-                    f"{family} requires the matching tower with token, attention mask and pooled outputs; select {MODELS[family]} in Pixel Art Text Encoder Loader"
+                    f"{family} requires the matching tower with token, attention mask and pooled outputs; select {wanted} in Pixel Art Text Encoder Loader"
                 )
             return x.float().cpu(), m.bool().cpu(), pool.float().cpu()
 

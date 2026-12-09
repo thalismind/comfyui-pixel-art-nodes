@@ -94,7 +94,14 @@ class Encode:
             "required": {
                 "model": ("PIXEL_MODEL",),
                 "prompt": ("STRING", {"multiline": True}),
-                "encoder_path": ("STRING", {"default": ""}),
+                "encoder_path": (
+                    "STRING",
+                    {
+                        "default": "",
+                        "tooltip": "Empty for the default encoder. For Solstice also: Solstice Prism 60M, "
+                        "Solstice Prism 140M (or their repo ids), or a local Prism folder.",
+                    },
+                ),
                 "allow_download": ("BOOLEAN", {"default": False}),
             },
             "optional": {"weight_dtype": (["default", "fp8"], {"default": "default"})},
@@ -106,11 +113,23 @@ class Encode:
 
         device = mm.text_encoder_device()
         if model.family == "Solstice":
-            from .t5 import TextEncoder
+            from . import prism
+            from .t5 import PrismEncoder, TextEncoder
 
-            encoder = TextEncoder(
-                encoder_path or "google/t5gemma-2b-2b-ul2", device, not allow_download, weight_dtype
+            name = next(
+                (n for n, (repo, _) in prism.SOURCES.items() if encoder_path in (n, repo)),
+                None,
             )
+            if name or prism.is_prism(encoder_path):
+                if name:
+                    encoder_path = prism.resolve(
+                        name, folder_paths.get_folder_paths("text_encoders"), allow_download
+                    )
+                encoder = PrismEncoder(encoder_path, device, weight_dtype)
+            else:
+                encoder = TextEncoder(
+                    encoder_path or "google/t5gemma-2b-2b-ul2", device, not allow_download, weight_dtype
+                )
             cond = encoder.encode(prompt)
         else:
             from .siglip import SiglipTextEncoder, wrap_prompt, SIGLIP_MODEL_NAME

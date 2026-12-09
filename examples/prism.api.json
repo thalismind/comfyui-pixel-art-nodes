@@ -1,0 +1,60 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "r80-1202",
+      "weight": "safetensors",
+      "student": "student-20-step"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "prompt": "golden crown with rubies",
+      "clip": [
+        "5",
+        0
+      ]
+    }
+  },
+  "3": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "2",
+        0
+      ],
+      "steps": 0,
+      "seed": 42,
+      "guidance": 4.0,
+      "preview_every": 2
+    }
+  },
+  "4": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        0
+      ],
+      "filename_prefix": "PixelArt-prism"
+    }
+  },
+  "5": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice Prism 60M",
+      "weight_dtype": "default",
+      "allow_download": true
+    }
+  }
+}
