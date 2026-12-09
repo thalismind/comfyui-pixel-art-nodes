@@ -12,6 +12,9 @@ Download an example PNG and drag it onto the ComfyUI canvas to load its workflow
 | Solstice native | Solstice native, Prism 60M encoder | Solstice ONNX | Nyx native |
 |:---:|:---:|:---:|:---:|
 | [![Solstice native: golden crown sprite with embedded workflow](examples/solstice.png)](examples/solstice.png) | [![Solstice native with the Solstice Prism 60M text encoder: golden crown sprite with embedded workflow](examples/prism.png)](examples/prism.png) | [![Solstice ONNX: golden crown sprite with embedded workflow](examples/onnx.png)](examples/onnx.png) | [![Nyx native: golden crown sprite with embedded workflow](examples/nyx.png)](examples/nyx.png) |
+| **VRAM: 6 GB** | **VRAM: 2 GB** | **VRAM: 6 GB** | **VRAM: 1 GB** |
+
+VRAM is the measured peak GPU memory of each workflow as shipped, with the text encoder and image model both on the GPU, CUDA context included (CUDA, batch 1, one 32×32 sprite), rounded up to the next GB (to the next 256 MB below 1 GB). Most of the Solstice native and ONNX figures is the T5Gemma-2b encoder in bf16; set the loader's `weight_dtype` to `fp8` to save about 2.6 GB, or use a Prism encoder. Swapping in `Solstice Prism 140M` for the 60M also needs 2 GB.
 
 ## Setup
 
