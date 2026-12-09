@@ -2,7 +2,11 @@
 
 Same tokenizer, inputs and [64, 2304] output as T5Gemma-2b, so the rest of a Solstice graph is unchanged. This
 module re-implements the published forward pass (modeling_solstice_prism.py at the pinned revisions below) so the
-weights load without ``trust_remote_code``. The weights are Gemma Model Derivatives: see NOTICE.
+weights load without ``trust_remote_code``.
+
+Licensing: modeling_solstice_prism.py is ThalisAI's own code, so this re-implementation is licensed with the rest
+of the pack under Apache-2.0 (LICENSE). Only the Prism weights are Gemma Model Derivatives under the Gemma Terms of
+Use; they are not part of this pack and are downloaded with their terms beside them. See NOTICE.
 """
 
 import json
