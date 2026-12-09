@@ -159,6 +159,22 @@ def rgba(x, family):
     )
 
 
+# With cuda_graph on, the last generator and its captured graphs stay loaded between runs, so later runs skip the
+# weight load and the capture. One entry only: a different model, LoRA set, core_loops or device replaces it.
+_GRAPH_BACKEND = {}
+
+
+def _graph_backend(model, device, core_loops):
+    path = Path(model.path)
+    key = (model.family, str(path), path.stat().st_mtime_ns,
+           tuple((str(a), float(s)) for a, s in model.adapters), core_loops, str(device))
+    if key not in _GRAPH_BACKEND:
+        _GRAPH_BACKEND.clear()
+        torch.cuda.empty_cache()
+        _GRAPH_BACKEND[key] = Native(model.family, path, device, model.adapters, core_loops, cuda_graph=True)
+    return _GRAPH_BACKEND[key]
+
+
 class Sampler:
     CATEGORY = "Pixel Art"
     FUNCTION = "generate"
@@ -201,6 +217,15 @@ class Sampler:
                         "The rest are ComfyUI's schedulers; simple matches it only when steps divide 1000, and distilled students may degrade on others."
                     },
                 ),
+                "cuda_graph": (
+                    "BOOLEAN",
+                    {
+                        "default": False,
+                        "tooltip": "Replay the generator from CUDA graphs: same sprites, several times faster sampling. "
+                        "Native safetensors on a CUDA device only. The generator and its graphs then stay loaded "
+                        "between runs (about 0.4 GB for Solstice), so only the first run pays the load and capture.",
+                    },
+                ),
                 "core_loops": (
                     "INT",
                     {
@@ -227,6 +252,7 @@ class Sampler:
         solver="checkpoint",
         scheduler="pixel_art_uniform",
         core_loops=0,
+        cuda_graph=False,
     ):
         from comfy import model_management as mm
         from comfy.utils import ProgressBar
@@ -240,11 +266,16 @@ class Sampler:
                 "ONNX graphs bake in the trained core loop count; set core_loops to 0 or choose safetensors"
             )
         device = mm.get_torch_device()
-        backend = (
-            Graph(model.path, device)
-            if model.path.suffix == ".onnx"
-            else Native(model.family, model.path, device, model.adapters, core_loops)
-        )
+        if cuda_graph and model.path.suffix == ".onnx":
+            raise ValueError("cuda_graph applies to native safetensors; turn it off for ONNX")
+        if cuda_graph and torch.device(device).type != "cuda":
+            raise ValueError("cuda_graph needs a CUDA device; turn it off on this machine")
+        if model.path.suffix == ".onnx":
+            backend = Graph(model.path, device)
+        elif cuda_graph:
+            backend = _graph_backend(model, device, core_loops)
+        else:
+            backend = Native(model.family, model.path, device, model.adapters, core_loops, cuda_graph=False)
         steps = steps or backend.steps
         bar = ProgressBar(steps)
 

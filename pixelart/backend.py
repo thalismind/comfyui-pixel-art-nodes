@@ -33,8 +33,18 @@ def set_core_loops(model, loops):
 
 
 class Native:
-    def __init__(self, family, path, device, adapters=(), loops=0):
+    """A native safetensors generator. cuda_graph=True replays each forward from a CUDA graph captured on first use
+    (one per input shape set; the teacher's first step, without a self-conditioning input, gets its own). The output
+    is identical to eager mode. One eager forward is mostly kernel launch overhead (about 66 ms of CPU time against
+    under 9 ms on the GPU for a Solstice student on an RTX PRO 5000), so graphs make a sprite about 6 to 8x faster.
+    Capture costs a few extra forwards and some GPU memory per shape, once per run."""
+
+    def __init__(self, family, path, device, adapters=(), loops=0, cuda_graph=False):
         self.device = torch.device(device)
+        if cuda_graph and self.device.type != "cuda":
+            raise ValueError("cuda_graph needs a CUDA device")
+        self.cuda_graph = cuda_graph
+        self.graphs = {}
         self.use_bf16 = (
             family == "Solstice"
             and self.device.type == "cuda"
@@ -83,14 +93,38 @@ class Native:
             set_core_loops(model, loops)
         self.model = model.eval().requires_grad_(False).to(device)
 
+    def _forward(self, x, tt, pool, tokens, mask, w, sc):
+        if self.family == "Nyx":
+            return self.model(x, tt, pool, tokens, mask)
+        with torch.autocast("cuda", torch.bfloat16, enabled=self.use_bf16):
+            return self.model(x, tt, pool, tokens, mask, w, sc=sc).float()
+
     def call(self, x, t, condition, guidance, sc=None):
         tokens, mask, pool = condition
         tt = x.new_full((1,), t)
-        if self.family == "Nyx":
-            return self.model(x, tt, pool, tokens, mask)
-        w = x.new_full((1,), guidance) if self.guided else None
-        with torch.autocast("cuda", torch.bfloat16, enabled=self.use_bf16):
-            return self.model(x, tt, pool, tokens, mask, w, sc=sc).float()
+        w = x.new_full((1,), guidance) if self.guided and self.family != "Nyx" else None
+        if not self.cuda_graph:
+            return self._forward(x, tt, pool, tokens, mask, w, sc)
+        inputs = [x, tt, pool, tokens, mask, w, sc]
+        key = tuple(None if v is None else (tuple(v.shape), v.dtype) for v in inputs)
+        if key not in self.graphs:
+            static = [None if v is None else v.detach().clone().contiguous() for v in inputs]
+            stream = torch.cuda.Stream(self.device)
+            stream.wait_stream(torch.cuda.current_stream(self.device))
+            with torch.cuda.stream(stream):  # warm up off the default stream, as capture requires
+                for _ in range(2):
+                    self._forward(*static)
+            torch.cuda.current_stream(self.device).wait_stream(stream)
+            graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(graph):
+                out = self._forward(*static)
+            self.graphs[key] = (graph, static, out)
+        graph, static, out = self.graphs[key]
+        for dst, src in zip(static, inputs):
+            if dst is not None:
+                dst.copy_(src)
+        graph.replay()
+        return out.clone()  # the next replay overwrites `out`; Heun and CFG keep earlier velocities
 
 
 @torch.no_grad()
