@@ -1,4 +1,4 @@
 PASS nyx.api.json (32, 32) RGBA
 PASS onnx.api.json (32, 32) RGBA
 PASS solstice.api.json (32, 32) RGBA
-PASS tileset.api.json 16 x (32, 32) RGBA (Regular model + tileset.safetensors)
+PASS tileset.api.json 16 x (32, 32) RGBA + (128, 128) sheet (Regular model + tileset.safetensors, Tileset Sampler)

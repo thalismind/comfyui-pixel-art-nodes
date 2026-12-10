@@ -7,6 +7,7 @@ import torch
 from PIL import Image
 
 from .backend import BF16_WARNING, Graph, Native
+from .clip import ClipEncode, ClipLoader
 from .sampling import native, sample, sampler_names, scheduler_names
 
 FOLDER = "pixel_art"
@@ -220,6 +221,39 @@ def _backend(model, device, core_loops, cuda_graph):
     return model.loaded[key]
 
 
+def _checked_backend(model, core_loops, cuda_graph):
+    from comfy import model_management as mm
+
+    if core_loops and model.family != "Solstice":
+        raise ValueError("core_loops applies to Solstice checkpoints; set it to 0 for Nyx")
+    if core_loops and model.path.suffix == ".onnx":
+        raise ValueError(
+            "ONNX graphs bake in the trained core loop count; set core_loops to 0 or choose safetensors"
+        )
+    device = mm.get_torch_device()
+    if cuda_graph and model.path.suffix == ".onnx":
+        raise ValueError("cuda_graph applies to native safetensors; turn it off for ONNX")
+    if cuda_graph and torch.device(device).type != "cuda":
+        raise ValueError("cuda_graph needs a CUDA device; turn it off on this machine")
+    return _backend(model, device, core_loops, cuda_graph)
+
+
+def _progress(family, steps, preview_every, size):
+    """A sampling callback that drives a Comfy progress bar with nearest-neighbor previews of `size` pixels."""
+    from comfy.utils import ProgressBar
+
+    bar = ProgressBar(steps)
+
+    def progress(i, x):
+        preview = None
+        if preview_every and (i % preview_every == 0 or i == steps):
+            img = Image.fromarray(rgba(x, family)[0].numpy()).resize((size, size), Image.Resampling.NEAREST)
+            preview = ("PNG", img, None)
+        bar.update_absolute(i, steps, preview)
+
+    return progress
+
+
 class Sampler:
     CATEGORY = "Pixel Art"
     FUNCTION = "generate"
@@ -300,34 +334,12 @@ class Sampler:
         cuda_graph=False,
     ):
         from comfy import model_management as mm
-        from comfy.utils import ProgressBar
 
         if model.family != conditioning[0]:
             raise ValueError("Encoder and generator families must match")
-        if core_loops and model.family != "Solstice":
-            raise ValueError("core_loops applies to Solstice checkpoints; set it to 0 for Nyx")
-        if core_loops and model.path.suffix == ".onnx":
-            raise ValueError(
-                "ONNX graphs bake in the trained core loop count; set core_loops to 0 or choose safetensors"
-            )
-        device = mm.get_torch_device()
-        if cuda_graph and model.path.suffix == ".onnx":
-            raise ValueError("cuda_graph applies to native safetensors; turn it off for ONNX")
-        if cuda_graph and torch.device(device).type != "cuda":
-            raise ValueError("cuda_graph needs a CUDA device; turn it off on this machine")
-        backend = _backend(model, device, core_loops, cuda_graph)
+        backend = _checked_backend(model, core_loops, cuda_graph)
         steps = steps or backend.steps
-        bar = ProgressBar(steps)
-
-        def progress(i, x):
-            preview = None
-            if preview_every and (i % preview_every == 0 or i == steps):
-                img = Image.fromarray(rgba(x, model.family)[0].numpy()).resize(
-                    (256, 256), Image.Resampling.NEAREST
-                )
-                preview = ("PNG", img, None)
-            bar.update_absolute(i, steps, preview)
-
+        progress = _progress(model.family, steps, preview_every, 256)
         cond, uncond = (
             tuple(x.to(backend.device) for x in c) for c in conditioning[1:]
         )
@@ -345,6 +357,98 @@ class Sampler:
         )
         image = rgba(x, model.family).float() / 255
         return image, 1 - image[..., 3]
+
+
+class TilesetSampler:
+    CATEGORY = "Pixel Art"
+    FUNCTION = "generate"
+    RETURN_TYPES = ("IMAGE", "IMAGE")
+    RETURN_NAMES = ("tiles", "sheet")
+    DESCRIPTION = (
+        "Generate all 16 tiles of a corner Wang tileset together on one seamless 128x128 sheet, for the Solstice "
+        "Tileset LoRA. Each step runs the model on the 16 tiles and on 16 windows shifted by half a tile, and "
+        "averages them, so neighboring tiles join. Edge pixels within seam_px of a tile edge are shared by every "
+        "edge of the same type, so any legal map joins too. tiles are 0 to 15 in the LoRA's numbering; "
+        "sheet is the 4x4 arrangement they were generated in. Costs about twice as much as 16 separate samplers."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        types = Sampler.INPUT_TYPES()
+        required = dict(types["required"])
+        del required["conditioning"]
+        return {
+            "required": {
+                "model": required.pop("model"),
+                "clip": ("CLIP",),
+                "first_material": ("STRING", {"default": "gold coins", "tooltip": "The material of set corner bits"}),
+                "second_material": ("STRING", {"default": "red velvet fabric"}),
+                **required,
+                "seam_px": (
+                    "INT",
+                    {
+                        "default": 4,
+                        "min": 0,
+                        "max": 16,
+                        "tooltip": "Pixels on each side of a tile edge that are shared by every edge of the same "
+                        "type, so tiles join in any legal map, not only on the sheet. 0 turns it off.",
+                    },
+                ),
+            },
+            "optional": types["optional"],
+        }
+
+    @torch.inference_mode()
+    def generate(
+        self,
+        model,
+        clip,
+        first_material,
+        second_material,
+        seed,
+        steps,
+        guidance,
+        preview_every,
+        seam_px=4,
+        solver="checkpoint",
+        scheduler="pixel_art_uniform",
+        core_loops=0,
+        cuda_graph=False,
+    ):
+        from comfy import model_management as mm
+
+        from . import tileset
+
+        backend = _checked_backend(model, core_loops, cuda_graph)
+        encoder = ClipEncode()
+        encoded = {
+            i: encoder.encode(model, clip, tileset.prompt(i, first_material, second_material))[0]
+            for i in set(tileset.windows())
+        }
+        to = lambda c: tuple(x.to(backend.device) for x in c)  # noqa: E731
+        cond = [to(encoded[i][1]) for i in tileset.windows()]
+        uncond = [to(next(iter(encoded.values()))[2])] * len(cond)
+        steps = steps or backend.steps
+        tie = tileset.Tie(seam_px, backend.device)
+        x = sample(
+            backend,
+            cond,
+            uncond,
+            steps,
+            guidance,
+            seed,
+            native(backend.sampler) if solver == "checkpoint" else solver,
+            _progress(model.family, steps, preview_every, 512),
+            mm.throw_exception_if_processing_interrupted,
+            scheduler,
+            shape=(1, 4, tileset.SIZE, tileset.SIZE),
+            call=tileset.sheet_call(backend, tie),
+            init=tie.copy,
+        )
+        x = tie.mean(x)  # Comfy's stochastic samplers add untied noise; settle it
+        tiles = rgba(tileset.cut(x), model.family).float() / 255
+        sheet = rgba(x, model.family).float() / 255
+        return tiles, sheet
 
 
 NODE_CLASS_MAPPINGS = {
@@ -388,7 +492,6 @@ NODE_DISPLAY_NAME_MAPPINGS.update(
     PixelArtSilhouetteMasks="Sprite Silhouette Masks",
 )
 
-from .clip import ClipEncode, ClipLoader
 from .download import fetch
 from .picker import DEFAULT_KEY, FIELDS, choices, release_files, rows as release_rows
 
@@ -469,6 +572,7 @@ NODE_CLASS_MAPPINGS.update(
     PixelArtModelPicker=ModelPicker,
     PixelArtTextEncoderLoader=ClipLoader,
     PixelArtClipEncode=ClipEncode,
+    PixelArtTilesetSampler=TilesetSampler,
 )
 NODE_DISPLAY_NAME_MAPPINGS.update(
     PixelArtLoader="Pixel Art Model (legacy)",
@@ -476,4 +580,5 @@ NODE_DISPLAY_NAME_MAPPINGS.update(
     PixelArtModelPicker="Pixel Art Model",
     PixelArtTextEncoderLoader="Pixel Art Text Encoder Loader",
     PixelArtClipEncode="Pixel Art Text Encode",
+    PixelArtTilesetSampler="Pixel Art Tileset Sampler",
 )

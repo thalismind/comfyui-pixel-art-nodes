@@ -79,6 +79,9 @@ def sample(
     callback=None,
     interrupt=lambda: None,
     scheduler="pixel_art_uniform",
+    shape=(1, 4, 32, 32),
+    call=None,
+    init=None,
 ):
     """Integrate from t = 1 to 0 on the `schedule` grid (default: uniform).
 
@@ -91,9 +94,15 @@ def sample(
 
     Any other name, including plain euler and heun, is a Comfy sampler, run as a flow (CONST) model with sigma = t on
     the same schedule, the same guidance window and self-conditioning rule, and `seed` for its noise.
+
+    `shape`, `call` and `init` let a caller sample a larger canvas: `call(x, t, condition, guidance, sc)` stands in
+    for backend.call and returns the canvas velocity, and `init` maps the starting noise (see tileset.py).
     """
+    call = call or backend.call
     generator = torch.Generator(device=backend.device).manual_seed(seed)
-    x = torch.randn((1, 4, 32, 32), generator=generator, device=backend.device)
+    x = torch.randn(shape, generator=generator, device=backend.device)
+    if init:
+        x = init(x)
     state = {
         "sc": None
     }  # self-conditioning input: the previous evaluation's x0 estimate
@@ -101,12 +110,12 @@ def sample(
     def velocity(x, t):
         """Returns (guided, conditional, unconditional or None) velocities."""
         interrupt()
-        conditional = backend.call(x, t, condition, guidance, state["sc"])
+        conditional = call(x, t, condition, guidance, state["sc"])
         unconditional = None
         if backend.guided or guidance == 1.0 or t > 0.75 + 1e-5:
             v = conditional
         else:
-            unconditional = backend.call(x, t, uncondition, guidance, state["sc"])
+            unconditional = call(x, t, uncondition, guidance, state["sc"])
             v = unconditional + guidance * (conditional - unconditional)
         if backend.self_cond:
             state["sc"] = (x - t * v).clamp(-1, 1)

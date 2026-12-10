@@ -10,7 +10,6 @@ from pixelart.nodes import NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS
 # Built-in ComfyUI nodes the examples use: (required inputs, RETURN_TYPES).
 CORE_NODES = {
     "SaveImage": ({"images": ("IMAGE",)}, ()),
-    "ImageBatch": ({"image1": ("IMAGE",), "image2": ("IMAGE",)}, ("IMAGE",)),
 }
 
 

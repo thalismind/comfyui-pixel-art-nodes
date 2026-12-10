@@ -20,9 +20,11 @@ Download an example PNG and drag it onto the ComfyUI canvas to load its workflow
 
 [![Solstice with the Solstice Tileset LoRA: a 16-tile Wang tileset of gold coins on red velvet fabric, and a random map built from it, with embedded workflow](examples/tileset.png)](examples/tileset.png)
 
-Makes a 16-tile terrain tileset from two material names, with tiles that join into maps. Here it is gold coins on red velvet fabric, shown as the 16 tiles and a map built from them.
+Makes a 16-tile terrain tileset from two material names, with tiles that join into maps. Here it is gold coins on red velvet fabric, shown as the 16 tiles and a random map built from them.
 
-Put `tileset.safetensors` from the [Solstice Tileset LoRA](https://huggingface.co/ThalisAI/solstice-tileset-lora) repo in `ComfyUI/models/loras/`. The workflow uses the Regular model. Change the two materials in the prompts to make your own set; output files 1 to 16 are tiles 0 to 15. The [model card](https://huggingface.co/ThalisAI/solstice-tileset-lora) has the tile numbering and prompt format.
+Put `tileset.safetensors` from the [Solstice Tileset LoRA](https://huggingface.co/ThalisAI/solstice-tileset-lora) repo in `ComfyUI/models/loras/`. The workflow uses the Regular model. Type your two materials into **Pixel Art Tileset Sampler**; it writes the 16 prompts itself. The first Save Image writes tiles 0 to 15 as files 1 to 16, numbered as on the [model card](https://huggingface.co/ThalisAI/solstice-tileset-lora); the second writes the sheet they were made on.
+
+The sampler makes all 16 tiles together on one seamless 128×128 sheet, in the style of MultiDiffusion. The sheet is a wrap-around 4×4 map that holds every tile once. Each step runs the model on the 16 tiles and on 16 windows shifted half a tile diagonally, then averages them, so neighbouring tiles are generated as one picture. `seam_px` (default 4) also makes every copy of the same edge type share the pixels within that distance of the edge, so tiles join in any map, not only on the sheet; 0 turns it off. It costs about twice as much as sampling the 16 tiles separately.
 
 VRAM is the measured peak GPU memory of each workflow as shipped, with the text encoder and image model both on the GPU, CUDA context included (CUDA, batch 1, one 32×32 sprite), rounded up to the next GB (to the next 256 MB below 1 GB). The Solstice native and ONNX examples use the T5Gemma-2b encoder in bf16, which is most of their memory; set the loader's `weight_dtype` to `fp8` to save about 2.6 GB, or use a Prism encoder. Swapping in `Solstice Prism 140M` for the 60M also needs 2 GB.
 
