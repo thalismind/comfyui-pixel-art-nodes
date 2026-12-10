@@ -16,6 +16,12 @@ Download an example PNG and drag it onto the ComfyUI canvas to load its workflow
 | [![Solstice native: golden crown sprite with embedded workflow](examples/solstice.png)](examples/solstice.png) | [![Solstice native with the Solstice Prism 60M text encoder: golden crown sprite with embedded workflow](examples/prism.png)](examples/prism.png) | [![Solstice ONNX: golden crown sprite with embedded workflow](examples/onnx.png)](examples/onnx.png) | [![Nyx native: golden crown sprite with embedded workflow](examples/nyx.png)](examples/nyx.png) |
 | **VRAM: 6 GB** | **VRAM: 2 GB** | **VRAM: 6 GB** | **VRAM: 1 GB** |
 
+### Tileset (LoRA)
+
+[![Solstice with the Solstice Tileset LoRA: a 16-tile Wang tileset of gold coins on red velvet fabric, and a random map built from it, with embedded workflow](examples/tileset.png)](examples/tileset.png)
+
+Draws a 16-tile Wang (marching squares) terrain tileset with the [Solstice Tileset LoRA](https://huggingface.co/ThalisAI/solstice-tileset-lora): here gold coins on red velvet fabric. Put `tileset.safetensors` from that repo in `ComfyUI/models/loras/`. The workflow loads the Regular model (the adapter follows the corner layout less well on Turbo), applies the adapter, encodes the 16 tile captions and samples each with the same seed, so the tiles share their fills. An **Image Batch** chain joins them into one batch, which **Save Image** writes as files 00001 to 00016 (tile0 to tile15). Tile N has the first material in the corners whose bits are set in N: 1 top-left, 2 top-right, 4 bottom-right, 8 bottom-left. Change the two materials in all 16 prompts to make another set; the prompt format and tile numbering are on the [model card](https://huggingface.co/ThalisAI/solstice-tileset-lora). The image shows the 16 tiles (left) and a random map built from them (right), not a single sampler output. It uses the same model and encoder as the Solstice native example; its peak VRAM was not measured separately. On CPU the 16 tiles take about 4.5 minutes.
+
 VRAM is the measured peak GPU memory of each workflow as shipped, with the text encoder and image model both on the GPU, CUDA context included (CUDA, batch 1, one 32×32 sprite), rounded up to the next GB (to the next 256 MB below 1 GB). The Solstice native and ONNX examples use the T5Gemma-2b encoder in bf16, which is most of their memory; set the loader's `weight_dtype` to `fp8` to save about 2.6 GB, or use a Prism encoder. Swapping in `Solstice Prism 140M` for the 60M also needs 2 GB.
 
 ## Setup
