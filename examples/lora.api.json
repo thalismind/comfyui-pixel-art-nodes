@@ -1,0 +1,69 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "l62-1204",
+      "weight": "safetensors",
+      "student": "teacher"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "6",
+        0
+      ],
+      "prompt": "spectral style, round apple with a brown stem and one green leaf, front view",
+      "clip": [
+        "5",
+        0
+      ]
+    }
+  },
+  "3": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "6",
+        0
+      ],
+      "conditioning": [
+        "2",
+        0
+      ],
+      "steps": 0,
+      "seed": 42,
+      "guidance": 4.0,
+      "preview_every": 2
+    }
+  },
+  "4": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        0
+      ],
+      "filename_prefix": "PixelArt-lora-ghost"
+    }
+  },
+  "5": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
+    }
+  },
+  "6": {
+    "class_type": "PixelArtLoRA",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "adapter": "ghost.safetensors",
+      "strength": 1.0
+    }
+  }
+}

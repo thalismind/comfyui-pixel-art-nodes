@@ -38,11 +38,13 @@
       ],
       "first_material": "gold coins",
       "second_material": "red velvet fabric",
+      "mode": "sheet",
       "seed": 42,
       "steps": 0,
       "guidance": 4.0,
       "preview_every": 2,
-      "seam_px": 4
+      "seam_px": 4,
+      "tries": 3
     }
   },
   "5": {

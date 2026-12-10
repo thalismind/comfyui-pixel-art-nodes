@@ -1,0 +1,70 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "l62-1204",
+      "weight": "safetensors",
+      "student": "teacher"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
+    }
+  },
+  "3": {
+    "class_type": "PixelArtLoRA",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "adapter": "tileset.safetensors",
+      "strength": 1.0
+    }
+  },
+  "4": {
+    "class_type": "PixelArtTilesetSampler",
+    "inputs": {
+      "model": [
+        "3",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "first_material": "gold coins",
+      "second_material": "red velvet fabric",
+      "mode": "compose",
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2,
+      "seam_px": 4,
+      "tries": 3
+    }
+  },
+  "5": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "4",
+        0
+      ],
+      "filename_prefix": "tileset/gold-coins-on-red-velvet-compose"
+    }
+  },
+  "6": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "4",
+        1
+      ],
+      "filename_prefix": "tileset/gold-coins-on-red-velvet-compose-sheet"
+    }
+  }
+}

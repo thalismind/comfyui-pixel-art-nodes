@@ -231,25 +231,25 @@ class ClipEncode:
             else wrap_prompt(prompt)
         )
 
-        def one(s):
-            d = clip.encode_from_tokens(clip.tokenize(s), return_dict=True)
-            x = d["cond"]
-            m = d.get("attention_mask")
-            pool = d.get("pooled_output")
-            shape = (1, 64, 2304) if family == "Solstice" else (1, 32, 768)
-            if (
-                tuple(x.shape) != shape
-                or m is None
-                or tuple(m.shape) != shape[:2]
-                or pool is None
-                or tuple(pool.shape) != (1, shape[2])
-            ):
-                wanted = MODELS[family] + (
-                    " or a Solstice Prism" if family == "Solstice" else ""
-                )
-                raise ValueError(
-                    f"{family} requires the matching tower with token, attention mask and pooled outputs; select {wanted} in Pixel Art Text Encoder Loader"
-                )
-            return x.float().cpu(), m.bool().cpu(), pool.float().cpu()
-
-        return ((family, one(text), one("")),)
+        # The prompt and the empty prompt in one batch, as generate.py encodes them: on CUDA a batch of one gives
+        # different bf16 rounding, enough to change the sampled sprite.
+        d = clip.encode_from_tokens(clip.tokenize([text, ""]), return_dict=True)
+        x = d["cond"]
+        m = d.get("attention_mask")
+        pool = d.get("pooled_output")
+        shape = (2, 64, 2304) if family == "Solstice" else (2, 32, 768)
+        if (
+            tuple(x.shape) != shape
+            or m is None
+            or tuple(m.shape) != shape[:2]
+            or pool is None
+            or tuple(pool.shape) != (2, shape[2])
+        ):
+            wanted = MODELS[family] + (
+                " or a Solstice Prism" if family == "Solstice" else ""
+            )
+            raise ValueError(
+                f"{family} requires the matching tower with token, attention mask and pooled outputs; select {wanted} in Pixel Art Text Encoder Loader"
+            )
+        both = x.float().cpu(), m.bool().cpu(), pool.float().cpu()
+        return ((family, *(tuple(v[i : i + 1] for v in both) for i in range(2))),)

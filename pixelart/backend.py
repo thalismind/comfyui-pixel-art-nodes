@@ -101,8 +101,8 @@ class Native:
 
     def call(self, x, t, condition, guidance, sc=None):
         tokens, mask, pool = condition
-        tt = x.new_full((1,), t)
-        w = x.new_full((1,), guidance) if self.guided and self.family != "Nyx" else None
+        tt = x.new_full((x.shape[0],), t)  # one per row, as in generate.py, so batches work
+        w = x.new_full((x.shape[0],), guidance) if self.guided and self.family != "Nyx" else None
         if not self.cuda_graph:
             return self._forward(x, tt, pool, tokens, mask, w, sc)
         inputs = [x, tt, pool, tokens, mask, w, sc]

@@ -104,7 +104,7 @@
         "tileset.safetensors",
         1.0
       ],
-      "title": "Pixel Art LoRA (solstice-tileset-lora)"
+      "title": "Pixel Art LoRA (solstice-tileset-lora v3)"
     },
     {
       "id": 4,
@@ -146,6 +146,11 @@
           "links": [
             5
           ]
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "links": []
         }
       ],
       "properties": {
@@ -154,12 +159,14 @@
       "widgets_values": [
         "gold coins",
         "red velvet fabric",
+        "sheet",
         42,
         "fixed",
         0,
         4.0,
         2,
         4,
+        3,
         "checkpoint",
         "pixel_art_uniform",
         false,

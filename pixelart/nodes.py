@@ -9,6 +9,7 @@ from PIL import Image
 from .backend import BF16_WARNING, Graph, Native
 from .clip import ClipEncode, ClipLoader
 from .sampling import native, sample, sampler_names, scheduler_names
+from .tileset import MODES
 
 FOLDER = "pixel_art"
 folder_paths.add_model_folder_path(FOLDER, str(Path(folder_paths.models_dir) / FOLDER))
@@ -362,14 +363,16 @@ class Sampler:
 class TilesetSampler:
     CATEGORY = "Pixel Art"
     FUNCTION = "generate"
-    RETURN_TYPES = ("IMAGE", "IMAGE")
-    RETURN_NAMES = ("tiles", "sheet")
+    RETURN_TYPES = ("IMAGE", "IMAGE", "INT")
+    RETURN_NAMES = ("tiles", "sheet", "seed")
     DESCRIPTION = (
-        "Generate all 16 tiles of a corner Wang tileset together on one seamless 128x128 sheet, for the Solstice "
-        "Tileset LoRA. Each step runs the model on the 16 tiles and on 16 windows shifted by half a tile, and "
-        "averages them, so neighboring tiles join. Edge pixels within seam_px of a tile edge are shared by every "
-        "edge of the same type, so any legal map joins too. tiles are 0 to 15 in the LoRA's numbering; "
-        "sheet is the 4x4 arrangement they were generated in. Costs about twice as much as 16 separate samplers."
+        "Generate all 16 tiles of a corner Wang tileset for the Solstice Tileset LoRA from two material names. "
+        "tiles are 0 to 15 in the LoRA's numbering; sheet is the 4x4 wrap-around map that holds each tile once; "
+        "seed is the seed used (compose may move to the next one). Modes: sheet samples the tiles together on one "
+        "seamless sheet, MultiDiffusion style (about twice the cost of 16 samplers). compose and plain match "
+        "make_tileset.py and generate.py: plain samples the 16 tiles as one batch from one noise; compose also "
+        "makes tile0 and tile15 periodic, ties the other tiles to them, and rebuilds the mixed tiles from their "
+        "pixels, so every material looks the same in every tile."
     )
 
     @classmethod
@@ -381,8 +384,12 @@ class TilesetSampler:
             "required": {
                 "model": required.pop("model"),
                 "clip": ("CLIP",),
-                "first_material": ("STRING", {"default": "gold coins", "tooltip": "The material of set corner bits"}),
-                "second_material": ("STRING", {"default": "red velvet fabric"}),
+                "first_material": (
+                    "STRING",
+                    {"default": "gold coins", "tooltip": "The upper material: in the corners of each tile's bits"},
+                ),
+                "second_material": ("STRING", {"default": "red velvet fabric", "tooltip": "The lower material"}),
+                "mode": (list(MODES), {"default": "sheet"}),
                 **required,
                 "seam_px": (
                     "INT",
@@ -390,8 +397,18 @@ class TilesetSampler:
                         "default": 4,
                         "min": 0,
                         "max": 16,
-                        "tooltip": "Pixels on each side of a tile edge that are shared by every edge of the same "
-                        "type, so tiles join in any legal map, not only on the sheet. 0 turns it off.",
+                        "tooltip": "sheet mode: pixels on each side of a tile edge shared by every edge of the "
+                        "same type, so tiles join in any legal map, not only on the sheet. 0 turns it off.",
+                    },
+                ),
+                "tries": (
+                    "INT",
+                    {
+                        "default": 3,
+                        "min": 1,
+                        "max": 16,
+                        "tooltip": "compose mode: seeds to try (the next one each time) when the mixed tiles come "
+                        "out far from half upper material, which means tile0 or tile15 does not match them.",
                     },
                 ),
             },
@@ -405,11 +422,13 @@ class TilesetSampler:
         clip,
         first_material,
         second_material,
+        mode,
         seed,
         steps,
         guidance,
         preview_every,
         seam_px=4,
+        tries=3,
         solver="checkpoint",
         scheduler="pixel_art_uniform",
         core_loops=0,
@@ -419,36 +438,76 @@ class TilesetSampler:
 
         from . import tileset
 
+        if mode not in tileset.MODES:
+            raise ValueError(f"mode must be one of {', '.join(tileset.MODES)}")
+        if mode != "sheet" and (
+            solver not in ("checkpoint", "pixel_art_euler", "pixel_art_heun") or scheduler != "pixel_art_uniform"
+        ):
+            raise ValueError(
+                f"{mode} mode runs make_tileset.py's own loop: use a pixel_art solver (or checkpoint) and "
+                "the pixel_art_uniform scheduler, or choose sheet mode"
+            )
         backend = _checked_backend(model, core_loops, cuda_graph)
-        encoder = ClipEncode()
-        encoded = {
-            i: encoder.encode(model, clip, tileset.prompt(i, first_material, second_material))[0]
-            for i in set(tileset.windows())
-        }
         to = lambda c: tuple(x.to(backend.device) for x in c)  # noqa: E731
-        cond = [to(encoded[i][1]) for i in tileset.windows()]
-        uncond = [to(next(iter(encoded.values()))[2])] * len(cond)
+        encoder = ClipEncode()
+        encoded = [
+            encoder.encode(model, clip, tileset.prompt(i, first_material, second_material))[0] for i in range(16)
+        ]
+        conds, empty = [to(e[1]) for e in encoded], to(encoded[0][2])
         steps = steps or backend.steps
-        tie = tileset.Tie(seam_px, backend.device)
-        x = sample(
-            backend,
-            cond,
-            uncond,
-            steps,
-            guidance,
-            seed,
-            native(backend.sampler) if solver == "checkpoint" else solver,
-            _progress(model.family, steps, preview_every, 512),
-            mm.throw_exception_if_processing_interrupted,
-            scheduler,
-            shape=(1, 4, tileset.SIZE, tileset.SIZE),
-            call=tileset.sheet_call(backend, tie),
-            init=tie.copy,
-        )
-        x = tie.mean(x)  # Comfy's stochastic samplers add untied noise; settle it
-        tiles = rgba(tileset.cut(x), model.family).float() / 255
-        sheet = rgba(x, model.family).float() / 255
-        return tiles, sheet
+        interrupt = mm.throw_exception_if_processing_interrupted
+        sampler = native(backend.sampler) if solver == "checkpoint" else solver
+
+        if mode == "sheet":
+            tie = tileset.Tie(seam_px, backend.device)
+            cond = [empty if i is None else conds[i] for i in tileset.windows()]
+            x = sample(
+                backend,
+                cond,
+                [empty] * len(cond),
+                steps,
+                guidance,
+                seed,
+                sampler,
+                _progress(model.family, steps, preview_every, 512),
+                interrupt,
+                scheduler,
+                shape=(1, 4, tileset.SIZE, tileset.SIZE),
+                call=tileset.sheet_call(backend, tie),
+                init=tie.copy,
+            )
+            x = tie.mean(x)  # Comfy's stochastic samplers add untied noise; settle it
+            tiles = rgba(tileset.cut(x), model.family)
+        else:
+            for attempt in range(tries if mode == "compose" else 1):
+                progress = _progress(model.family, steps, preview_every, 512)
+                x = tileset.sample_set(
+                    backend,
+                    conds,
+                    [empty] * 16,
+                    steps,
+                    guidance,
+                    seed,
+                    tileset.NATIVE_NAMES[sampler],
+                    mode,
+                    lambda i, x: progress(i, tileset.uncut(x)),
+                    interrupt,
+                )
+                tiles = rgba(x, model.family)
+                if mode != "compose":
+                    break
+                tiles = torch.from_numpy(tileset.compose(tiles.numpy()))
+                share = tileset.upper_share(tiles.numpy())
+                if abs(share - 0.5) <= tileset.SHARE_TOLERANCE:
+                    break
+                print(
+                    f"[Pixel Art Tileset] seed {seed}: {share:.0%} of the mixed tiles came out upper material "
+                    "(about 50% expected); tile0 or tile15 does not match the other tiles"
+                )
+                if attempt + 1 < tries:
+                    seed += 1
+        sheet = tileset.uncut(tiles.permute(0, 3, 1, 2)).permute(0, 2, 3, 1)
+        return tiles.float() / 255, sheet.float() / 255, seed
 
 
 NODE_CLASS_MAPPINGS = {
