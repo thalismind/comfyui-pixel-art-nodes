@@ -9,7 +9,7 @@ NYX_FILE = "nyx-image-36m.safetensors"
 NYX_KEY = ("Nyx", "36m", "safetensors", "base")
 # Pinned upstream revisions (see NOTICE); downloads never float to a newer commit.
 SOURCES = {
-    "Solstice": ("ThalisAI/solstice-80m-pixel-art", "cce94bc5e858d996bc1bb631dd6d5476626ab23d"),
+    "Solstice": ("ThalisAI/solstice-80m-pixel-art", "b806df48d39b0505f7d9016d3491c81c5afb3359"),
     "Nyx": ("Bhoidy/nyx-image-36m", "3ac6af2a911f9d23525751a6bcc8689742690a0e"),
 }
 

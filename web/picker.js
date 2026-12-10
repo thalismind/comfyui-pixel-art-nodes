@@ -9,6 +9,17 @@ const FIELDS = ['family', 'release', 'weight', 'student'];
 const nodes = new Set();
 let rows = [];
 
+// Display names for the last menu. The saved value (and the API input, named
+// `student`) stays the release name, e.g. student-5-step, so workflows and
+// file paths are unchanged: a student is shown as a Turbo model, a teacher
+// (Nyx: base) as Regular.
+function display(value) {
+  if (value === 'teacher' || value === 'base') return 'Regular';
+  const m = /^(student|guidance)-(\d+)-step$/.exec(value);
+  if (m) return `${m[1] === 'student' ? 'Turbo' : 'Guidance'} ${m[2]}-step`;
+  return value;
+}
+
 const widget = (node, name) => node.widgets.find(w => w.name === name);
 
 // Cascade: each menu narrows to rows matching the menus before it.
@@ -51,12 +62,13 @@ app.registerExtension({
     const created = type.prototype.onNodeCreated;
     type.prototype.onNodeCreated = function (...args) {
       created?.apply(this, args);
+      widget(this, 'student').label = 'model type';
       for (const [i, name] of FIELDS.entries()) {
         const w = widget(this, name);
         const prior = w.callback;
         w.callback = (...args) => { prior?.apply(w, args); update(this); };
         w.options.getOptionLabel = value =>
-          value == null ? '' : `${downloaded(this, i, value) ? '✓' : '⬇'} ${value}`;
+          value == null ? '' : `${downloaded(this, i, value) ? '✓' : '⬇'} ${i === 3 ? display(value) : value}`;
       }
       // A new node starts on a downloaded file when there is one; loaded
       // graphs overwrite this in onConfigure.

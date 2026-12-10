@@ -60,6 +60,11 @@ class Adapter:
     CATEGORY = "Pixel Art"
     FUNCTION = "apply"
     RETURN_TYPES = ("PIXEL_MODEL",)
+    DESCRIPTION = (
+        "Apply a LoRA to a native safetensors model of the release it was trained for. "
+        "LoRAs trained on the Regular model also work on the Turbo models; "
+        "the effect can be stronger there, so lower the strength if it overshoots."
+    )
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -204,7 +209,7 @@ class Sampler:
                 "solver": (
                     ["checkpoint", *sampler_names()],
                     {
-                        "tooltip": "Use checkpoint unless intentionally comparing solvers. Distilled students are trained for Euler. "
+                        "tooltip": "Use checkpoint unless intentionally comparing solvers. Turbo models are distilled for Euler. "
                         "pixel_art_euler and pixel_art_heun are this module's upstream-verified Solstice integrators (checkpoint picks one). "
                         "The rest, including plain euler and heun, are ComfyUI's samplers run as a flow model."
                     },
@@ -214,7 +219,7 @@ class Sampler:
                     {
                         "default": "pixel_art_uniform",
                         "tooltip": "pixel_art_uniform is this module's exact uniform 1→0 grid, the one every release was trained and verified on. "
-                        "The rest are ComfyUI's schedulers; simple matches it only when steps divide 1000, and distilled students may degrade on others."
+                        "The rest are ComfyUI's schedulers; simple matches it only when steps divide 1000, and Turbo models may degrade on others."
                     },
                 ),
                 "cuda_graph": (
@@ -353,11 +358,22 @@ from .download import fetch
 from .picker import FIELDS, choices, release_files, rows as release_rows
 
 
+# Shown to users as Regular / Turbo; the input and file names keep teacher / student.
+MODEL_KINDS = (
+    "Model type. Regular (teacher) = the multi-step diffusion model with real CFG: 30-40 steps, "
+    "best quality, slowest. Turbo N-step (student-N-step) = distilled from the Regular model to "
+    "run in N Euler steps (5, 10 or 20); fewer steps are faster and lose more detail. "
+    "Guidance 40-step = the Regular model with CFG distilled in, one model call per step instead of two."
+)
+
+
 class ModelPicker(Loader):
     DESCRIPTION = (
         "Choose any published release file. Files marked ⬇ are not downloaded yet; "
         "running the workflow downloads them from the pinned Hugging Face revision "
         "into models/pixel_art, with progress on this node. "
+        + MODEL_KINDS
+        + " "
         + BF16_WARNING
     )
 
@@ -369,6 +385,7 @@ class ModelPicker(Loader):
             for i, name in enumerate(FIELDS)
         }
         required["family"] = (required["family"][0], {"pixel_art_rows": rows})
+        required["student"] = (required["student"][0], {"tooltip": MODEL_KINDS})
         return {"required": required}
 
     @classmethod

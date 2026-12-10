@@ -70,6 +70,8 @@ class LoopTests(unittest.TestCase):
             ("teacher", [30, "heun"]),
             ("guidance-40-step", [40, "euler"]),
             ("student-20-step", [20, "euler"]),
+            ("student-10-step", [10, "euler"]),
+            ("student-5-step", [5, "euler"]),
         ]:
             self.assertEqual(CATALOG[f"pytorch/l62-1204/{variant}.safetensors"], defaults)
             for precision in ["fp32", "bf16", "bf16w", "int8_dynamic"]:
