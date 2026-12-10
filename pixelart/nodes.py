@@ -1,4 +1,5 @@
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+import weakref
 from pathlib import Path
 
 import folder_paths
@@ -17,6 +18,11 @@ class Spec:
     family: str
     path: Path
     adapters: tuple = ()
+    # The generator built from this spec, kept for the spec's lifetime. ComfyUI caches the loader and LoRA nodes'
+    # outputs, so the sampler gets this same object back while their inputs are unchanged: a new seed or prompt
+    # reuses the loaded model (and, with cuda_graph, its captured graphs) instead of reading and building it again,
+    # which is most of a Turbo run's cost beyond sampling. Comfy frees it with the node cache. replace() starts empty.
+    loaded: dict = field(default_factory=dict, init=False, repr=False, compare=False)
 
 
 class Loader:
@@ -164,20 +170,54 @@ def rgba(x, family):
     )
 
 
-# With cuda_graph on, the last generator and its captured graphs stay loaded between runs, so later runs skip the
-# weight load and the capture. One entry only: a different model, LoRA set, core_loops or device replaces it.
-_GRAPH_BACKEND = {}
+# Specs holding a loaded generator, so ComfyUI's "Unload models" (/free) can release them too.
+_LOADED = weakref.WeakSet()
 
 
-def _graph_backend(model, device, core_loops):
-    path = Path(model.path)
-    key = (model.family, str(path), path.stat().st_mtime_ns,
-           tuple((str(a), float(s)) for a, s in model.adapters), core_loops, str(device))
-    if key not in _GRAPH_BACKEND:
-        _GRAPH_BACKEND.clear()
+def free_loaded():
+    """Drop every loaded generator (and captured CUDA graphs); the next run loads again."""
+    for spec in list(_LOADED):
+        spec.loaded.clear()
+    _LOADED.clear()
+    if torch.cuda.is_available():
         torch.cuda.empty_cache()
-        _GRAPH_BACKEND[key] = Native(model.family, path, device, model.adapters, core_loops, cuda_graph=True)
-    return _GRAPH_BACKEND[key]
+
+
+def _hook_unload():
+    """Make comfy.model_management.unload_all_models(), which /free calls, also free this plugin's generators."""
+    try:
+        from comfy import model_management as mm
+    except ImportError:
+        return
+    original = mm.unload_all_models
+    if getattr(original, "_pixel_art", False):
+        return
+
+    def unload_all_models(*args, **kwargs):
+        free_loaded()
+        return original(*args, **kwargs)
+
+    unload_all_models._pixel_art = True
+    mm.unload_all_models = unload_all_models
+
+
+_hook_unload()
+
+
+def _backend(model, device, core_loops, cuda_graph):
+    """The spec's loaded generator for these sampler settings; other settings replace it (one per spec)."""
+    key = (core_loops, cuda_graph, str(device))
+    if key not in model.loaded:
+        model.loaded.clear()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        _LOADED.add(model)
+        model.loaded[key] = (
+            Graph(model.path, torch.device(device))
+            if model.path.suffix == ".onnx"
+            else Native(model.family, model.path, device, model.adapters, core_loops, cuda_graph=cuda_graph)
+        )
+    return model.loaded[key]
 
 
 class Sampler:
@@ -227,8 +267,8 @@ class Sampler:
                     {
                         "default": False,
                         "tooltip": "Replay the generator from CUDA graphs: same sprites, several times faster sampling. "
-                        "Native safetensors on a CUDA device only. The generator and its graphs then stay loaded "
-                        "between runs (about 0.4 GB for Solstice), so only the first run pays the load and capture.",
+                        "Native safetensors on a CUDA device only. The graphs are kept with the loaded generator, "
+                        "so only the first run pays the capture; Unload models releases both.",
                     },
                 ),
                 "core_loops": (
@@ -275,12 +315,7 @@ class Sampler:
             raise ValueError("cuda_graph applies to native safetensors; turn it off for ONNX")
         if cuda_graph and torch.device(device).type != "cuda":
             raise ValueError("cuda_graph needs a CUDA device; turn it off on this machine")
-        if model.path.suffix == ".onnx":
-            backend = Graph(model.path, device)
-        elif cuda_graph:
-            backend = _graph_backend(model, device, core_loops)
-        else:
-            backend = Native(model.family, model.path, device, model.adapters, core_loops, cuda_graph=False)
+        backend = _backend(model, device, core_loops, cuda_graph)
         steps = steps or backend.steps
         bar = ProgressBar(steps)
 

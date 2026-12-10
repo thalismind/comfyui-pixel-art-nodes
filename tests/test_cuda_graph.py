@@ -3,7 +3,6 @@
 
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
 
 import torch
@@ -11,9 +10,7 @@ from comfy.cli_args import args
 
 args.cpu = True
 from pixelart.backend import Native  # noqa: E402  (after args.cpu, as in the other tests)
-from pixelart.nodes import Sampler  # noqa: E402
-
-Spec = lambda family, path: SimpleNamespace(family=family, path=path, adapters=())  # noqa: E731
+from pixelart.nodes import Sampler, Spec  # noqa: E402
 
 
 class Tiny(torch.nn.Module):
