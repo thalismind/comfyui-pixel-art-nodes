@@ -35,8 +35,20 @@ def edges_match(tiles, seam):
 class LayoutTests(unittest.TestCase):
     def test_sheet_holds_every_tile_once(self):
         self.assertEqual(sorted(i for row in T.sheet_tiles() for i in row), list(range(16)))
-        # Shifted windows get the empty prompt: no tile prompt describes them.
-        self.assertEqual(T.windows()[16:], [None] * 16)
+        # Shifted window (r, c) is centered on vertex (r + 1, c + 1) and takes that material's "all" prompt.
+        self.assertEqual(T.windows()[:16], [i for row in T.sheet_tiles() for i in row])
+        self.assertEqual(
+            T.windows()[16:], [15 if T.vertex(r + 1, c + 1) else 0 for r in range(4) for c in range(4)]
+        )
+        self.assertEqual(T.windows()[16:].count(15), 8)
+
+    def test_tile_noise(self):
+        """Every tile starts from the same noise, which also satisfies the seam ties."""
+        noise = T.tile_noise(torch.randn(1, 4, T.SIZE, T.SIZE))
+        tiles = T.split(noise, 0)
+        for i in range(1, 16):
+            self.assertTrue(torch.equal(tiles[i], tiles[0]))
+        self.assertTrue(torch.equal(T.Tie(4, "cpu").copy(noise), noise))
 
     def test_prompts(self):
         """The LoRA's prompt format, as the 16-sampler tileset example used it."""

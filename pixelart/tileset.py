@@ -7,11 +7,14 @@ sheet: the 16 tiles are sampled together on one 128x128 sheet, MultiDiffusion st
 material at every vertex of a 4x4 grid of tiles that wraps around at the edges; every tile appears in it exactly
 once, so the sheet is a legal map and every seam on it a legal joint. Each model evaluation runs on 32 windows of
 32x32 pixels: the 16 tiles with their own prompts, and 16 windows shifted half a tile diagonally, centered on the
-vertices, with the empty prompt, since no tile prompt describes them. The windows are tapered (sin^2 in each
-direction) so a tile's own window decides its interior and the shifted windows its seams and corners; each pixel's
-velocity is the weighted mean of its two windows. Pixels within `seam` of a tile edge are tied: every copy of the
-same edge type (the materials at its two ends) shares one value, and so does every corner of the same material,
-so any legal map joins, not only the sheet.
+vertices, each with the "all <material>" prompt of its vertex's material (a region prompt: the middle of such a
+window is that material; with the empty prompt the model draws a small sprite on every tile corner). The windows
+are tapered (sin^2 in each direction) so a tile's own window decides its interior and the shifted windows its seams
+and corners; each pixel's velocity is the weighted mean of its two windows. Every tile starts from the same 32x32
+noise, as in plain mode and as the LoRA's training sets share one fill per material, so a material comes out alike
+in every tile. Pixels within `seam` of a tile edge are tied: every copy of the same edge type (the materials at its
+two ends) shares one value, and so does every corner of the same material, so any legal map joins, not only the
+sheet.
 
 compose and plain: a port of make_tileset.py from ThalisAI/solstice-tileset-lora (v3, commit ac48247), with the same
 constants, noise and random rolls, kept in step with the release's tileset.py and generate.py --tileset: a seed gives
@@ -73,9 +76,11 @@ def sheet_tiles():
 
 
 def windows():
-    """Tile index prompted for each window: the 16 tiles, row-major, then None (the empty prompt) for the 16
-    shifted windows. Shifted window (r, c) has its top-left at (32 r + 16, 32 c + 16)."""
-    return [i for row in sheet_tiles() for i in row] + [None] * (GRID * GRID)
+    """Tile index prompted for each window: the 16 tiles, row-major, then the 16 shifted windows. Shifted window
+    (r, c) has its top-left at (32 r + 16, 32 c + 16) and its center on vertex (r + 1, c + 1); it takes the prompt
+    of tile 15 ("all <first>") or tile 0 ("all <second>"), whichever is that vertex's material."""
+    shifted = [15 if vertex(r + 1, c + 1) else 0 for r in range(GRID) for c in range(GRID)]
+    return [i for row in sheet_tiles() for i in row] + shifted
 
 
 def split(x, shift):
@@ -101,6 +106,11 @@ def cut(x):
 def uncut(tiles):
     """Inverse of cut: tiles in index order -> the sheet."""
     return join(tiles[[i for row in sheet_tiles() for i in row]], 0)
+
+
+def tile_noise(x):
+    """(1, C, 128, 128) noise -> its top-left 32x32 repeated over the sheet: every tile starts from the same noise."""
+    return x[:, :, :TILE, :TILE].repeat(1, 1, GRID, GRID)
 
 
 def taper(device):

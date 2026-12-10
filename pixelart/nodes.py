@@ -460,7 +460,7 @@ class TilesetSampler:
 
         if mode == "sheet":
             tie = tileset.Tie(seam_px, backend.device)
-            cond = [empty if i is None else conds[i] for i in tileset.windows()]
+            cond = [conds[i] for i in tileset.windows()]
             x = sample(
                 backend,
                 cond,
@@ -474,7 +474,7 @@ class TilesetSampler:
                 scheduler,
                 shape=(1, 4, tileset.SIZE, tileset.SIZE),
                 call=tileset.sheet_call(backend, tie),
-                init=tie.copy,
+                init=lambda noise: tie.copy(tileset.tile_noise(noise)),
             )
             x = tie.mean(x)  # Comfy's stochastic samplers add untied noise; settle it
             tiles = rgba(tileset.cut(x), model.family)
