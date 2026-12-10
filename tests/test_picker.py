@@ -79,9 +79,18 @@ class DownloadTests(TestCase):
                 picks = [n["widgets_values"] for n in graph["nodes"] if n["type"] == "PixelArtModelPicker"]
             else:
                 picks = [[n["inputs"][f] for f in FIELDS] for n in graph.values() if n["class_type"] == "PixelArtModelPicker"]
-            for family, release, _weight, student in picks:
-                if family == "Solstice":
-                    self.assertEqual((release, student), DEFAULT_KEY[1::2], path.name)
+            for pick in picks:
+                family, release, _weight, student = pick
+                if family != "Solstice":
+                    continue
+                # Examples stay on the default release; the tileset example
+                # deliberately picks the Regular model for its LoRA.
+                self.assertEqual(release, DEFAULT_KEY[1], path.name)
+                self.assertIn(tuple(pick), release_files(), path.name)
+                if path.name.startswith("tileset."):
+                    self.assertEqual(student, "teacher", path.name)
+                else:
+                    self.assertEqual(student, DEFAULT_KEY[3], path.name)
 
     @patch("folder_paths.get_filename_list", return_value=[])
     def test_missing_files_are_selectable(self, _):

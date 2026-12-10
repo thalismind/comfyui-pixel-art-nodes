@@ -7,6 +7,19 @@ args.cpu = True  # Sampler.INPUT_TYPES lists Comfy samplers
 from pixelart.backend import CATALOG
 from pixelart.nodes import NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS
 
+# Built-in ComfyUI nodes the examples use: (required inputs, RETURN_TYPES).
+CORE_NODES = {
+    "SaveImage": ({"images": ("IMAGE",)}, ()),
+    "ImageBatch": ({"image1": ("IMAGE",), "image2": ("IMAGE",)}, ("IMAGE",)),
+}
+
+
+def node_spec(class_type):
+    if class_type in CORE_NODES:
+        return CORE_NODES[class_type]
+    cls = NODE_CLASS_MAPPINGS[class_type]
+    return cls.INPUT_TYPES()["required"], cls.RETURN_TYPES
+
 
 class ReleaseTests(unittest.TestCase):
     def test_published_variants(self):
@@ -38,15 +51,9 @@ class ReleaseTests(unittest.TestCase):
             graph = json.loads(path.read_text())
             self.assertIn("SaveImage", [n["class_type"] for n in graph.values()])
             for n in graph.values():
-                if n["class_type"] == "SaveImage":
-                    continue
-                spec = NODE_CLASS_MAPPINGS[n["class_type"]].INPUT_TYPES()["required"]
+                spec, _ = node_spec(n["class_type"])
                 self.assertLessEqual(spec.keys(), n["inputs"].keys())
                 for name, value in n["inputs"].items():
                     if isinstance(value, list):
-                        self.assertEqual(
-                            NODE_CLASS_MAPPINGS[
-                                graph[value[0]]["class_type"]
-                            ].RETURN_TYPES[value[1]],
-                            spec[name][0],
-                        )
+                        _, returns = node_spec(graph[value[0]]["class_type"])
+                        self.assertEqual(returns[value[1]], spec[name][0], path.name)
