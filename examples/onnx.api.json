@@ -3,9 +3,9 @@
     "class_type": "PixelArtModelPicker",
     "inputs": {
       "family": "Solstice",
-      "release": "s80-1201",
+      "release": "l62-1204",
       "weight": "int8_dynamic",
-      "student": "student-5-step"
+      "student": "student-20-step"
     }
   },
   "2": {

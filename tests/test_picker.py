@@ -63,12 +63,38 @@ class DownloadTests(TestCase):
         )
 
     @patch("folder_paths.get_filename_list", return_value=[])
+    def test_defaults_to_l62_turbo_20(self, _):
+        import json
+        from pathlib import Path
+        from pixelart.picker import DEFAULT_KEY, FIELDS, release_files
+
+        self.assertEqual(DEFAULT_KEY, ("Solstice", "l62-1204", "safetensors", "student-20-step"))
+        self.assertIn(DEFAULT_KEY, release_files())
+        required = ModelPicker.INPUT_TYPES()["required"]
+        self.assertEqual(tuple(required[f][1]["default"] for f in FIELDS), DEFAULT_KEY)
+        examples = Path(__file__).resolve().parents[1] / "examples"
+        for path in examples.glob("*.json"):
+            graph = json.loads(path.read_text())
+            if "nodes" in graph:
+                picks = [n["widgets_values"] for n in graph["nodes"] if n["type"] == "PixelArtModelPicker"]
+            else:
+                picks = [[n["inputs"][f] for f in FIELDS] for n in graph.values() if n["class_type"] == "PixelArtModelPicker"]
+            for family, release, _weight, student in picks:
+                if family == "Solstice":
+                    self.assertEqual((release, student), DEFAULT_KEY[1::2], path.name)
+
+    @patch("folder_paths.get_filename_list", return_value=[])
     def test_missing_files_are_selectable(self, _):
         from pixelart.picker import rows
 
         listed = rows()
         self.assertIn(["Solstice", "r80-1202", "safetensors", "teacher", False], listed)
         self.assertIn(["Nyx", "36m", "safetensors", "base", False], listed)
+        l62 = [r[3] for r in listed if r[1] == "l62-1204" and r[2] == "safetensors"]
+        self.assertEqual(
+            l62,
+            ["teacher", "guidance-40-step", "student-20-step", "student-10-step", "student-5-step"],
+        )
         self.assertIs(ModelPicker.VALIDATE_INPUTS("Solstice", "r80-1202", "fp32", "teacher"), True)
         self.assertIsNot(ModelPicker.VALIDATE_INPUTS("Nyx", "36m", "fp32", "base"), True)
 

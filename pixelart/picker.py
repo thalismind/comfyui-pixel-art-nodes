@@ -7,6 +7,8 @@ from .backend import CATALOG
 FIELDS = ("family", "release", "weight", "student")
 NYX_FILE = "nyx-image-36m.safetensors"
 NYX_KEY = ("Nyx", "36m", "safetensors", "base")
+# What a new Pixel Art Model node starts on: the current release's Turbo 20-step student.
+DEFAULT_KEY = ("Solstice", "l62-1204", "safetensors", "student-20-step")
 # Pinned upstream revisions (see NOTICE); downloads never float to a newer commit.
 SOURCES = {
     "Solstice": ("ThalisAI/solstice-80m-pixel-art", "b806df48d39b0505f7d9016d3491c81c5afb3359"),
@@ -62,6 +64,13 @@ def choices():
     return rows
 
 
+def variant_order(name):
+    """Regular (teacher), then Guidance, then Turbo students from most to fewest steps."""
+    kind, _, rest = name.partition("-")
+    steps = int(rest.split("-")[0]) if rest[:1].isdigit() else 0
+    return ({"teacher": 0, "base": 0, "guidance": 1, "student": 2}.get(kind, 3), -steps)
+
+
 def rows():
     """All release choices in menu order, each with an installed flag."""
     installed = choices()
@@ -71,7 +80,7 @@ def rows():
             k[0] != "Solstice",
             k[1] != "l62-1204",
             k[2] != "safetensors",
-            k[3] != "teacher",
+            variant_order(k[3]),
             k,
         ),
     )

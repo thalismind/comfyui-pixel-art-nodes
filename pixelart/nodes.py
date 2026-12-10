@@ -355,7 +355,7 @@ NODE_DISPLAY_NAME_MAPPINGS.update(
 
 from .clip import ClipEncode, ClipLoader
 from .download import fetch
-from .picker import FIELDS, choices, release_files, rows as release_rows
+from .picker import DEFAULT_KEY, FIELDS, choices, release_files, rows as release_rows
 
 
 # Shown to users as Regular / Turbo; the input and file names keep teacher / student.
@@ -384,8 +384,10 @@ class ModelPicker(Loader):
             name: (list(dict.fromkeys(row[i] for row in rows)),)
             for i, name in enumerate(FIELDS)
         }
-        required["family"] = (required["family"][0], {"pixel_art_rows": rows})
-        required["student"] = (required["student"][0], {"tooltip": MODEL_KINDS})
+        for name, value in zip(FIELDS, DEFAULT_KEY):
+            required[name] = (required[name][0], {"default": value})
+        required["family"][1]["pixel_art_rows"] = rows
+        required["student"][1]["tooltip"] = MODEL_KINDS
         return {"required": required}
 
     @classmethod

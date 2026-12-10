@@ -70,10 +70,8 @@ app.registerExtension({
         w.options.getOptionLabel = value =>
           value == null ? '' : `${downloaded(this, i, value) ? '✓' : '⬇'} ${i === 3 ? display(value) : value}`;
       }
-      // A new node starts on a downloaded file when there is one; loaded
-      // graphs overwrite this in onConfigure.
-      const first = rows.find(row => row[4]);
-      if (first) FIELDS.forEach((name, i) => { widget(this, name).value = first[i]; });
+      // A new node starts on the server's default (l62-1204 Turbo 20-step),
+      // downloaded on first run if missing; loaded graphs overwrite it in onConfigure.
       nodes.add(this);
       update(this);
     };
