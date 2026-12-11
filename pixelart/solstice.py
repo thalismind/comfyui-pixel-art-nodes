@@ -173,7 +173,7 @@ class SolsticeGenerator(nn.Module):
                  outer_blocks=2, core_blocks=8, outer_dim=256, core_dim=384, outer_heads=4, core_heads=6,
                  outer_hidden=768, core_hidden=1024, stem=64, channels=4, phase_up=False, ada_rank=0,
                  guidance=False, pred="v", self_cond=False, pix_blocks=0, pix_heads=4, pix_hidden=384,
-                 core_loops=1):
+                 core_loops=1, dec_loops=1):
         super().__init__()
         # pred "x0" (2026-12-02, change 5): the head predicts the clean sprite and forward() returns the velocity
         # (x_t - x0_hat) / t, so losses, samplers and exports keep working with v. self_cond (change 3): 4 more
@@ -208,6 +208,11 @@ class SolsticeGenerator(nn.Module):
         self.up_16 = PhaseConv(core_dim, outer_dim, phase_up)
         self.fuse_16 = nn.Conv2d(2 * outer_dim, outer_dim, 1)
         self.outer_decoder = nn.ModuleList([DiTBlock(outer_dim, outer_heads, outer_hidden, cond_dim, ada_rank) for _ in range(outer_blocks)])
+        # weight-tied looped 16x16 decoder (d62-1211 and later): the decoder blocks run dec_loops times per forward,
+        # told apart by a pass embedding like the core's. Absent at dec_loops=1, so older checkpoints load unchanged.
+        self.dec_loops = dec_loops
+        self.dec_loop_emb = (nn.Embedding(dec_loops, cond_dim, _weight=torch.zeros(dec_loops, cond_dim))
+                             if dec_loops > 1 else None)
         self.up_32 = PhaseConv(outer_dim, stem, phase_up)
         self.fuse_32 = nn.Conv2d(2 * stem, stem, 1)
         self.out_blocks = nn.ModuleList([ConvResBlock(stem, cond_dim) for _ in range(2)])
@@ -294,8 +299,10 @@ class SolsticeGenerator(nn.Module):
                     z = blk(z, cond_l, self.rope_8, ctx_i, mask, sh_i)
         h = self.up_16(z.transpose(1, 2).reshape(b, self.core_dim, 8, 8))
         z = self.fuse_16(torch.cat([h, skip_16], 1)).flatten(2).transpose(1, 2)
-        for blk in self.outer_decoder:
-            z = blk(z, cond, self.rope_16, ctx_o, mask, sh_o)
+        for loop in range(self.dec_loops):
+            cond_d = cond if self.dec_loop_emb is None else cond + self.dec_loop_emb.weight[loop]
+            for blk in self.outer_decoder:
+                z = blk(z, cond_d, self.rope_16, ctx_o, mask, sh_o)
         h = self.up_32(z.transpose(1, 2).reshape(b, self.outer_dim, 16, 16))
         h = self.fuse_32(torch.cat([h, skip_32], 1))
         if len(self.pix_blocks):
