@@ -548,7 +548,7 @@ class GridSampler:
                     "STRING",
                     {
                         "multiline": True,
-                        "default": "field with a wooden fence and a dirt path",
+                        "default": "small stone cottage with a red roof",
                         "tooltip": "The global prompt: the start of every cell prompt, and the seam prompt for "
                         "seams=global",
                     },
@@ -557,15 +557,14 @@ class GridSampler:
                     "STRING",
                     {
                         "multiline": True,
-                        "default": "in spring with pink blossoms and green grass\n"
-                        "in summer with dark green trees and green grass\n"
-                        "in autumn with orange trees and fallen leaves\nin winter covered in white snow",
+                        "default": "in spring with flowers and green grass\nin summer with green bushes\n"
+                        "in autumn with orange leaves\nin winter covered in white snow",
                         "tooltip": "One line per cell in reading order, each added after the global prompt. "
                         "Write the whole subject in the global prompt and only what changes per cell here.",
                     },
                 ),
-                "columns": ("INT", {"default": 4, "min": 1, "max": 8}),
-                "rows": ("INT", {"default": 1, "min": 1, "max": 8}),
+                "columns": ("INT", {"default": 2, "min": 1, "max": 8}),
+                "rows": ("INT", {"default": 2, "min": 1, "max": 8}),
                 "seams": (list(grid.SEAMS), {"default": "blend"}),
                 "seam_weight": (
                     "FLOAT",

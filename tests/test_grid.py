@@ -138,7 +138,7 @@ class GridNodeTests(unittest.TestCase):
 
 class ExampleTests(unittest.TestCase):
     def test_examples(self):
-        graph = json.loads((EXAMPLES / "seasons-quadrants.api.json").read_text())
+        graph = json.loads((EXAMPLES / "seasons-village.api.json").read_text())
         (node,) = [n for n in graph.values() if n["class_type"] == "PixelArtGridSampler"]
         self.assertEqual(len(node["inputs"]["cell_prompts"].strip().splitlines()), node["inputs"]["columns"] * node["inputs"]["rows"])
 
