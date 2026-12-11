@@ -84,10 +84,11 @@ class DownloadTests(TestCase):
                 if family != "Solstice":
                     continue
                 # Examples stay on the default release; the LoRA and tileset
-                # examples use the Regular model, which their LoRAs were trained on.
+                # examples use the Regular model, which their LoRAs were trained on,
+                # and the seasons examples use it as their research runs did.
                 self.assertEqual(release, DEFAULT_KEY[1], path.name)
                 self.assertIn(tuple(pick), release_files(), path.name)
-                if path.name.startswith(("tileset.", "tileset-compose.", "lora.")):
+                if path.name.startswith(("tileset.", "tileset-compose.", "lora.", "seasons-")):
                     self.assertEqual(student, "teacher", path.name)
                 else:
                     self.assertEqual(student, DEFAULT_KEY[3], path.name)

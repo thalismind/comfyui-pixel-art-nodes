@@ -30,6 +30,13 @@ Download an example PNG and drag it onto the ComfyUI canvas to load its workflow
 
 VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA context included), rounded up to the next GB. Most of the 6 GB is the T5Gemma-2b encoder in bf16: set the loader's `weight_dtype` to `fp8` to save about 2.6 GB, or use a Prism encoder. Prism 140M in place of the 60M also needs 2 GB.
 
+### Prompt blend
+
+[![Prompt Blend: eight frames of one tree changing from summer leaves through orange autumn leaves to bare snowy branches, with embedded workflow](examples/seasons-gradient.png)](examples/seasons-gradient.png)
+
+- **Pixel Art Prompt Blend** interpolates two Pixel Art Text Encode outputs (tokens and pooled vector) over `frames`, optionally through a `middle` prompt at the halfway frame. **Pixel Art Sampler** draws one sprite per frame, all from the seed's noise, so the layout stays while the prompt changes; Save Image writes the frames as files 1 to `frames`. Native safetensors only.
+- The example goes summer, autumn, winter: a middle season makes the change smoother than a straight summer-to-winter blend, where snow appears from the second frame.
+
 ## Setup
 
 1. **Install.** Put this repo in `ComfyUI/custom_nodes/comfyui-pixel-art-nodes`. Using **ComfyUI's Python**, run `python -m pip install -r requirements.txt`. For ONNX, also install **one** of `onnxruntime` (CPU) or `onnxruntime-gpu` (NVIDIA CUDA). Restart ComfyUI.
@@ -112,11 +119,11 @@ See [NOTICE](NOTICE) for pinned sources and licenses. To check local weights, ru
 
 ## Examples and verification
 
-Canvas JSON alternatives: [Solstice](examples/solstice.json), [Solstice with Prism 60M](examples/prism.json), [Solstice ONNX](examples/onnx.json), [Nyx](examples/nyx.json), [LoRA](examples/lora.json), [tileset](examples/tileset.json), [tileset, compose mode](examples/tileset-compose.json).
+Canvas JSON alternatives: [Solstice](examples/solstice.json), [Solstice with Prism 60M](examples/prism.json), [Solstice ONNX](examples/onnx.json), [Nyx](examples/nyx.json), [LoRA](examples/lora.json), [tileset](examples/tileset.json), [tileset, compose mode](examples/tileset-compose.json), [prompt blend](examples/seasons-gradient.json).
 
 Each example also has a ComfyUI **API-format prompt** beside it (`examples/<name>.api.json`): submit the JSON as the `prompt` field of a `/prompt` request to your own ComfyUI instance. The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](verification/).
 
-Offline CPU validation: all 19 Solstice native files and all 36 CPU-compatible ONNX files produced finite 32×32 tensors. Twelve BF16-compute files require CUDA; CUDA execution was not verified here. The loader leaves them visible and reports the limitation before inference. The l62-1204 teacher, guidance model and 20-step student reproduced upstream `generate.py` trajectories exactly. The Solstice, ONNX, Nyx, LoRA and both tileset example graphs saved RGBA images ([log](verification/comfy-cpu.txt)), both text encoders matched upstream exactly, both Solstice Prism sizes matched their repos' own `AutoModel` output exactly on the CPU (fp32), and LoRA checks covered six published Solstice styles and a synthetic adapter for native Nyx.
+Offline CPU validation: all 19 Solstice native files and all 36 CPU-compatible ONNX files produced finite 32×32 tensors. Twelve BF16-compute files require CUDA; CUDA execution was not verified here. The loader leaves them visible and reports the limitation before inference. The l62-1204 teacher, guidance model and 20-step student reproduced upstream `generate.py` trajectories exactly. The Solstice, ONNX, Nyx, LoRA, both tileset and the prompt blend example graphs saved RGBA images ([log](verification/comfy-cpu.txt)), both text encoders matched upstream exactly, both Solstice Prism sizes matched their repos' own `AutoModel` output exactly on the CPU (fp32), and LoRA checks covered six published Solstice styles and a synthetic adapter for native Nyx.
 
 ## Experimental sprite cleanup
 

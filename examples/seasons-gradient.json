@@ -1,0 +1,439 @@
+{
+  "last_node_id": 8,
+  "last_link_id": 12,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "PixelArtModelPicker",
+      "pos": [
+        20,
+        30
+      ],
+      "size": [
+        300,
+        150
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "links": [
+            1,
+            3,
+            7,
+            10
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtModelPicker"
+      },
+      "widgets_values": [
+        "Solstice",
+        "l62-1204",
+        "safetensors",
+        "teacher"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "PixelArtTextEncoderLoader",
+      "pos": [
+        20,
+        230
+      ],
+      "size": [
+        300,
+        80
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "links": [
+            2,
+            4,
+            11
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtTextEncoderLoader"
+      },
+      "widgets_values": [
+        "Solstice (HF cache)"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "PixelArtClipEncode",
+      "pos": [
+        380,
+        30
+      ],
+      "size": [
+        340,
+        130
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 1
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "PIXEL_CONDITION",
+          "type": "PIXEL_CONDITION",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtClipEncode"
+      },
+      "widgets_values": [
+        "large tree in summer with green leaves"
+      ],
+      "title": "Start prompt (frame 1)"
+    },
+    {
+      "id": 4,
+      "type": "PixelArtClipEncode",
+      "pos": [
+        380,
+        360
+      ],
+      "size": [
+        340,
+        130
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 3
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "PIXEL_CONDITION",
+          "type": "PIXEL_CONDITION",
+          "links": [
+            6
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtClipEncode"
+      },
+      "widgets_values": [
+        "large tree in winter, bare branches covered in snow"
+      ],
+      "title": "End prompt (last frame)"
+    },
+    {
+      "id": 5,
+      "type": "PixelArtPromptBlend",
+      "pos": [
+        780,
+        30
+      ],
+      "size": [
+        280,
+        100
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "start",
+          "type": "PIXEL_CONDITION",
+          "link": 5
+        },
+        {
+          "name": "end",
+          "type": "PIXEL_CONDITION",
+          "link": 6
+        },
+        {
+          "name": "middle",
+          "type": "PIXEL_CONDITION",
+          "link": 12
+        }
+      ],
+      "outputs": [
+        {
+          "name": "PIXEL_CONDITION",
+          "type": "PIXEL_CONDITION",
+          "links": [
+            8
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtPromptBlend"
+      },
+      "widgets_values": [
+        8
+      ]
+    },
+    {
+      "id": 6,
+      "type": "PixelArtSampler",
+      "pos": [
+        780,
+        180
+      ],
+      "size": [
+        300,
+        300
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 7
+        },
+        {
+          "name": "conditioning",
+          "type": "PIXEL_CONDITION",
+          "link": 8
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rgba",
+          "type": "IMAGE",
+          "links": [
+            9
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtSampler"
+      },
+      "widgets_values": [
+        1,
+        "fixed",
+        0,
+        4.0,
+        2,
+        "checkpoint",
+        "pixel_art_uniform",
+        false,
+        0
+      ]
+    },
+    {
+      "id": 7,
+      "type": "SaveImage",
+      "pos": [
+        1120,
+        30
+      ],
+      "size": [
+        400,
+        300
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 9
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "seasons/gradient"
+      ],
+      "title": "Save frames (files 00001-00008)"
+    },
+    {
+      "id": 8,
+      "type": "PixelArtClipEncode",
+      "pos": [
+        380,
+        195
+      ],
+      "size": [
+        340,
+        130
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 10
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 11
+        }
+      ],
+      "outputs": [
+        {
+          "name": "PIXEL_CONDITION",
+          "type": "PIXEL_CONDITION",
+          "links": [
+            12
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtClipEncode"
+      },
+      "widgets_values": [
+        "large tree in autumn with orange and red leaves"
+      ],
+      "title": "Middle prompt (halfway frame)"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      3,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      1,
+      "CLIP"
+    ],
+    [
+      3,
+      1,
+      0,
+      4,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      4,
+      2,
+      0,
+      4,
+      1,
+      "CLIP"
+    ],
+    [
+      5,
+      3,
+      0,
+      5,
+      0,
+      "PIXEL_CONDITION"
+    ],
+    [
+      6,
+      4,
+      0,
+      5,
+      1,
+      "PIXEL_CONDITION"
+    ],
+    [
+      7,
+      1,
+      0,
+      6,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      8,
+      5,
+      0,
+      6,
+      1,
+      "PIXEL_CONDITION"
+    ],
+    [
+      9,
+      6,
+      0,
+      7,
+      0,
+      "IMAGE"
+    ],
+    [
+      10,
+      1,
+      0,
+      8,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      11,
+      2,
+      0,
+      8,
+      1,
+      "CLIP"
+    ],
+    [
+      12,
+      8,
+      0,
+      5,
+      2,
+      "PIXEL_CONDITION"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

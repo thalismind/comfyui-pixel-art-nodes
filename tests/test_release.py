@@ -13,11 +13,13 @@ CORE_NODES = {
 }
 
 
-def node_spec(class_type):
+def node_spec(class_type, optional=False):
     if class_type in CORE_NODES:
         return CORE_NODES[class_type]
     cls = NODE_CLASS_MAPPINGS[class_type]
-    return cls.INPUT_TYPES()["required"], cls.RETURN_TYPES
+    types = cls.INPUT_TYPES()
+    inputs = {**types["required"], **types.get("optional", {})} if optional else types["required"]
+    return inputs, cls.RETURN_TYPES
 
 
 class ReleaseTests(unittest.TestCase):
@@ -52,6 +54,7 @@ class ReleaseTests(unittest.TestCase):
             for n in graph.values():
                 spec, _ = node_spec(n["class_type"])
                 self.assertLessEqual(spec.keys(), n["inputs"].keys())
+                spec, _ = node_spec(n["class_type"], optional=True)
                 for name, value in n["inputs"].items():
                     if isinstance(value, list):
                         _, returns = node_spec(graph[value[0]]["class_type"])

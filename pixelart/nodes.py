@@ -7,6 +7,7 @@ import torch
 from PIL import Image
 
 from .backend import BF16_WARNING, Graph, Native
+from .blend import blend as blend_conditions
 from .clip import ClipEncode, ClipLoader
 from .sampling import native, sample, sampler_names, scheduler_names
 from .tileset import MODES
@@ -344,6 +345,11 @@ class Sampler:
         cond, uncond = (
             tuple(x.to(backend.device) for x in c) for c in conditioning[1:]
         )
+        # A batched condition (Pixel Art Prompt Blend) gives one sprite per row, all from the seed's noise.
+        frames = cond[0].shape[0]
+        if frames > 1 and model.path.suffix == ".onnx":
+            raise ValueError("Batched conditions (Pixel Art Prompt Blend) need native safetensors, not ONNX")
+        uncond = tuple(u.expand(frames, *u.shape[1:]) for u in uncond)
         x = sample(
             backend,
             cond,
@@ -355,6 +361,8 @@ class Sampler:
             progress,
             mm.throw_exception_if_processing_interrupted,
             scheduler,
+            shape=(frames, 4, 32, 32),
+            init=(lambda noise: noise[:1].expand_as(noise).clone()) if frames > 1 else None,
         )
         image = rgba(x, model.family).float() / 255
         return image, 1 - image[..., 3]
@@ -510,6 +518,38 @@ class TilesetSampler:
         return tiles.float() / 255, sheet.float() / 255, seed
 
 
+class PromptBlend:
+    CATEGORY = "Pixel Art"
+    FUNCTION = "blend"
+    RETURN_TYPES = ("PIXEL_CONDITION",)
+    DESCRIPTION = (
+        "Interpolate two prompts over a batch of frames: frame 1 is start, the last frame is end, and the text "
+        "conditioning (tokens and pooled vector) moves between them in equal steps, through middle at the halfway "
+        "frame if it is connected. Pixel Art Sampler draws every frame from the same seed's noise, so the sprite "
+        "keeps its layout while the prompt changes (summer to winter, day to night, new to rusty)."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "start": ("PIXEL_CONDITION",),
+                "end": ("PIXEL_CONDITION",),
+                "frames": ("INT", {"default": 8, "min": 2, "max": 64}),
+            },
+            "optional": {"middle": ("PIXEL_CONDITION",)},
+        }
+
+    def blend(self, start, end, frames, middle=None):
+        conditions = [c for c in (start, end, middle) if c is not None]
+        if len({c[0] for c in conditions}) != 1:
+            raise ValueError("Blended conditions must come from the same model family")
+        if any(c[1][0].shape[0] != 1 for c in conditions):
+            raise ValueError("Blend single prompts, not an already blended batch")
+        mid = None if middle is None else middle[1]
+        return ((start[0], blend_conditions(start[1], end[1], frames, mid), start[2]),)
+
+
 NODE_CLASS_MAPPINGS = {
     "PixelArtLoader": Loader,
     "PixelArtLoRA": Adapter,
@@ -632,6 +672,7 @@ NODE_CLASS_MAPPINGS.update(
     PixelArtTextEncoderLoader=ClipLoader,
     PixelArtClipEncode=ClipEncode,
     PixelArtTilesetSampler=TilesetSampler,
+    PixelArtPromptBlend=PromptBlend,
 )
 NODE_DISPLAY_NAME_MAPPINGS.update(
     PixelArtLoader="Pixel Art Model (legacy)",
@@ -640,4 +681,5 @@ NODE_DISPLAY_NAME_MAPPINGS.update(
     PixelArtTextEncoderLoader="Pixel Art Text Encoder Loader",
     PixelArtClipEncode="Pixel Art Text Encode",
     PixelArtTilesetSampler="Pixel Art Tileset Sampler",
+    PixelArtPromptBlend="Pixel Art Prompt Blend",
 )
