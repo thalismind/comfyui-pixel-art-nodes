@@ -34,7 +34,7 @@
         "Solstice",
         "l62-1204",
         "safetensors",
-        "student-20-step"
+        "teacher"
       ]
     },
     {
@@ -107,7 +107,7 @@
         "Node name for S&R": "PixelArtClipEncode"
       },
       "widgets_values": [
-        "red knight with a sword and shield"
+        "wooden treasure chest with gold trim"
       ]
     },
     {
@@ -295,7 +295,7 @@
         "Node name for S&R": "PixelArtSampler"
       },
       "widgets_values": [
-        42,
+        3,
         "fixed",
         0,
         4.0,

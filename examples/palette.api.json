@@ -5,7 +5,7 @@
       "family": "Solstice",
       "release": "l62-1204",
       "weight": "safetensors",
-      "student": "student-20-step"
+      "student": "teacher"
     }
   },
   "2": {
@@ -25,7 +25,7 @@
         "2",
         0
       ],
-      "prompt": "red knight with a sword and shield"
+      "prompt": "wooden treasure chest with gold trim"
     }
   },
   "20": {
@@ -45,7 +45,7 @@
         "3",
         0
       ],
-      "seed": 42,
+      "seed": 3,
       "steps": 0,
       "guidance": 4.0,
       "preview_every": 2
@@ -72,7 +72,7 @@
         "3",
         0
       ],
-      "seed": 42,
+      "seed": 3,
       "steps": 0,
       "guidance": 4.0,
       "preview_every": 2,
@@ -133,7 +133,7 @@
         "3",
         0
       ],
-      "seed": 42,
+      "seed": 3,
       "steps": 0,
       "guidance": 4.0,
       "preview_every": 2,
@@ -194,7 +194,7 @@
         "3",
         0
       ],
-      "seed": 42,
+      "seed": 3,
       "steps": 0,
       "guidance": 4.0,
       "preview_every": 2,
