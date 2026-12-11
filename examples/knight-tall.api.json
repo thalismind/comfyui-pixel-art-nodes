@@ -1,0 +1,50 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "l62-1204",
+      "weight": "safetensors",
+      "student": "teacher"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
+    }
+  },
+  "3": {
+    "class_type": "PixelArtGridSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "",
+      "cell_prompts": "a knight in steel plate armour standing, front view, head, shoulders and torso of a knight in steel plate armour\narmoured legs and steel boots",
+      "columns": 1,
+      "rows": 2,
+      "seams": "blend",
+      "seam_weight": 0.3,
+      "seed": 2,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2
+    }
+  },
+  "4": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        0
+      ],
+      "filename_prefix": "figure/knight-tall"
+    }
+  }
+}

@@ -8,3 +8,4 @@ PASS seasons-gradient.api.json 8 x (32, 32) RGBA (Regular model, Prompt Blend su
 PASS jungle-trees.api.json (64, 64) RGBA (Regular model, Region Grid Sampler 2 x 2 crown over trunk, seams blend, seam_weight 0.3, seed 3)
 PASS outpaint-cottage.api.json (32, 32) sprite + (96, 32) RGBA (Regular model, Sampler -> Outpaint, 32 px each side, side prompt "green tree", seed 5)
 PASS seasons-village.api.json (64, 64) RGBA (Regular model, Region Grid Sampler 2 x 2 cottage seasons, seams blend, seam_weight 0.3, seed 1)
+PASS knight-tall.api.json (32, 64) RGBA (Regular model, Region Grid Sampler 1 x 2, torso cell over a bare legs cell, seams blend, seam_weight 0.3, seed 2)
