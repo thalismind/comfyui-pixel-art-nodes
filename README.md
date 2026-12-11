@@ -30,6 +30,30 @@ Download an example PNG and drag it onto the ComfyUI canvas to load its workflow
 
 VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA context included), rounded up to the next GB. Most of the 6 GB is the T5Gemma-2b encoder in bf16: set the loader's `weight_dtype` to `fp8` to save about 2.6 GB, or use a Prism encoder. Prism 140M in place of the 60M also needs 2 GB.
 
+### Region grid
+
+[![Region Grid Sampler: one wooden fence along a dirt path on a 128x32 canvas, in spring blossom, dark green summer trees, orange autumn trees and winter snow from left to right, with embedded workflow](examples/seasons-quadrants.png)](examples/seasons-quadrants.png)
+
+- **Pixel Art Region Grid Sampler** draws a canvas of `columns` x `rows` 32×32 cells, each with its own prompt, as one connected piece. Each cell prompt is the global `prompt` followed by one line of `cell_prompts` (reading order), so write the whole subject once and only the change per cell. Every step also runs seam windows that straddle the cell borders, MultiDiffusion style:
+  - **`seams`:** `blend` (default) gives each seam window the mean of the cell prompts it covers; `global` the global prompt (muddier cells); `none` draws separate sprites.
+  - **`seam_weight`** (default 0.3) weighs the seam windows against the cell windows; lower keeps each cell closer to its own prompt, and the borders are still joined.
+  - Each window still asks for the whole subject, so a scene that runs through every cell (a fence, a path, a wall) joins best: in the example one fence crosses four cells, one season each. A single object on a 2x2 grid tends to repeat (a tree becomes several trunks, a cottage a cluster of houses). Outputs: the canvas, its transparency mask and the cells as a batch.
+
+[![Region Grid Sampler: a 64x64 clump of jungle trees, crown cells over trunk cells, with embedded workflow](examples/jungle-trees.png)](examples/jungle-trees.png)
+
+[![Region Grid Sampler: a 64x64 village of stone cottages, flowers top left, green bushes top right, orange leaves bottom left, snow bottom right, with embedded workflow](examples/seasons-village.png)](examples/seasons-village.png)
+
+- **Seasons village** ([workflow](examples/seasons-village.json)): "small stone cottage with a red roof" on a 2x2 grid with one season per cell. Each window draws a whole cottage, so a single object becomes a cluster of houses: here a village whose corners are spring, summer, autumn and winter.
+- **Jungle trees** ([workflow](examples/jungle-trees.json)): a 2x2 grid with crown prompts in the top cells and trunk prompts in the bottom cells (`seams=blend`, `seam_weight` 0.3) gives one dense clump of trees with a shared canopy. Cell prompts are joined to the global prompt with a space, so the global prompt here ends with a comma ("one large tree," + "leafy green tree crown, dense foliage"). Each trunk cell draws its own trunk, which suits a forest clump; a single 64 px tree needs another approach.
+
+### Outpaint
+
+[![Outpaint: a 32x32 stone cottage drawn by the Sampler, extended to 96x32 with a green tree on each side, with embedded workflow](examples/outpaint-cottage.png)](examples/outpaint-cottage.png)
+
+- **Pixel Art Outpaint** puts a sprite (RGBA from the Sampler, or Load Image's IMAGE and MASK) on a larger canvas and draws the new area around it, leaving the sprite's pixels unchanged. Pad each side by a multiple of 16 pixels; plan 32 pixels of new canvas for each new object, since narrower strips get parts of objects.
+- Every step runs the model on 32×32 windows of the whole canvas, averaged with a taper as in the Region Grid Sampler, and puts the known pixels back on their noise path. Windows over new pixels take the prompt of their side (`left_prompt`, ...), so name only what goes there ("green tree"); the global `prompt` describes the whole scene and is used where a side prompt is empty. Without side prompts the new area tends to repeat the sprite.
+- The example draws the cottage with the Pixel Art Sampler and extends it in the same workflow; the cottage stays unchanged and a tree grows on each side on every seed tried (0 to 5). Extending a figure downward (legs under a cut-off body) is less reliable.
+
 ### Prompt blend
 
 [![Prompt Blend: eight frames of one tree changing from summer leaves through orange autumn leaves to bare snowy branches, with embedded workflow](examples/seasons-gradient.png)](examples/seasons-gradient.png)
@@ -119,11 +143,11 @@ See [NOTICE](NOTICE) for pinned sources and licenses. To check local weights, ru
 
 ## Examples and verification
 
-Canvas JSON alternatives: [Solstice](examples/solstice.json), [Solstice with Prism 60M](examples/prism.json), [Solstice ONNX](examples/onnx.json), [Nyx](examples/nyx.json), [LoRA](examples/lora.json), [tileset](examples/tileset.json), [tileset, compose mode](examples/tileset-compose.json), [prompt blend](examples/seasons-gradient.json).
+Canvas JSON alternatives: [Solstice](examples/solstice.json), [Solstice with Prism 60M](examples/prism.json), [Solstice ONNX](examples/onnx.json), [Nyx](examples/nyx.json), [LoRA](examples/lora.json), [tileset](examples/tileset.json), [tileset, compose mode](examples/tileset-compose.json), [region grid](examples/seasons-quadrants.json), [seasons village](examples/seasons-village.json), [jungle trees](examples/jungle-trees.json), [outpaint](examples/outpaint-cottage.json), [prompt blend](examples/seasons-gradient.json).
 
 Each example also has a ComfyUI **API-format prompt** beside it (`examples/<name>.api.json`): submit the JSON as the `prompt` field of a `/prompt` request to your own ComfyUI instance. The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](verification/).
 
-Offline CPU validation: all 19 Solstice native files and all 36 CPU-compatible ONNX files produced finite 32×32 tensors. Twelve BF16-compute files require CUDA; CUDA execution was not verified here. The loader leaves them visible and reports the limitation before inference. The l62-1204 teacher, guidance model and 20-step student reproduced upstream `generate.py` trajectories exactly. The Solstice, ONNX, Nyx, LoRA, both tileset and the prompt blend example graphs saved RGBA images ([log](verification/comfy-cpu.txt)), both text encoders matched upstream exactly, both Solstice Prism sizes matched their repos' own `AutoModel` output exactly on the CPU (fp32), and LoRA checks covered six published Solstice styles and a synthetic adapter for native Nyx.
+Offline CPU validation: all 19 Solstice native files and all 36 CPU-compatible ONNX files produced finite 32×32 tensors. Twelve BF16-compute files require CUDA; CUDA execution was not verified here. The loader leaves them visible and reports the limitation before inference. The l62-1204 teacher, guidance model and 20-step student reproduced upstream `generate.py` trajectories exactly. The Solstice, ONNX, Nyx, LoRA, both tileset, all three region grid, the outpaint and the prompt blend example graphs saved RGBA images ([log](verification/comfy-cpu.txt)), both text encoders matched upstream exactly, both Solstice Prism sizes matched their repos' own `AutoModel` output exactly on the CPU (fp32), and LoRA checks covered six published Solstice styles and a synthetic adapter for native Nyx.
 
 ## Experimental sprite cleanup
 

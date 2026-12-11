@@ -10,6 +10,7 @@ from .backend import BF16_WARNING, Graph, Native
 from .blend import blend as blend_conditions
 from .clip import ClipEncode, ClipLoader
 from .sampling import native, sample, sampler_names, scheduler_names
+from . import grid
 from .tileset import MODES
 
 FOLDER = "pixel_art"
@@ -241,7 +242,8 @@ def _checked_backend(model, core_loops, cuda_graph):
 
 
 def _progress(family, steps, preview_every, size):
-    """A sampling callback that drives a Comfy progress bar with nearest-neighbor previews of `size` pixels."""
+    """A sampling callback that drives a Comfy progress bar with nearest-neighbor previews, `size` pixels on the
+    longer side."""
     from comfy.utils import ProgressBar
 
     bar = ProgressBar(steps)
@@ -249,7 +251,9 @@ def _progress(family, steps, preview_every, size):
     def progress(i, x):
         preview = None
         if preview_every and (i % preview_every == 0 or i == steps):
-            img = Image.fromarray(rgba(x, family)[0].numpy()).resize((size, size), Image.Resampling.NEAREST)
+            img = Image.fromarray(rgba(x, family)[0].numpy())
+            scale = size / max(img.size)  # the longer side is `size` pixels
+            img = img.resize((round(img.width * scale), round(img.height * scale)), Image.Resampling.NEAREST)
             preview = ("PNG", img, None)
         bar.update_absolute(i, steps, preview)
 
@@ -518,6 +522,233 @@ class TilesetSampler:
         return tiles.float() / 255, sheet.float() / 255, seed
 
 
+class GridSampler:
+    CATEGORY = "Pixel Art"
+    FUNCTION = "generate"
+    RETURN_TYPES = ("IMAGE", "MASK", "IMAGE")
+    RETURN_NAMES = ("rgba", "transparency", "cells")
+    DESCRIPTION = (
+        "Sample one canvas of columns x rows 32x32 cells, each cell with its own prompt, joined into one piece "
+        "MultiDiffusion style: every step runs the model on each cell and on seam windows that straddle the cell "
+        "borders, and averages them with a taper. Cell prompts are the global prompt followed by one line of "
+        "cell_prompts, in reading order (left to right, then top to bottom). seams=blend gives each seam window the "
+        "mean of the cell prompts it covers, global gives it the global prompt, none leaves separate sprites."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        types = Sampler.INPUT_TYPES()
+        required = dict(types["required"])
+        del required["conditioning"]
+        return {
+            "required": {
+                "model": required.pop("model"),
+                "clip": ("CLIP",),
+                "prompt": (
+                    "STRING",
+                    {
+                        "multiline": True,
+                        "default": "field with a wooden fence and a dirt path",
+                        "tooltip": "The global prompt: the start of every cell prompt, and the seam prompt for "
+                        "seams=global",
+                    },
+                ),
+                "cell_prompts": (
+                    "STRING",
+                    {
+                        "multiline": True,
+                        "default": "in spring with pink blossoms and green grass\n"
+                        "in summer with dark green trees and green grass\n"
+                        "in autumn with orange trees and fallen leaves\nin winter covered in white snow",
+                        "tooltip": "One line per cell in reading order, each added after the global prompt. "
+                        "Write the whole subject in the global prompt and only what changes per cell here.",
+                    },
+                ),
+                "columns": ("INT", {"default": 4, "min": 1, "max": 8}),
+                "rows": ("INT", {"default": 1, "min": 1, "max": 8}),
+                "seams": (list(grid.SEAMS), {"default": "blend"}),
+                "seam_weight": (
+                    "FLOAT",
+                    {
+                        "default": 0.3,
+                        "min": 0.05,
+                        "max": 4.0,
+                        "step": 0.05,
+                        "tooltip": "Weight of the seam windows against the cell windows. Lower keeps each cell "
+                        "closer to its own prompt; the cell borders are always drawn by the seam windows.",
+                    },
+                ),
+                **required,
+            },
+            "optional": types["optional"],
+        }
+
+    @torch.inference_mode()
+    def generate(
+        self,
+        model,
+        clip,
+        prompt,
+        cell_prompts,
+        columns,
+        rows,
+        seams,
+        seam_weight,
+        seed,
+        steps,
+        guidance,
+        preview_every,
+        solver="checkpoint",
+        scheduler="pixel_art_uniform",
+        core_loops=0,
+        cuda_graph=False,
+    ):
+        from comfy import model_management as mm
+
+        lines = [line.strip() for line in cell_prompts.splitlines() if line.strip()]
+        if len(lines) != columns * rows:
+            raise ValueError(f"cell_prompts has {len(lines)} lines; {columns} x {rows} cells need {columns * rows}")
+        backend = _checked_backend(model, core_loops, cuda_graph)
+        to = lambda c: tuple(x.to(backend.device) for x in c)  # noqa: E731
+        encoder = ClipEncode()
+        encoded = [
+            encoder.encode(model, clip, " ".join(p for p in (prompt.strip(), line) if p))[0]
+            for line in [""] + lines
+        ]
+        glob, empty = to(encoded[0][1]), to(encoded[0][2])
+        cells = [to(e[1]) for e in encoded[1:]]
+        windows = grid.layout(columns, rows, seams)
+        steps = steps or backend.steps
+        x = sample(
+            backend,
+            grid.window_conditions(windows, cells, glob),
+            tuple(torch.cat([u] * len(windows)) for u in empty),
+            steps,
+            guidance,
+            seed,
+            native(backend.sampler) if solver == "checkpoint" else solver,
+            _progress(model.family, steps, preview_every, 512),
+            mm.throw_exception_if_processing_interrupted,
+            scheduler,
+            shape=(1, 4, rows * grid.CELL, columns * grid.CELL),
+            call=grid.grid_call(backend, windows, len(cells), seam_weight),
+        )
+        image = rgba(x, model.family).float() / 255
+        tiles = image.reshape(rows, grid.CELL, columns, grid.CELL, 4).permute(0, 2, 1, 3, 4)
+        return image, 1 - image[..., 3], tiles.reshape(-1, grid.CELL, grid.CELL, 4)
+
+
+class Outpaint:
+    CATEGORY = "Pixel Art"
+    FUNCTION = "generate"
+    RETURN_TYPES = ("IMAGE", "MASK")
+    RETURN_NAMES = ("rgba", "transparency")
+    DESCRIPTION = (
+        "Extend a sprite onto a larger canvas: pad each side by a multiple of 16 pixels and the model draws the new "
+        "area around the unchanged sprite, every step on 32x32 windows of the whole canvas, averaged with a taper. "
+        "Windows over new pixels take the prompt of their side, so name what goes there (\"green tree\"); a side "
+        "prompt left empty uses the global prompt. Plan 32 pixels of new canvas for each new object."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        sampler = Sampler.INPUT_TYPES()["required"]
+        optional = Sampler.INPUT_TYPES()["optional"]
+        pad = lambda default: ("INT", {"default": default, "min": 0, "max": 256, "step": 16})  # noqa: E731
+        side = lambda default: ("STRING", {"default": default, "multiline": True})  # noqa: E731
+        return {
+            "required": {
+                "model": sampler["model"],
+                "clip": ("CLIP",),
+                "image": ("IMAGE", {"tooltip": "The sprite: RGBA, or RGB with the mask input for transparency"}),
+                "prompt": (
+                    "STRING",
+                    {
+                        "multiline": True,
+                        "default": "small stone cottage with a slate roof between two green trees",
+                        "tooltip": "The whole scene: used by the windows that hold only the sprite",
+                    },
+                ),
+                "left_prompt": side("green tree"),
+                "right_prompt": side("green tree"),
+                "top_prompt": side(""),
+                "bottom_prompt": side(""),
+                "pad_left": pad(32),
+                "pad_right": pad(32),
+                "pad_top": pad(0),
+                "pad_bottom": pad(0),
+                "seed": sampler["seed"],
+                "steps": sampler["steps"],
+                "guidance": sampler["guidance"],
+                "preview_every": sampler["preview_every"],
+            },
+            "optional": {
+                "mask": ("MASK", {"tooltip": "Load Image's mask: 1 where transparent. Ignored for RGBA images."}),
+                "solver": (["checkpoint", "pixel_art_euler", "pixel_art_heun"], {"default": "checkpoint"}),
+                "cuda_graph": optional["cuda_graph"],
+                "core_loops": optional["core_loops"],
+            },
+        }
+
+    @torch.inference_mode()
+    def generate(
+        self,
+        model,
+        clip,
+        image,
+        prompt,
+        left_prompt,
+        right_prompt,
+        top_prompt,
+        bottom_prompt,
+        pad_left,
+        pad_right,
+        pad_top,
+        pad_bottom,
+        seed,
+        steps,
+        guidance,
+        preview_every,
+        mask=None,
+        solver="checkpoint",
+        cuda_graph=False,
+        core_loops=0,
+    ):
+        from comfy import model_management as mm
+
+        from . import outpaint
+
+        image = image[:1].float().cpu()
+        if image.shape[-1] == 3:
+            alpha = torch.ones_like(image[..., :1]) if mask is None else 1 - mask[:1, ..., None].float().cpu()
+            image = torch.cat([image, alpha], -1)
+        known, keep, side = outpaint.canvas(image, (pad_left, pad_right, pad_top, pad_bottom))
+        wins = outpaint.windows(side)
+        backend = _checked_backend(model, core_loops, cuda_graph)
+        to = lambda c: tuple(x.to(backend.device) for x in c)  # noqa: E731
+        encoder = ClipEncode()
+        prompts = [prompt] + [p.strip() or prompt for p in (left_prompt, right_prompt, top_prompt, bottom_prompt)]
+        encoded = [encoder.encode(model, clip, p)[0] for p in prompts]
+        conds, empty = [to(e[1]) for e in encoded], to(encoded[0][2])
+        steps = steps or backend.steps
+        x = outpaint.sample(
+            backend,
+            known,
+            keep,
+            wins,
+            tuple(torch.cat([conds[k][j] for _, _, k in wins]) for j in range(3)),
+            tuple(torch.cat([u] * len(wins)) for u in empty),
+            steps,
+            guidance,
+            seed,
+            backend.sampler if solver == "checkpoint" else solver.removeprefix("pixel_art_"),
+            _progress(model.family, steps, preview_every, 512),
+            mm.throw_exception_if_processing_interrupted,
+        )
+        out = rgba(x, model.family).float() / 255
+        return out, 1 - out[..., 3]
+
+
 class PromptBlend:
     CATEGORY = "Pixel Art"
     FUNCTION = "blend"
@@ -672,6 +903,8 @@ NODE_CLASS_MAPPINGS.update(
     PixelArtTextEncoderLoader=ClipLoader,
     PixelArtClipEncode=ClipEncode,
     PixelArtTilesetSampler=TilesetSampler,
+    PixelArtGridSampler=GridSampler,
+    PixelArtOutpaint=Outpaint,
     PixelArtPromptBlend=PromptBlend,
 )
 NODE_DISPLAY_NAME_MAPPINGS.update(
@@ -681,5 +914,7 @@ NODE_DISPLAY_NAME_MAPPINGS.update(
     PixelArtTextEncoderLoader="Pixel Art Text Encoder Loader",
     PixelArtClipEncode="Pixel Art Text Encode",
     PixelArtTilesetSampler="Pixel Art Tileset Sampler",
+    PixelArtGridSampler="Pixel Art Region Grid Sampler",
+    PixelArtOutpaint="Pixel Art Outpaint",
     PixelArtPromptBlend="Pixel Art Prompt Blend",
 )

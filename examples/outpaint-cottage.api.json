@@ -1,0 +1,98 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "l62-1204",
+      "weight": "safetensors",
+      "student": "teacher"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
+    }
+  },
+  "3": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "small stone cottage with a slate roof"
+    }
+  },
+  "4": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "3",
+        0
+      ],
+      "seed": 5,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2
+    }
+  },
+  "5": {
+    "class_type": "PixelArtOutpaint",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "image": [
+        "4",
+        0
+      ],
+      "prompt": "small stone cottage with a slate roof between two green trees",
+      "left_prompt": "green tree",
+      "right_prompt": "green tree",
+      "top_prompt": "",
+      "bottom_prompt": "",
+      "pad_left": 32,
+      "pad_right": 32,
+      "pad_top": 0,
+      "pad_bottom": 0,
+      "seed": 5,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2
+    }
+  },
+  "6": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "4",
+        0
+      ],
+      "filename_prefix": "outpaint/cottage"
+    }
+  },
+  "7": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "5",
+        0
+      ],
+      "filename_prefix": "outpaint/cottage-wide"
+    }
+  }
+}

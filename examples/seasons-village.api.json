@@ -1,0 +1,50 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "l62-1204",
+      "weight": "safetensors",
+      "student": "teacher"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
+    }
+  },
+  "3": {
+    "class_type": "PixelArtGridSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "small stone cottage with a red roof",
+      "cell_prompts": "in spring with flowers and green grass\nin summer with green bushes\nin autumn with orange leaves\nin winter covered in white snow",
+      "columns": 2,
+      "rows": 2,
+      "seams": "blend",
+      "seam_weight": 0.3,
+      "seed": 1,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2
+    }
+  },
+  "4": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        0
+      ],
+      "filename_prefix": "seasons/village"
+    }
+  }
+}
