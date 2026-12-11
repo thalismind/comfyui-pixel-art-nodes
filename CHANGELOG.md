@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
+[Semantic Versioning](https://semver.org/); while the version is 0.x, minor
+releases may change node inputs and outputs.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-11
+
+First tagged release.
+
+### Added
+
+- Solstice, Nyx and ONNX nodes: Pixel Art Model (cascading picker with download on first use, SHA-256 checked, pinned revisions), Pixel Art Text Encoder Loader and Text Encode, and Pixel Art Sampler for native 32x32 RGBA sprites without a VAE or KSampler. Solstice l62-1204 (looped core, default), r80-1202 and s80-1201 releases, Regular, Guidance 40-step and Turbo 5/10/20-step models, native safetensors and ONNX (fp32, bf16, bf16w, int8_dynamic), and Nyx Image 36M.
+- Solstice Prism 60M and 140M text encoders as drop-in replacements for T5Gemma-2b, and an fp8 weight option for the text encoders.
+- Sampler options: every ComfyUI sampler and scheduler, `core_loops`, `cuda_graph`, previews, seed controls, and a node-cache entry that keeps the loaded generator between runs.
+- Pixel Art LoRA node: stackable, non-mutating LoRAs for native Solstice and Nyx, with strict shape checks and an example workflow.
+- Pixel Art Tileset Sampler: 16 Wang tiles from two material names with the Solstice Tileset LoRA, in sheet (seamless, MultiDiffusion style), compose and plain modes that match the release `generate.py --tileset` output for the same seed.
+- Pixel Art Region Grid Sampler: one prompt per 32 px cell, joined by seam windows on blended cell prompts; examples for a jungle clump, a seasons village and a tall figure.
+- Pixel Art Outpaint: extends a sprite onto a larger canvas with a prompt per new side, keeping the original pixels.
+- Pixel Art Prompt Blend: interpolates prompts across a batch of frames, with an optional middle prompt; the sampler draws a blended batch from one seed's noise.
+- Pixel Art Palette, Palette Snap and Lospec Palette: presets (PICO-8, NES, Game Boy), hex lists and reference-image palettes (most common, median cut, k-means, octree; bit depth, merge, minimum share, darkest colour kept), OKLab guidance and snapping in the Sampler, Region Grid Sampler and Outpaint, swatches for Preview Image, and Lospec palettes fetched once and cached.
+- Experimental sprite cleanup nodes: Grid Downsample, Outline-Aware Box Downsample, Sprite Border Repair, Connected Corner Chroma Key and Sprite Silhouette Masks.
+- Example workflows (canvas and API JSON, PNG with embedded graph) for every node group, with measured VRAM; weight-free CPU test suite with GitHub and Forgejo CI against a pinned ComfyUI revision; `pyproject.toml` with the package version.
+
+### Changed
+
+- Decoder loops: the Solstice model supports the looped 16x16 decoder (`dec_loops`) used by d62-1211 releases, alongside the looped core of l62.
+- Default model is l62-1204 Turbo 20-step; model types are ordered by step count.

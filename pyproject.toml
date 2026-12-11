@@ -1,0 +1,24 @@
+[project]
+name = "comfyui-pixel-art-nodes"
+version = "0.1.0"
+description = "ComfyUI nodes for the Solstice 32 px pixel-art sprite model: sampler, tilesets, region grid, outpaint, blend, palettes."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = [
+    "transformers>=4.57,<6",
+    "sentencepiece",
+    "safetensors",
+    "huggingface_hub",
+    "pillow",
+    "numpy",
+    "scipy",
+]
+
+[project.urls]
+Repository = "https://github.com/thalismind/comfyui-pixel-art-nodes"
+Model = "https://huggingface.co/ThalisAI/solstice-80m-pixel-art"
+
+# Comfy registry: PublisherId is required before publishing and is not set here.
+[tool.comfy]
+DisplayName = "Pixel Art Nodes"
