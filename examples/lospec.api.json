@@ -1,0 +1,101 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "l62-1204",
+      "weight": "safetensors",
+      "student": "student-20-step"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
+    }
+  },
+  "3": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "red knight with a sword and shield"
+    }
+  },
+  "4": {
+    "class_type": "PixelArtLospecPalette",
+    "inputs": {
+      "palette": "sweetie-16"
+    }
+  },
+  "5": {
+    "class_type": "PixelArtPalette",
+    "inputs": {
+      "source": "custom",
+      "custom_hex": [
+        "4",
+        0
+      ],
+      "mode": "guide+snap",
+      "strength": 1.0,
+      "t_max": 0.3,
+      "distance": "oklab",
+      "max_colors": 8,
+      "method": "most_common",
+      "bits": 5,
+      "merge": 0.03,
+      "min_share": 0.0,
+      "sort": "frequency",
+      "keep_darkest": false,
+      "ignore_background": false,
+      "alpha_threshold": 0.5,
+      "fit_to_image": false
+    }
+  },
+  "6": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "3",
+        0
+      ],
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2,
+      "palette": [
+        "5",
+        0
+      ]
+    }
+  },
+  "7": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "6",
+        0
+      ],
+      "filename_prefix": "palette/lospec"
+    }
+  },
+  "8": {
+    "class_type": "PreviewImage",
+    "inputs": {
+      "images": [
+        "4",
+        1
+      ]
+    }
+  }
+}

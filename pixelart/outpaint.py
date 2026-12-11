@@ -72,10 +72,10 @@ def window_call(backend, wins):
 
 @torch.inference_mode()
 def sample(backend, known, mask, wins, condition, uncondition, steps, guidance, seed, sampler="heun", callback=None,
-           interrupt=lambda: None):
+           interrupt=lambda: None, x0_hook=None):
     """Integrate the canvas from t = 1 to 0 on the uniform grid (Euler, or Heun with a last Euler step) with the
     known pixels blended back after every step. CFG on t <= 0.75 for teachers; self-conditioning from the guided
-    x0 estimate with the known pixels in place."""
+    x0 estimate with the known pixels in place. x0_hook as in sampling.sample."""
     dev = backend.device
     known, mask = known.to(dev), mask.to(dev)
     eps = torch.randn(known.shape, generator=torch.Generator(device=dev).manual_seed(seed), device=dev)
@@ -91,6 +91,8 @@ def sample(backend, known, mask, wins, condition, uncondition, steps, guidance, 
         if not (backend.guided or guidance == 1.0 or t > 0.75 + 1e-5):
             vu = call(x, t, uncondition, guidance, state["sc"])
             v = vu + guidance * (v - vu)
+        if x0_hook is not None and t > 0:
+            v = (x - x0_hook(x - t * v, t)) / t
         if backend.self_cond:
             state["sc"] = mask * known + (1 - mask) * (x - t * v).clamp(-1, 1)
         return v

@@ -80,7 +80,11 @@ class LoopTests(unittest.TestCase):
     def test_sampler_input(self):
         kind, options = Sampler.INPUT_TYPES()["optional"]["core_loops"]
         self.assertEqual((kind, options["default"], options["min"]), ("INT", 0, 0))
-        self.assertEqual(list(Sampler.INPUT_TYPES()["optional"])[-1], "core_loops")
+        # core_loops stays the last widget (saved workflows list widget values in order); the palette socket
+        # after it takes no widget value
+        optional = Sampler.INPUT_TYPES()["optional"]
+        self.assertEqual([k for k, v in optional.items() if v[0] != "PALETTE"][-1], "core_loops")
+        self.assertEqual(list(optional)[-1], "palette")
         sampler = Sampler()
         with patch("comfy.utils.ProgressBar"):
             for spec, cond, match in [

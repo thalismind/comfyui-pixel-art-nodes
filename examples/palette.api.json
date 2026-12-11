@@ -1,0 +1,255 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "l62-1204",
+      "weight": "safetensors",
+      "student": "student-20-step"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
+    }
+  },
+  "3": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "red knight with a sword and shield"
+    }
+  },
+  "20": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "palette-reference.png"
+    }
+  },
+  "4": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "3",
+        0
+      ],
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2
+    }
+  },
+  "30": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "4",
+        0
+      ],
+      "filename_prefix": "palette/none"
+    }
+  },
+  "7": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "3",
+        0
+      ],
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2,
+      "palette": [
+        "8",
+        0
+      ]
+    }
+  },
+  "8": {
+    "class_type": "PixelArtPalette",
+    "inputs": {
+      "source": "PICO-8",
+      "custom_hex": "",
+      "mode": "guide+snap",
+      "strength": 1.0,
+      "t_max": 0.3,
+      "distance": "oklab",
+      "max_colors": 8,
+      "method": "most_common",
+      "bits": 5,
+      "merge": 0.03,
+      "min_share": 0.0,
+      "sort": "frequency",
+      "keep_darkest": false,
+      "ignore_background": false,
+      "alpha_threshold": 0.5,
+      "fit_to_image": false
+    }
+  },
+  "9": {
+    "class_type": "PreviewImage",
+    "inputs": {
+      "images": [
+        "8",
+        1
+      ]
+    }
+  },
+  "31": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "7",
+        0
+      ],
+      "filename_prefix": "palette/pico-8"
+    }
+  },
+  "10": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "3",
+        0
+      ],
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2,
+      "palette": [
+        "11",
+        0
+      ]
+    }
+  },
+  "11": {
+    "class_type": "PixelArtPalette",
+    "inputs": {
+      "source": "Game Boy",
+      "custom_hex": "",
+      "mode": "guide+snap",
+      "strength": 1.0,
+      "t_max": 0.3,
+      "distance": "oklab",
+      "max_colors": 8,
+      "method": "most_common",
+      "bits": 5,
+      "merge": 0.03,
+      "min_share": 0.0,
+      "sort": "frequency",
+      "keep_darkest": false,
+      "ignore_background": false,
+      "alpha_threshold": 0.5,
+      "fit_to_image": false
+    }
+  },
+  "12": {
+    "class_type": "PreviewImage",
+    "inputs": {
+      "images": [
+        "11",
+        1
+      ]
+    }
+  },
+  "32": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "10",
+        0
+      ],
+      "filename_prefix": "palette/game-boy"
+    }
+  },
+  "13": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "3",
+        0
+      ],
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2,
+      "palette": [
+        "14",
+        0
+      ]
+    }
+  },
+  "14": {
+    "class_type": "PixelArtPalette",
+    "inputs": {
+      "source": "reference image",
+      "custom_hex": "",
+      "mode": "guide+snap",
+      "strength": 1.0,
+      "t_max": 0.3,
+      "distance": "oklab",
+      "max_colors": 8,
+      "method": "most_common",
+      "bits": 5,
+      "merge": 0.03,
+      "min_share": 0.0,
+      "sort": "frequency",
+      "keep_darkest": false,
+      "ignore_background": false,
+      "alpha_threshold": 0.5,
+      "fit_to_image": false,
+      "image": [
+        "20",
+        0
+      ],
+      "mask": [
+        "20",
+        1
+      ]
+    }
+  },
+  "15": {
+    "class_type": "PreviewImage",
+    "inputs": {
+      "images": [
+        "14",
+        1
+      ]
+    }
+  },
+  "33": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "13",
+        0
+      ],
+      "filename_prefix": "palette/reference"
+    }
+  }
+}

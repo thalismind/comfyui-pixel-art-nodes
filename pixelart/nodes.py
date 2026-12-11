@@ -11,6 +11,7 @@ from .blend import blend as blend_conditions
 from .clip import ClipEncode, ClipLoader
 from .sampling import native, sample, sampler_names, scheduler_names
 from . import grid
+from . import palette as pal
 from .tileset import MODES
 
 FOLDER = "pixel_art"
@@ -322,6 +323,10 @@ class Sampler:
                         "passes past the trained count reuse the last loop embedding. ONNX graphs bake in the trained count.",
                     },
                 ),
+                "palette": (
+                    "PALETTE",
+                    {"tooltip": "From Pixel Art Palette: draw in its colours (guide) or snap the result to them (snap)."},
+                ),
             },
         }
 
@@ -338,6 +343,7 @@ class Sampler:
         scheduler="pixel_art_uniform",
         core_loops=0,
         cuda_graph=False,
+        palette=None,
     ):
         from comfy import model_management as mm
 
@@ -367,8 +373,9 @@ class Sampler:
             scheduler,
             shape=(frames, 4, 32, 32),
             init=(lambda noise: noise[:1].expand_as(noise).clone()) if frames > 1 else None,
+            x0_hook=pal.guide(palette),
         )
-        image = rgba(x, model.family).float() / 255
+        image = rgba(pal.snap(x, palette), model.family).float() / 255
         return image, 1 - image[..., 3]
 
 
@@ -424,7 +431,7 @@ class TilesetSampler:
                     },
                 ),
             },
-            "optional": types["optional"],
+            "optional": {k: v for k, v in types["optional"].items() if k != "palette"},
         }
 
     @torch.inference_mode()
@@ -601,6 +608,7 @@ class GridSampler:
         scheduler="pixel_art_uniform",
         core_loops=0,
         cuda_graph=False,
+        palette=None,
     ):
         from comfy import model_management as mm
 
@@ -631,8 +639,9 @@ class GridSampler:
             scheduler,
             shape=(1, 4, rows * grid.CELL, columns * grid.CELL),
             call=grid.grid_call(backend, windows, len(cells), seam_weight),
+            x0_hook=pal.guide(palette),
         )
-        image = rgba(x, model.family).float() / 255
+        image = rgba(pal.snap(x, palette), model.family).float() / 255
         tiles = image.reshape(rows, grid.CELL, columns, grid.CELL, 4).permute(0, 2, 1, 3, 4)
         return image, 1 - image[..., 3], tiles.reshape(-1, grid.CELL, grid.CELL, 4)
 
@@ -686,6 +695,7 @@ class Outpaint:
                 "solver": (["checkpoint", "pixel_art_euler", "pixel_art_heun"], {"default": "checkpoint"}),
                 "cuda_graph": optional["cuda_graph"],
                 "core_loops": optional["core_loops"],
+                "palette": optional["palette"],
             },
         }
 
@@ -712,6 +722,7 @@ class Outpaint:
         solver="checkpoint",
         cuda_graph=False,
         core_loops=0,
+        palette=None,
     ):
         from comfy import model_management as mm
 
@@ -743,9 +754,152 @@ class Outpaint:
             backend.sampler if solver == "checkpoint" else solver.removeprefix("pixel_art_"),
             _progress(model.family, steps, preview_every, 512),
             mm.throw_exception_if_processing_interrupted,
+            pal.guide(palette),
         )
+        if palette is not None:  # the new area only: the sprite keeps its own colours
+            keep = keep.to(x.device)
+            x = keep * x + (1 - keep) * pal.snap(x, palette)  # unchanged unless the mode snaps
         out = rgba(x, model.family).float() / 255
         return out, 1 - out[..., 3]
+
+
+class PaletteNode:
+    CATEGORY = "Pixel Art"
+    FUNCTION = "build"
+    RETURN_TYPES = ("PALETTE", "IMAGE", "STRING")
+    RETURN_NAMES = ("palette", "swatch", "hex")
+    DESCRIPTION = (
+        "A colour palette for Pixel Art Sampler, Region Grid Sampler and Outpaint (their optional palette input), or "
+        "Pixel Art Palette Snap. Source: a preset, a custom hex list, or colours picked from a reference image. guide "
+        "pulls the sampler's estimate toward the palette for t <= t_max; snap sets every opaque pixel of the result to "
+        "its nearest colour; guide+snap does both. swatch is an IMAGE of the colours for Preview Image; hex lists them."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "source": ([*pal.PRESETS, "custom", "reference image"], {"default": "PICO-8"}),
+                "custom_hex": (
+                    "STRING",
+                    {"default": "#1a1c2c, #5d275d, #b13e53, #ef7d57, #ffcd75, #a7f070", "multiline": True,
+                     "tooltip": "source=custom: #rrggbb colours, separated by commas, spaces or new lines"},
+                ),
+                "mode": (list(pal.MODES), {"default": "guide+snap"}),
+                "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.05,
+                                       "tooltip": "guide: how far the estimate moves toward the palette each step"}),
+                "t_max": ("FLOAT", {"default": 0.3, "min": 0.0, "max": 1.0, "step": 0.05,
+                                    "tooltip": "guide only for t <= t_max (1 = noise, 0 = done); later starts redesign "
+                                    "the sprite rather than recolour it"}),
+                "distance": (list(pal.DISTANCES), {"default": "oklab",
+                             "tooltip": "nearest colour in OKLab with the colour axes counted twice (keeps reds red), "
+                             "or plain RGB"}),
+                "max_colors": ("INT", {"default": 8, "min": 0, "max": 256,
+                               "tooltip": "reference image: colours to keep; presets and custom lists: only with "
+                               "fit_to_image (0 = all)"}),
+                "method": (list(pal.METHODS), {"default": "most_common",
+                           "tooltip": "reference image: most_common (exact colours by count), median_cut, k_means "
+                           "(deterministic, in the distance space) or octree"}),
+                "bits": ("INT", {"default": 5, "min": 0, "max": 8,
+                                 "tooltip": "reference image: bits per channel before counting, so near-identical "
+                                 "shades merge (0 or 8 = off)"}),
+                "merge": ("FLOAT", {"default": 0.03, "min": 0.0, "max": 1.0, "step": 0.005,
+                                    "tooltip": "merge picked colours closer than this (in the distance space)"}),
+                "min_share": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 0.5, "step": 0.005,
+                                        "tooltip": "reference image: drop colours on fewer than this share of the "
+                                        "opaque pixels"}),
+                "sort": (list(pal.SORTS), {"default": "frequency"}),
+                "keep_darkest": ("BOOLEAN", {"default": False,
+                                             "tooltip": "reference image: always keep the darkest colour (outlines)"}),
+                "ignore_background": ("BOOLEAN", {"default": False,
+                                                  "tooltip": "reference image: drop the most common border colour "
+                                                  "(flat backgrounds)"}),
+                "alpha_threshold": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.05}),
+                "fit_to_image": ("BOOLEAN", {"default": False,
+                                             "tooltip": "preset or custom: keep only the max_colors entries the "
+                                             "reference image uses most"}),
+            },
+            "optional": {
+                "image": ("IMAGE", {"tooltip": "The reference image (Load Image's IMAGE)"}),
+                "mask": ("MASK", {"tooltip": "Load Image's MASK (1 = transparent), for RGB references"}),
+            },
+        }
+
+    def build(self, source, custom_hex, mode, strength, t_max, distance, max_colors, method, bits, merge, min_share,
+              sort, keep_darkest, ignore_background, alpha_threshold, fit_to_image, image=None, mask=None):
+        px = None
+        if image is not None and (source == "reference image" or fit_to_image):
+            px = pal.pixels(image, mask, alpha_threshold, ignore_background)
+        if source == "reference image":
+            if px is None:
+                raise ValueError("source=reference image needs the image input")
+            colors, _ = pal.reduce(px, max_colors, method, bits, merge, min_share, sort, keep_darkest, distance)
+        else:
+            colors = pal.parse_hex(custom_hex if source == "custom" else pal.PRESETS[source])
+            if fit_to_image:
+                if px is None:
+                    raise ValueError("fit_to_image needs the image input")
+                colors = pal.fit(colors, px, max_colors, distance)
+        palette = pal.Palette(tuple(colors), mode, strength, t_max, distance)
+        return palette, pal.swatch(colors), pal.to_hex(colors)
+
+
+class PaletteSnap:
+    CATEGORY = "Pixel Art"
+    FUNCTION = "snap"
+    RETURN_TYPES = ("IMAGE",)
+    DESCRIPTION = "Set every opaque pixel of an image to its nearest palette colour (any image, after any node)."
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"image": ("IMAGE",), "palette": ("PALETTE",)}, "optional": {"mask": ("MASK",)}}
+
+    def snap(self, image, palette, mask=None):
+        return (pal.snap_image(image, palette, mask),)
+
+
+class LospecPalette:
+    CATEGORY = "Pixel Art"
+    FUNCTION = "load"
+    RETURN_TYPES = ("STRING", "IMAGE", "STRING")
+    RETURN_NAMES = ("hex", "swatch", "credit")
+    DESCRIPTION = (
+        "A palette from the Lospec palette list (lospec.com/palette-list), by its author on Lospec. Give the slug "
+        "(pico-8) or the palette's address; connect hex to Pixel Art Palette's custom_hex (source=custom). Fetched "
+        "once when the node first runs with that palette, then cached on disk and refreshed at most every 30 days."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "palette": ("STRING", {"default": "pico-8",
+                                       "tooltip": "Lospec slug or https://lospec.com/palette-list/<slug>"}),
+            }
+        }
+
+    @classmethod
+    def IS_CHANGED(cls, palette):
+        return palette.strip()  # keyed on the palette, never on time: no refetch on every queue
+
+    @classmethod
+    def VALIDATE_INPUTS(cls, palette):
+        from . import lospec
+
+        try:
+            lospec.parse_slug(palette)
+        except ValueError as e:
+            return str(e)
+        return True
+
+    def load(self, palette):
+        from . import lospec
+
+        data = lospec.get(palette)
+        colors = pal.parse_hex(" ".join(data["colors"]))
+        credit = data["name"] or lospec.parse_slug(palette)
+        credit += (f" by {data['author']}" if data["author"] else "") + " (lospec.com)"
+        return pal.to_hex(colors), pal.swatch(colors), credit
 
 
 class PromptBlend:
@@ -904,6 +1058,9 @@ NODE_CLASS_MAPPINGS.update(
     PixelArtTilesetSampler=TilesetSampler,
     PixelArtGridSampler=GridSampler,
     PixelArtOutpaint=Outpaint,
+    PixelArtPalette=PaletteNode,
+    PixelArtPaletteSnap=PaletteSnap,
+    PixelArtLospecPalette=LospecPalette,
     PixelArtPromptBlend=PromptBlend,
 )
 NODE_DISPLAY_NAME_MAPPINGS.update(
@@ -915,5 +1072,8 @@ NODE_DISPLAY_NAME_MAPPINGS.update(
     PixelArtTilesetSampler="Pixel Art Tileset Sampler",
     PixelArtGridSampler="Pixel Art Region Grid Sampler",
     PixelArtOutpaint="Pixel Art Outpaint",
+    PixelArtPalette="Pixel Art Palette",
+    PixelArtPaletteSnap="Pixel Art Palette Snap",
+    PixelArtLospecPalette="Pixel Art Lospec Palette",
     PixelArtPromptBlend="Pixel Art Prompt Blend",
 )

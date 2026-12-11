@@ -45,6 +45,15 @@ Download an example PNG and drag it onto the ComfyUI canvas to load its workflow
 - **Pixel Art Prompt Blend** interpolates two Pixel Art Text Encode outputs (tokens and pooled vector) over `frames`, optionally through a `middle` prompt at the halfway frame. **Pixel Art Sampler** draws one sprite per frame, all from the seed's noise, so the layout stays while the prompt changes; Save Image writes the frames as files 1 to `frames`. Native safetensors only.
 - The example goes summer, autumn, winter: a middle season makes the change smoother than a straight summer-to-winter blend, where snow appears from the second frame.
 
+| Palette: none, PICO-8, Game Boy, from a reference image | Lospec palette |
+|:---:|:---:|
+| [![Pixel Art Palette: one knight drawn four times from the same seed, with no palette, the PICO-8 palette, the Game Boy palette and the colours of a reference image, with embedded workflow](examples/palette.png)](examples/palette.png) | [![Pixel Art Lospec Palette: the knight in the Sweetie 16 palette, with embedded workflow](examples/lospec.png)](examples/lospec.png) |
+
+- **Pixel Art Palette** makes a palette from a preset (PICO-8, NES, Game Boy), a `#rrggbb` list, or a reference image (Load Image's IMAGE and MASK), and plugs into the optional `palette` input of Pixel Art Sampler, Region Grid Sampler and Outpaint. `guide` pulls the sampler's estimate toward the palette for t <= `t_max` (default 0.3), `snap` sets every opaque pixel of the result to its nearest colour, `guide+snap` (default) does both. Nearest colour is measured in OKLab with the colour axes counted twice (keeps reds red); `rgb` is plain RGB. Its `swatch` output goes to Preview Image; `hex` lists the colours.
+- **From a reference image:** `max_colors` (default 8), `method` (`most_common`, `median_cut`, `k_means`, `octree`), `bits` per channel before counting (default 5, so near-identical shades merge), `merge` (join picked colours closer than this), `min_share`, `keep_darkest` (keep the outline colour), `ignore_background` and `sort`. `fit_to_image` cuts a preset or list down to the `max_colors` entries the reference image uses most. The example's reference is [palette-reference.png](examples/palette-reference.png): copy it to `ComfyUI/input/`.
+- **Pixel Art Palette Snap** quantizes any IMAGE to a palette after the fact.
+- **Pixel Art Lospec Palette** loads a palette from the [Lospec palette list](https://lospec.com/palette-list) by slug (`sweetie-16`) or address; palettes there are by their authors, and `credit` gives the name and author. Connect `hex` to Pixel Art Palette's `custom_hex` with `source=custom`. It fetches a palette only when the node first runs with it, keeps it in ComfyUI's user folder, and refreshes it at most every 30 days.
+
 VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA context included), rounded up to the next GB. Most of the 6 GB is the T5Gemma-2b encoder in bf16: set the loader's `weight_dtype` to `fp8` to save about 2.6 GB, or use a Prism encoder. Prism 140M in place of the 60M also needs 2 GB.
 
 ## Setup
@@ -129,7 +138,7 @@ See [NOTICE](NOTICE) for pinned sources and licenses. To check local weights, ru
 
 ## Examples and verification
 
-Canvas JSON alternatives: [Solstice](examples/solstice.json), [Solstice with Prism 60M](examples/prism.json), [Solstice ONNX](examples/onnx.json), [Nyx](examples/nyx.json), [LoRA](examples/lora.json), [tileset](examples/tileset.json), [tileset, compose mode](examples/tileset-compose.json), [jungle trees](examples/jungle-trees.json), [seasons village](examples/seasons-village.json), [tall figure](examples/knight-tall.json), [outpaint](examples/outpaint-cottage.json), [prompt blend](examples/seasons-gradient.json).
+Canvas JSON alternatives: [Solstice](examples/solstice.json), [Solstice with Prism 60M](examples/prism.json), [Solstice ONNX](examples/onnx.json), [Nyx](examples/nyx.json), [LoRA](examples/lora.json), [tileset](examples/tileset.json), [tileset, compose mode](examples/tileset-compose.json), [jungle trees](examples/jungle-trees.json), [seasons village](examples/seasons-village.json), [tall figure](examples/knight-tall.json), [palette](examples/palette.json), [Lospec palette](examples/lospec.json), [outpaint](examples/outpaint-cottage.json), [prompt blend](examples/seasons-gradient.json).
 
 Each example also has a ComfyUI **API-format prompt** beside it (`examples/<name>.api.json`): submit the JSON as the `prompt` field of a `/prompt` request to your own ComfyUI instance. The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](verification/).
 

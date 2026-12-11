@@ -82,6 +82,7 @@ def sample(
     shape=(1, 4, 32, 32),
     call=None,
     init=None,
+    x0_hook=None,
 ):
     """Integrate from t = 1 to 0 on the `schedule` grid (default: uniform).
 
@@ -97,6 +98,8 @@ def sample(
 
     `shape`, `call` and `init` let a caller sample a larger canvas: `call(x, t, condition, guidance, sc)` stands in
     for backend.call and returns the canvas velocity, and `init` maps the starting noise (see tileset.py).
+    `x0_hook(x0, t)` edits the guided x0 estimate x - t v of every evaluation (palette guidance, palette.py); the
+    velocity and the self-conditioning input are recomputed from its result.
     """
     call = call or backend.call
     generator = torch.Generator(device=backend.device).manual_seed(seed)
@@ -117,6 +120,8 @@ def sample(
         else:
             unconditional = call(x, t, uncondition, guidance, state["sc"])
             v = unconditional + guidance * (conditional - unconditional)
+        if x0_hook is not None and t > 0:
+            v = (x - x0_hook(x - t * v, t)) / t
         if backend.self_cond:
             state["sc"] = (x - t * v).clamp(-1, 1)
         return v, conditional, unconditional

@@ -1,0 +1,409 @@
+{
+  "last_node_id": 8,
+  "last_link_id": 8,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "PixelArtModelPicker",
+      "pos": [
+        20,
+        30
+      ],
+      "size": [
+        300,
+        150
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "links": [
+            1,
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtModelPicker"
+      },
+      "widgets_values": [
+        "Solstice",
+        "l62-1204",
+        "safetensors",
+        "student-20-step"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "PixelArtTextEncoderLoader",
+      "pos": [
+        20,
+        230
+      ],
+      "size": [
+        300,
+        80
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtTextEncoderLoader"
+      },
+      "widgets_values": [
+        "Solstice (HF cache)"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "PixelArtClipEncode",
+      "pos": [
+        20,
+        360
+      ],
+      "size": [
+        300,
+        130
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 1
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "PIXEL_CONDITION",
+          "type": "PIXEL_CONDITION",
+          "links": [
+            6
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtClipEncode"
+      },
+      "widgets_values": [
+        "red knight with a sword and shield"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "PixelArtLospecPalette",
+      "pos": [
+        380,
+        30
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "hex",
+          "type": "STRING",
+          "links": [
+            3
+          ]
+        },
+        {
+          "name": "swatch",
+          "type": "IMAGE",
+          "links": [
+            4
+          ]
+        },
+        {
+          "name": "credit",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtLospecPalette"
+      },
+      "widgets_values": [
+        "sweetie-16"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "PixelArtPalette",
+      "pos": [
+        720,
+        30
+      ],
+      "size": [
+        320,
+        560
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "custom_hex",
+          "type": "STRING",
+          "link": 3,
+          "widget": {
+            "name": "custom_hex"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "palette",
+          "type": "PALETTE",
+          "links": [
+            7
+          ]
+        },
+        {
+          "name": "swatch",
+          "type": "IMAGE",
+          "links": []
+        },
+        {
+          "name": "hex",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtPalette"
+      },
+      "widgets_values": [
+        "custom",
+        "",
+        "guide+snap",
+        1.0,
+        0.3,
+        "oklab",
+        8,
+        "most_common",
+        5,
+        0.03,
+        0.0,
+        "frequency",
+        false,
+        false,
+        0.5,
+        false
+      ]
+    },
+    {
+      "id": 8,
+      "type": "PreviewImage",
+      "pos": [
+        380,
+        200
+      ],
+      "size": [
+        300,
+        160
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 4
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "PreviewImage"
+      },
+      "widgets_values": [],
+      "title": "Swatch"
+    },
+    {
+      "id": 6,
+      "type": "PixelArtSampler",
+      "pos": [
+        1080,
+        30
+      ],
+      "size": [
+        320,
+        260
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 5
+        },
+        {
+          "name": "conditioning",
+          "type": "PIXEL_CONDITION",
+          "link": 6
+        },
+        {
+          "name": "palette",
+          "type": "PALETTE",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rgba",
+          "type": "IMAGE",
+          "links": [
+            8
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtSampler"
+      },
+      "widgets_values": [
+        42,
+        "fixed",
+        0,
+        4.0,
+        2,
+        "checkpoint",
+        "pixel_art_uniform",
+        false,
+        0
+      ]
+    },
+    {
+      "id": 7,
+      "type": "SaveImage",
+      "pos": [
+        1440,
+        30
+      ],
+      "size": [
+        320,
+        300
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 8
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "palette/lospec"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      3,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      1,
+      "CLIP"
+    ],
+    [
+      3,
+      4,
+      0,
+      5,
+      0,
+      "STRING"
+    ],
+    [
+      4,
+      4,
+      1,
+      8,
+      0,
+      "IMAGE"
+    ],
+    [
+      5,
+      1,
+      0,
+      6,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      6,
+      3,
+      0,
+      6,
+      1,
+      "PIXEL_CONDITION"
+    ],
+    [
+      7,
+      5,
+      0,
+      6,
+      2,
+      "PALETTE"
+    ],
+    [
+      8,
+      6,
+      0,
+      7,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}
