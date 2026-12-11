@@ -19,6 +19,6 @@ dependencies = [
 Repository = "https://github.com/thalismind/comfyui-pixel-art-nodes"
 Model = "https://huggingface.co/ThalisAI/solstice-80m-pixel-art"
 
-# Comfy registry: PublisherId is required before publishing and is not set here.
 [tool.comfy]
+PublisherId = "thalisai"
 DisplayName = "Pixel Art Nodes"

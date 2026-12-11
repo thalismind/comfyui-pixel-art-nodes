@@ -23,7 +23,7 @@ First tagged release.
 - Pixel Art Prompt Blend: interpolates prompts across a batch of frames, with an optional middle prompt; the sampler draws a blended batch from one seed's noise.
 - Pixel Art Palette, Palette Snap and Lospec Palette: presets (PICO-8, NES, Game Boy), hex lists and reference-image palettes (most common, median cut, k-means, octree; bit depth, merge, minimum share, darkest colour kept), OKLab guidance and snapping in the Sampler, Region Grid Sampler and Outpaint, swatches for Preview Image, and Lospec palettes fetched once and cached.
 - Experimental sprite cleanup nodes: Grid Downsample, Outline-Aware Box Downsample, Sprite Border Repair, Connected Corner Chroma Key and Sprite Silhouette Masks.
-- Example workflows (canvas and API JSON, PNG with embedded graph) for every node group, with measured VRAM; weight-free CPU test suite with GitHub and Forgejo CI against a pinned ComfyUI revision; `pyproject.toml` with the package version.
+- Example workflows (canvas and API JSON, PNG with embedded graph) for every node group, with measured VRAM; weight-free CPU test suite with GitHub and Forgejo CI against a pinned ComfyUI revision; `pyproject.toml` with the package version and Comfy registry metadata (publisher `thalisai`), and a tag-triggered workflow that tests and publishes to the Comfy registry.
 
 ### Changed
 
