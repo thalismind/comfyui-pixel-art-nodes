@@ -1,0 +1,96 @@
+# Example workflows
+
+Download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×; tilesets 3×, the seamless sheet on the left and the 16 tiles, 0 to 15, on the right; larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt.
+
+The short list is in the [README](../README.md#example-workflows); loader and sampler options are in [docs/nodes.md](../docs/nodes.md).
+
+## Basic sprites
+
+| Solstice native | Solstice native, Prism 60M encoder | Solstice ONNX | Nyx native |
+|:---:|:---:|:---:|:---:|
+| [![Solstice native: golden crown sprite with embedded workflow](solstice.png)](solstice.png) | [![Solstice native with the Solstice Prism 60M text encoder: golden crown sprite with embedded workflow](prism.png)](prism.png) | [![Solstice ONNX: golden crown sprite with embedded workflow](onnx.png)](onnx.png) | [![Nyx native: golden crown sprite with embedded workflow](nyx.png)](nyx.png) |
+| **VRAM: 6 GB** | **VRAM: 2 GB** | **VRAM: 6 GB** | **VRAM: 1 GB** |
+
+### VRAM
+
+VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA context included), rounded up to the next GB. Most of the 6 GB is the T5Gemma-2b encoder in bf16: set the loader's `weight_dtype` to `fp8` to save about 2.6 GB, or use a Prism encoder. Prism 140M in place of the 60M also needs 2 GB.
+
+## LoRA
+
+| LoRA |
+| :---: |
+| [![Solstice Regular with the ghost LoRA: a ghostly apple sprite with embedded workflow](lora.png)](lora.png) |
+
+- **LoRA:** the Regular model with the ghost LoRA (trigger `spectral style`). Save `loras/l62-1204/ghost/lora.safetensors` from [Solstice](https://huggingface.co/ThalisAI/solstice-80m-pixel-art) as `ComfyUI/models/loras/ghost.safetensors`.
+
+## Tileset
+
+| Tileset, sheet mode | Tileset, compose mode |
+| :---: | :---: |
+| [![Tileset sheet mode: grey cobblestones on green grass, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](tileset.png)](tileset.png) | [![Tileset compose mode: grey cobblestones on green grass, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](tileset-compose.png)](tileset-compose.png) |
+
+- **Tileset:** the **Pixel Art Tileset Sampler** draws 16 terrain tiles from two material names. The examples use "grey cobblestones" (the upper material) on "green grass", seed 2; plain materials with clear texture read best at 32 px (grass, dirt, cobblestones, sand, water, snow, rock). Put `tileset.safetensors` (v3) from the [Solstice Tileset LoRA](https://huggingface.co/ThalisAI/solstice-tileset-lora) in `ComfyUI/models/loras/`. Tiles 0 to 15 save as files 1 to 16, numbered as on its model card; the second Save Image writes the sheet.
+  - **sheet** (default) samples the tiles together on one seamless sheet; `seam_px` makes matching edges identical.
+  - **compose** makes tile0 and tile15 wrap and rebuilds the other tiles from their pixels.
+  - **plain** draws each tile as the LoRA does. compose and plain take the `pixel_art` solvers and `pixel_art_uniform` only.
+  - Every mode gives the same tiles as the release's `generate.py --tileset` for the same seed.
+
+## Region grid
+
+| Region grid, jungle trees | Region grid, seasons village | Region grid, tall figure |
+| :---: | :---: | :---: |
+| [![Region Grid Sampler: a 64x64 clump of jungle trees, crown cells over trunk cells, with embedded workflow](jungle-trees.png)](jungle-trees.png) | [![Region Grid Sampler: a 64x64 village of stone cottages, flowers top left, green bushes top right, orange leaves bottom left, snow bottom right, with embedded workflow](seasons-village.png)](seasons-village.png) | [![Region Grid Sampler: a 32x64 knight in steel plate armour, head and torso cell over a legs cell, with embedded workflow](knight-tall.png)](knight-tall.png) |
+
+- **Pixel Art Region Grid Sampler** draws a canvas of `columns` x `rows` 32×32 cells, each with its own prompt, as one connected piece. Each cell prompt is the global `prompt` followed by one line of `cell_prompts` (reading order), so write the whole subject once and only the change per cell. Every step also runs seam windows that straddle the cell borders, MultiDiffusion style:
+  - **`seams`:** `blend` (default) gives each seam window the mean of the cell prompts it covers; `global` the global prompt (muddier cells); `none` draws separate sprites.
+  - **`seam_weight`** (default 0.3) weighs the seam windows against the cell windows; lower keeps each cell closer to its own prompt, and the borders are still joined.
+  - Each window still asks for the whole subject, so a single object on a 2x2 grid repeats: a tree becomes a clump of trunks, a cottage a cluster of houses. That suits scenes like the jungle and the village above. Outputs: the canvas, its transparency mask and the cells as a batch.
+- **Seasons village:** "small stone cottage with a red roof" on a 2x2 grid with one season per cell. Each window draws a whole cottage, so a single object becomes a cluster of houses: here a village whose corners are spring, summer, autumn and winter.
+- **Jungle trees:** a 2x2 grid with crown prompts in the top cells and trunk prompts in the bottom cells (`seams=blend`, `seam_weight` 0.3) gives one dense clump of trees with a shared canopy. Cell prompts are joined to the global prompt with a space, so the global prompt here ends with a comma ("one large tree," + "leafy green tree crown, dense foliage"). Each trunk cell draws its own trunk, which suits a forest clump; a single 64 px tree needs another approach. The image was rendered on the CPU; ComfyUI draws a seed's noise differently on CPU and on CUDA, so the same workflow on a CUDA GPU gives a different clump (seed 3 on CUDA is the leaning-trunk clump this example was chosen from).
+- **Tall figure:** a 1x2 grid (32x64) with an empty global prompt: the top cell is the caption plus "head, shoulders and torso of a knight in steel plate armour", the bottom cell only "armoured legs and steel boots". A bottom prompt that repeats the caption draws a second, smaller figure; the bare body-part prompt gives one tall figure on about two seeds in three.
+
+## Outpaint
+
+| Outpaint |
+| :---: |
+| [![Outpaint: a 32x32 stone cottage extended to 96x32 with a green tree on each side, with embedded workflow](outpaint-cottage.png)](outpaint-cottage.png) |
+
+- **Pixel Art Outpaint** puts a sprite (RGBA from the Sampler, or Load Image's IMAGE and MASK) on a larger canvas and draws the new area around it, leaving the sprite's pixels unchanged. Pad each side by a multiple of 16 pixels; plan 32 pixels of new canvas for each new object, since narrower strips get parts of objects.
+- Every step runs the model on 32×32 windows of the whole canvas, averaged with a taper as in the Region Grid Sampler, and puts the known pixels back on their noise path. Windows over new pixels take the prompt of their side (`left_prompt`, ...), so name only what goes there ("green tree"); the global `prompt` describes the whole scene and is used where a side prompt is empty. Without side prompts the new area tends to repeat the sprite.
+- The example draws the cottage with the Pixel Art Sampler and extends it in the same workflow; the cottage stays unchanged and a tree grows on each side on every seed tried (0 to 5). To extend a figure downward, use a bare body-part prompt for the new side ("armoured legs and steel boots") and only 16 pixels of new canvas.
+
+## Prompt blend
+
+| Prompt blend |
+| :---: |
+| [![Prompt Blend: eight frames of one tree from summer leaves through orange autumn leaves to bare snowy branches, with embedded workflow](seasons-gradient.png)](seasons-gradient.png) |
+
+- **Pixel Art Prompt Blend** interpolates two Pixel Art Text Encode outputs (tokens and pooled vector) over `frames`, optionally through a `middle` prompt at the halfway frame. **Pixel Art Sampler** draws one sprite per frame, all from the seed's noise, so the layout stays while the prompt changes; Save Image writes the frames as files 1 to `frames`. Native safetensors only.
+- The example goes summer, autumn, winter: a middle season makes the change smoother than a straight summer-to-winter blend, where snow appears from the second frame.
+
+## Palette
+
+| Palette: none, PICO-8, Game Boy, from a reference image | Lospec palette |
+| :---: | :---: |
+| [![Pixel Art Palette: one treasure chest drawn four times from the same seed, with no palette, the PICO-8 palette, the Game Boy palette and the colours of a reference image, with embedded workflow](palette.png)](palette.png) | [![Pixel Art Lospec Palette: the treasure chest in the Sweetie 16 palette, with embedded workflow](lospec.png)](lospec.png) |
+
+- **Pixel Art Palette** makes a palette from a preset (PICO-8, NES, Game Boy), a `#rrggbb` list, or a reference image (Load Image's IMAGE and MASK), and plugs into the optional `palette` input of Pixel Art Sampler, Region Grid Sampler and Outpaint. `guide` pulls the sampler's estimate toward the palette for t <= `t_max` (default 0.3), `snap` sets every opaque pixel of the result to its nearest colour, `guide+snap` (default) does both. Nearest colour is measured in OKLab with the colour axes counted twice (keeps reds red); `rgb` is plain RGB. Its `swatch` output goes to Preview Image; `hex` lists the colours.
+- **From a reference image:** `max_colors` (default 8), `method` (`most_common`, `median_cut`, `k_means`, `octree`), `bits` per channel before counting (default 5, so near-identical shades merge), `merge` (join picked colours closer than this), `min_share`, `keep_darkest` (keep the outline colour), `ignore_background` and `sort`. `fit_to_image` cuts a preset or list down to the `max_colors` entries the reference image uses most. The example's reference is [palette-reference.png](palette-reference.png): copy it to `ComfyUI/input/`.
+- **Pixel Art Palette Snap** quantizes any IMAGE to a palette after the fact.
+- **Pixel Art Lospec Palette** loads a palette from the [Lospec palette list](https://lospec.com/palette-list) by slug (`sweetie-16`) or address; palettes there are by their authors, and `credit` gives the name and author. Connect `hex` to Pixel Art Palette's `custom_hex` with `source=custom`. It fetches a palette only when the node first runs with it, keeps it in ComfyUI's user folder, and refreshes it at most every 30 days.
+
+## Edit
+
+| Edit: before, after | Edit with the Gradients LoRA: before, after |
+| :---: | :---: |
+| [![Pixel Art Edit: a knight in blue armour, then the same knight with a red cape, with embedded workflow](edit.png)](edit.png) | [![Pixel Art Edit with the Gradients LoRA: a steel sword, then the same sword with a banded red to yellow blade, with embedded workflow](edit-gradients.png)](edit-gradients.png) |
+
+- **Pixel Art Edit** redraws an existing 32×32 sprite (a Sampler output, or Load Image's IMAGE and MASK) with a new prompt. `rf_inversion` (default) runs the sprite back to noise with its own prompt (`source_conditioning`, optional) and samples it again with the new one, pulled toward the original for the first `eta_steps` steps (eta 0.9 for 3 of 30 on the Regular model; 1 step on Turbo 10-step; on Turbo 5-step use `sdedit` at strength 0.7). What the prompt does not change stays almost pixel for pixel. `sdedit` noises the sprite to `strength` and samples from there. Prompt the whole new sprite, not only the change; the optional `palette` input works as on the samplers.
+- **Edit:** the Sampler draws "knight in blue steel plate armour with a visored helmet, holding a sword"; Edit redraws it with "..., wearing a long red cape": the same knight, now with a cape.
+- **Edit with the Gradients LoRA:** a plain steel sword, edited on a branch of the model with the [Gradients LoRA](https://huggingface.co/ThalisAI/solstice-gradients-lora) at 0.6 and "banded gradient, sword with a red to yellow gradient blade, side view": the sword keeps its outline and gets a banded blade (the crossguard changes colour too). Save `gradients.safetensors` from that repo in `ComfyUI/models/loras/`.
+
+## Canvas and API JSON
+
+Canvas JSON alternatives: [Solstice](solstice.json), [Solstice with Prism 60M](prism.json), [Solstice ONNX](onnx.json), [Nyx](nyx.json), [LoRA](lora.json), [tileset](tileset.json), [tileset, compose mode](tileset-compose.json), [jungle trees](jungle-trees.json), [seasons village](seasons-village.json), [tall figure](knight-tall.json), [palette](palette.json), [Lospec palette](lospec.json), [edit](edit.json), [edit with the Gradients LoRA](edit-gradients.json), [outpaint](outpaint-cottage.json), [prompt blend](seasons-gradient.json).
+
+Each example also has a ComfyUI **API-format prompt** beside it (`examples/<name>.api.json`): submit the JSON as the `prompt` field of a `/prompt` request to your own ComfyUI instance. The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](../verification/).
