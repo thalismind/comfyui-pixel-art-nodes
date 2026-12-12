@@ -1,6 +1,6 @@
 # Node options
 
-Options for the loaders and the sampler, weight formats and LoRA files, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit) are in [examples/README.md](../examples/README.md).
+Options for the loaders and the sampler, weight formats and LoRA files, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit) are in [example_workflows/README.md](../example_workflows/README.md).
 
 ## Text encoder loader
 

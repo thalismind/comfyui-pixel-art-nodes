@@ -12,7 +12,7 @@ args.cpu = True
 from pixelart import blend as B  # noqa: E402
 from pixelart.nodes import PromptBlend, Sampler, Spec  # noqa: E402
 
-EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+EXAMPLES = Path(__file__).resolve().parents[1] / "example_workflows"
 
 
 def condition(value, length=1):
@@ -105,7 +105,7 @@ class BlendNodeTests(unittest.TestCase):
 
 class ExampleTests(unittest.TestCase):
     def test_example(self):
-        graph = json.loads((EXAMPLES / "seasons-gradient.api.json").read_text())
+        graph = json.loads((EXAMPLES / "api" / "seasons-gradient.api.json").read_text())
         (node,) = [n for n in graph.values() if n["class_type"] == "PixelArtPromptBlend"]
         self.assertEqual(node["inputs"]["frames"], 8)
         self.assertIn("middle", node["inputs"])

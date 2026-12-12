@@ -1,9 +1,13 @@
 [project]
 name = "comfyui-pixel-art-nodes"
-version = "0.1.0"
-description = "ComfyUI nodes for the Solstice 32 px pixel-art sprite model: sampler, tilesets, region grid, outpaint, blend, palettes."
+version = "0.1.1"
+description = "Draws 32x32 pixel-art sprites in ComfyUI with the Solstice and Nyx sprite models, without a VAE or KSampler. The pack has a sampler, LoRA loading, Wang tilesets, a region grid for larger scenes, outpaint, edit, prompt blending across frames, palettes (presets, hex lists, reference images, Lospec) and sprite cleanup nodes. Every node has an example workflow in the Templates browser, and models download on first use."
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+classifiers = [
+    "Operating System :: OS Independent",
+]
 requires-python = ">=3.10"
 dependencies = [
     "transformers>=4.57,<6",
@@ -17,8 +21,12 @@ dependencies = [
 
 [project.urls]
 Repository = "https://github.com/thalismind/comfyui-pixel-art-nodes"
+Documentation = "https://github.com/thalismind/comfyui-pixel-art-nodes#readme"
+Issues = "https://github.com/thalismind/comfyui-pixel-art-nodes/issues"
 Model = "https://huggingface.co/ThalisAI/solstice-80m-pixel-art"
 
 [tool.comfy]
 PublisherId = "thalisai"
 DisplayName = "Pixel Art Nodes"
+Icon = "https://raw.githubusercontent.com/thalismind/comfyui-pixel-art-nodes/main/docs/registry/icon.png"
+Banner = "https://raw.githubusercontent.com/thalismind/comfyui-pixel-art-nodes/main/docs/registry/banner.png"

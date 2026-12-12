@@ -60,5 +60,6 @@ jobs:
         env:
           REGISTRY_ACCESS_TOKEN: ${{ secrets.REGISTRY_ACCESS_TOKEN }}
         run: |
+          python .github/scripts/changelog_section.py "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/changelog.txt"
           comfy tracking disable
-          comfy --skip-prompt node publish --token "$REGISTRY_ACCESS_TOKEN"
+          comfy --skip-prompt node publish --token "$REGISTRY_ACCESS_TOKEN" --changelog-file "$RUNNER_TEMP/changelog.txt"

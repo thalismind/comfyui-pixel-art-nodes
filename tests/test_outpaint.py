@@ -12,7 +12,7 @@ args.cpu = True
 from pixelart import outpaint as O  # noqa: E402
 from pixelart.nodes import Outpaint, Spec  # noqa: E402
 
-EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+EXAMPLES = Path(__file__).resolve().parents[1] / "example_workflows"
 
 
 def condition(value):
@@ -112,7 +112,7 @@ class NodeTests(unittest.TestCase):
         torch.testing.assert_close(image[0, :, 32:64], sprite()[0])
 
     def test_example(self):
-        graph = json.loads((EXAMPLES / "outpaint-cottage.api.json").read_text())
+        graph = json.loads((EXAMPLES / "api" / "outpaint-cottage.api.json").read_text())
         (node,) = [n for n in graph.values() if n["class_type"] == "PixelArtOutpaint"]
         self.assertEqual((node["inputs"]["pad_left"], node["inputs"]["pad_right"]), (32, 32))
         self.assertIn("tree", node["inputs"]["left_prompt"])

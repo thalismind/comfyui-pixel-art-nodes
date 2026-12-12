@@ -154,7 +154,7 @@
         "palette-reference.png",
         "image"
       ],
-      "title": "Reference image (copy examples/palette-reference.png to ComfyUI/input)"
+      "title": "Reference image (copy example_workflows/palette-reference.png to ComfyUI/input)"
     },
     {
       "id": 4,

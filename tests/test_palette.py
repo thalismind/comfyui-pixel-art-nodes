@@ -13,7 +13,7 @@ args.cpu = True
 from pixelart import palette as P  # noqa: E402
 from pixelart.nodes import GridSampler, Outpaint, PaletteNode, PaletteSnap, Sampler, Spec  # noqa: E402
 
-EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+EXAMPLES = Path(__file__).resolve().parents[1] / "example_workflows"
 RED, GREEN, BLUE, BLACK = (255, 0, 0), (0, 160, 0), (0, 0, 255), (0, 0, 0)
 
 
@@ -201,7 +201,7 @@ class SamplerTests(unittest.TestCase):
         self.assertEqual(guide_only.shape, plain.shape)
 
     def test_example(self):
-        graph = json.loads((EXAMPLES / "palette.api.json").read_text())
+        graph = json.loads((EXAMPLES / "api" / "palette.api.json").read_text())
         kinds = [n["class_type"] for n in graph.values()]
         self.assertIn("PixelArtPalette", kinds)
         self.assertIn("LoadImage", kinds)

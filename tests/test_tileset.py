@@ -14,7 +14,7 @@ args.cpu = True
 from pixelart import tileset as T
 from pixelart.nodes import Spec, TilesetSampler, rgba
 
-EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+EXAMPLES = Path(__file__).resolve().parents[1] / "example_workflows"
 
 
 def edges_match(tiles, seam):
@@ -63,7 +63,7 @@ class LayoutTests(unittest.TestCase):
 
     def test_example(self):
         for name, mode in (("tileset", "sheet"), ("tileset-compose", "compose")):
-            graph = json.loads((EXAMPLES / f"{name}.api.json").read_text())
+            graph = json.loads((EXAMPLES / "api" / f"{name}.api.json").read_text())
             (sampler,) = [n for n in graph.values() if n["class_type"] == "PixelArtTilesetSampler"]
             self.assertEqual(sampler["inputs"]["mode"], mode)
             self.assertEqual(sampler["inputs"]["seam_px"], 4)

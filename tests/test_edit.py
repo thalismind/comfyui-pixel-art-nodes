@@ -123,9 +123,9 @@ class ExampleTests(unittest.TestCase):
     def test_examples(self):
         import json
 
-        root = Path(__file__).resolve().parents[1] / "examples"
+        root = Path(__file__).resolve().parents[1] / "example_workflows"
         for name, lora in (("edit", None), ("edit-gradients", "gradients.safetensors")):
-            graph = json.loads((root / f"{name}.api.json").read_text())
+            graph = json.loads((root / "api" / f"{name}.api.json").read_text())
             (node,) = [n for n in graph.values() if n["class_type"] == "PixelArtEdit"]
             self.assertEqual((node["inputs"]["mode"], node["inputs"]["eta"], node["inputs"]["eta_steps"]),
                              ("rf_inversion", 0.9, 3))

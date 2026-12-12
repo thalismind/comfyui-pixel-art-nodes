@@ -72,8 +72,8 @@ class DownloadTests(TestCase):
         self.assertIn(DEFAULT_KEY, release_files())
         required = ModelPicker.INPUT_TYPES()["required"]
         self.assertEqual(tuple(required[f][1]["default"] for f in FIELDS), DEFAULT_KEY)
-        examples = Path(__file__).resolve().parents[1] / "examples"
-        for path in examples.glob("*.json"):
+        examples = Path(__file__).resolve().parents[1] / "example_workflows"
+        for path in [*examples.glob("*.json"), *examples.glob("api/*.json")]:
             graph = json.loads(path.read_text())
             if "nodes" in graph:
                 picks = [n["widgets_values"] for n in graph["nodes"] if n["type"] == "PixelArtModelPicker"]

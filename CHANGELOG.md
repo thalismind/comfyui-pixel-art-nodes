@@ -7,6 +7,13 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-11
+
+### Changed
+
+- Registry metadata: icon, banner, description, links, license, changelog.
+- Example workflows moved from `examples/` to `example_workflows/`, so every example shows in ComfyUI's Templates browser with a thumbnail; API-format prompts are in `example_workflows/api/`.
+
 ## [0.1.0] - 2026-12-11
 
 First tagged release.

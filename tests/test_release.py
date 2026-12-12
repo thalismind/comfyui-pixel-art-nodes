@@ -48,7 +48,7 @@ class ReleaseTests(unittest.TestCase):
         for cls in NODE_CLASS_MAPPINGS.values():
             self.assertTrue(callable(getattr(cls, cls.FUNCTION)))
             self.assertTrue(cls.INPUT_TYPES()["required"])
-        for path in (Path(__file__).resolve().parents[1] / "examples").glob(
+        for path in (Path(__file__).resolve().parents[1] / "example_workflows" / "api").glob(
             "*.api.json"
         ):
             graph = json.loads(path.read_text())
@@ -61,3 +61,13 @@ class ReleaseTests(unittest.TestCase):
                     if isinstance(value, list):
                         _, returns = node_spec(graph[value[0]]["class_type"])
                         self.assertEqual(returns[value[1]], spec[name][0], path.name)
+
+    def test_workflow_templates(self):
+        """ComfyUI's Templates browser lists example_workflows/*.json and shows NAME.jpg beside each."""
+        root = Path(__file__).resolve().parents[1] / "example_workflows"
+        templates = sorted(root.glob("*.json"))
+        self.assertEqual(len(templates), len(list((root / "api").glob("*.api.json"))))
+        for path in templates:
+            self.assertIn("nodes", json.loads(path.read_text()), path.name)  # canvas format, not API
+            self.assertTrue(path.with_suffix(".jpg").is_file(), path.name)
+            self.assertTrue((root / "api" / f"{path.stem}.api.json").is_file(), path.name)
