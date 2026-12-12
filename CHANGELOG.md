@@ -20,6 +20,7 @@ First tagged release.
 - Pixel Art Tileset Sampler: 16 Wang tiles from two material names with the Solstice Tileset LoRA, in sheet (seamless, MultiDiffusion style), compose and plain modes that match the release `generate.py --tileset` output for the same seed.
 - Pixel Art Region Grid Sampler: one prompt per 32 px cell, joined by seam windows on blended cell prompts; examples for a jungle clump, a seasons village and a tall figure.
 - Pixel Art Outpaint: extends a sprite onto a larger canvas with a prompt per new side, keeping the original pixels.
+- Pixel Art Edit: RF-Inversion and SDEdit edits of an existing sprite with a new prompt; examples: knight with a red cape, sword with a Gradients LoRA blade.
 - Pixel Art Prompt Blend: interpolates prompts across a batch of frames, with an optional middle prompt; the sampler draws a blended batch from one seed's noise.
 - Pixel Art Palette, Palette Snap and Lospec Palette: presets (PICO-8, NES, Game Boy), hex lists and reference-image palettes (most common, median cut, k-means, octree; bit depth, merge, minimum share, darkest colour kept), OKLab guidance and snapping in the Sampler, Region Grid Sampler and Outpaint, swatches for Preview Image, and Lospec palettes fetched once and cached.
 - Experimental sprite cleanup nodes: Grid Downsample, Outline-Aware Box Downsample, Sprite Border Repair, Connected Corner Chroma Key and Sprite Silhouette Masks.
@@ -28,4 +29,5 @@ First tagged release.
 ### Changed
 
 - Decoder loops: the Solstice model supports the looped 16x16 decoder (`dec_loops`) used by d62-1211 releases, alongside the looped core of l62.
+- Tileset examples redrawn (cobblestones on grass) and shown with all 16 tiles.
 - Default model is l62-1204 Turbo 20-step; model types are ordered by step count.
