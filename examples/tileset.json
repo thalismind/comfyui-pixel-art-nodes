@@ -157,10 +157,10 @@
         "Node name for S&R": "PixelArtTilesetSampler"
       },
       "widgets_values": [
-        "gold coins",
-        "red velvet fabric",
+        "grey cobblestones",
+        "green grass",
         "sheet",
-        42,
+        2,
         "fixed",
         0,
         4.0,
@@ -199,7 +199,7 @@
         "Node name for S&R": "SaveImage"
       },
       "widgets_values": [
-        "tileset/gold-coins-on-red-velvet"
+        "tileset/grey-cobblestones-on-green-grass"
       ],
       "title": "Save tiles (files 00001-00016 = tile0-tile15)"
     },
@@ -229,7 +229,7 @@
         "Node name for S&R": "SaveImage"
       },
       "widgets_values": [
-        "tileset/gold-coins-on-red-velvet-sheet"
+        "tileset/grey-cobblestones-on-green-grass-sheet"
       ],
       "title": "Save sheet (the 4x4 arrangement)"
     }

@@ -36,10 +36,10 @@
         "2",
         0
       ],
-      "first_material": "gold coins",
-      "second_material": "red velvet fabric",
+      "first_material": "grey cobblestones",
+      "second_material": "green grass",
       "mode": "sheet",
-      "seed": 42,
+      "seed": 2,
       "steps": 0,
       "guidance": 4.0,
       "preview_every": 2,
@@ -54,7 +54,7 @@
         "4",
         0
       ],
-      "filename_prefix": "tileset/gold-coins-on-red-velvet"
+      "filename_prefix": "tileset/grey-cobblestones-on-green-grass"
     }
   },
   "6": {
@@ -64,7 +64,7 @@
         "4",
         1
       ],
-      "filename_prefix": "tileset/gold-coins-on-red-velvet-sheet"
+      "filename_prefix": "tileset/grey-cobblestones-on-green-grass-sheet"
     }
   }
 }

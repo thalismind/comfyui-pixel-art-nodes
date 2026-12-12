@@ -10,7 +10,7 @@ Generate native 32×32 transparent pixel-art sprites in ComfyUI with [Solstice 8
 
 ## Example workflows
 
-Download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×, tileset sheets 2×, larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt.
+Download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×; tilesets 3×, the seamless sheet on the left and the 16 tiles, 0 to 15, on the right; larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt.
 
 | Solstice native | Solstice native, Prism 60M encoder | Solstice ONNX | Nyx native |
 |:---:|:---:|:---:|:---:|
@@ -19,10 +19,10 @@ Download an example PNG and drag it onto the ComfyUI canvas to load its workflow
 
 | LoRA | Tileset, sheet mode | Tileset, compose mode |
 |:---:|:---:|:---:|
-| [![Solstice Regular with the ghost LoRA: a ghostly apple sprite with embedded workflow](examples/lora.png)](examples/lora.png) | [![Tileset sheet mode: 16 Wang tiles of gold coins on red velvet fabric on one wrap-around sheet, with embedded workflow](examples/tileset.png)](examples/tileset.png) | [![Tileset compose mode: 16 Wang tiles of gold coins on red velvet fabric on one wrap-around sheet, with embedded workflow](examples/tileset-compose.png)](examples/tileset-compose.png) |
+| [![Solstice Regular with the ghost LoRA: a ghostly apple sprite with embedded workflow](examples/lora.png)](examples/lora.png) | [![Tileset sheet mode: grey cobblestones on green grass, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](examples/tileset.png)](examples/tileset.png) | [![Tileset compose mode: grey cobblestones on green grass, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](examples/tileset-compose.png)](examples/tileset-compose.png) |
 
 - **LoRA:** the Regular model with the ghost LoRA (trigger `spectral style`). Save `loras/l62-1204/ghost/lora.safetensors` from [Solstice](https://huggingface.co/ThalisAI/solstice-80m-pixel-art) as `ComfyUI/models/loras/ghost.safetensors`.
-- **Tileset:** the **Pixel Art Tileset Sampler** draws 16 terrain tiles from two material names. Put `tileset.safetensors` (v3) from the [Solstice Tileset LoRA](https://huggingface.co/ThalisAI/solstice-tileset-lora) in `ComfyUI/models/loras/`. Tiles 0 to 15 save as files 1 to 16, numbered as on its model card; the second Save Image writes the sheet.
+- **Tileset:** the **Pixel Art Tileset Sampler** draws 16 terrain tiles from two material names. The examples use "grey cobblestones" (the upper material) on "green grass", seed 2; plain materials with clear texture read best at 32 px (grass, dirt, cobblestones, sand, water, snow, rock). Put `tileset.safetensors` (v3) from the [Solstice Tileset LoRA](https://huggingface.co/ThalisAI/solstice-tileset-lora) in `ComfyUI/models/loras/`. Tiles 0 to 15 save as files 1 to 16, numbered as on its model card; the second Save Image writes the sheet.
   - **sheet** (default) samples the tiles together on one seamless sheet; `seam_px` makes matching edges identical.
   - **compose** makes tile0 and tile15 wrap and rebuilds the other tiles from their pixels.
   - **plain** draws each tile as the LoRA does. compose and plain take the `pixel_art` solvers and `pixel_art_uniform` only.

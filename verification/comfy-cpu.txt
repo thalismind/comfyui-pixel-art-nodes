@@ -1,9 +1,9 @@
 PASS nyx.api.json (32, 32) RGBA
 PASS onnx.api.json (32, 32) RGBA
 PASS solstice.api.json (32, 32) RGBA
-PASS tileset.api.json 16 x (32, 32) RGBA + (128, 128) sheet (Regular model + tileset.safetensors v3, sheet mode)
+PASS tileset.api.json 16 x (32, 32) RGBA + (128, 128) sheet (Regular model + tileset.safetensors v3, sheet mode, grey cobblestones on green grass, seed 2)
 PASS lora.api.json (32, 32) RGBA (Regular model + ghost LoRA 1.0, "spectral style, round apple ...")
-PASS tileset-compose.api.json 16 x (32, 32) RGBA + (128, 128) sheet (Regular model + tileset.safetensors v3, compose mode)
+PASS tileset-compose.api.json 16 x (32, 32) RGBA + (128, 128) sheet (Regular model + tileset.safetensors v3, compose mode, grey cobblestones on green grass, seed 2)
 PASS seasons-gradient.api.json 8 x (32, 32) RGBA (Regular model, Prompt Blend summer -> autumn -> winter, one seed's noise)
 PASS jungle-trees.api.json (64, 64) RGBA (Regular model, Region Grid Sampler 2 x 2 crown over trunk, seams blend, seam_weight 0.3, seed 3)
 PASS outpaint-cottage.api.json (32, 32) sprite + (96, 32) RGBA (Regular model, Sampler -> Outpaint, 32 px each side, side prompt "green tree", seed 5)
