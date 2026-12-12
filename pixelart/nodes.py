@@ -902,6 +902,94 @@ class LospecPalette:
         return pal.to_hex(colors), pal.swatch(colors), credit
 
 
+class Edit:
+    CATEGORY = "Pixel Art"
+    FUNCTION = "edit"
+    RETURN_TYPES = ("IMAGE", "MASK")
+    RETURN_NAMES = ("rgba", "transparency")
+    DESCRIPTION = (
+        "Edit an existing 32x32 sprite with a new prompt (img2img). rf_inversion (default) runs the sprite back to "
+        "noise and samples it again with the new prompt, pulled toward the original for the first eta_steps steps: "
+        "what the prompt does not change stays almost pixel for pixel (a red cape on the same knight, a gradient "
+        "blade on the same sword). sdedit noises the sprite to strength and samples from there: higher strength "
+        "changes more. Prompt the whole new sprite (\"knight in steel armour with a red cape\"), not just the change."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        types = Sampler.INPUT_TYPES()
+        req, opt = types["required"], types["optional"]
+        from . import edit
+
+        return {
+            "required": {
+                "model": req["model"],
+                "conditioning": req["conditioning"],
+                "image": ("IMAGE", {"tooltip": "The sprite: 32x32 RGBA (a Sampler output), or RGB with the mask input"}),
+                "mode": (list(edit.MODES), {"default": "rf_inversion"}),
+                "strength": ("FLOAT", {"default": 0.7, "min": 0.05, "max": 1.0, "step": 0.05,
+                                       "tooltip": "sdedit: how far to noise the sprite (1 = a new sprite)"}),
+                "eta": ("FLOAT", {"default": 0.9, "min": 0.0, "max": 1.0, "step": 0.05,
+                                  "tooltip": "rf_inversion: pull toward the original in the first eta_steps steps"}),
+                "eta_steps": ("INT", {"default": 3, "min": 0, "max": 256,
+                                      "tooltip": "rf_inversion: steps that use eta. Regular model: 3 of 30; "
+                                      "Turbo 10-step: 1; Turbo 5-step: use sdedit 0.7"}),
+                "gamma": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.05,
+                                    "tooltip": "rf_inversion: how hard the inversion steers to the run's noise"}),
+                "seed": req["seed"],
+                "steps": req["steps"],
+                "guidance": req["guidance"],
+                "preview_every": req["preview_every"],
+            },
+            "optional": {
+                "mask": ("MASK", {"tooltip": "Load Image's mask: 1 where transparent. Ignored for RGBA images."}),
+                "source_conditioning": ("PIXEL_CONDITION", {"tooltip": "rf_inversion: the original sprite's prompt "
+                                        "(default: the empty prompt)"}),
+                "solver": (["checkpoint", "pixel_art_euler", "pixel_art_heun"], {"default": "checkpoint"}),
+                "cuda_graph": opt["cuda_graph"],
+                "core_loops": opt["core_loops"],
+                "palette": opt["palette"],
+            },
+        }
+
+    @torch.inference_mode()
+    def edit(self, model, conditioning, image, mode, strength, eta, eta_steps, gamma, seed, steps, guidance,
+             preview_every, mask=None, source_conditioning=None, solver="checkpoint", cuda_graph=False, core_loops=0,
+             palette=None):
+        from comfy import model_management as mm
+
+        from . import edit
+
+        if model.family != conditioning[0] or (source_conditioning and source_conditioning[0] != model.family):
+            raise ValueError("Encoder and generator families must match")
+        x = image.float().cpu().clamp(0, 1)
+        if tuple(x.shape[1:3]) != (32, 32):
+            raise ValueError(f"Pixel Art Edit takes 32x32 sprites, got {x.shape[2]}x{x.shape[1]}")
+        if x.shape[-1] == 4:
+            alpha = x[..., 3:]
+        elif mask is not None:
+            alpha = 1 - mask.float().cpu().reshape(-1, 32, 32, 1).expand(x.shape[0], -1, -1, -1)
+        else:
+            alpha = torch.ones_like(x[..., :1])
+        opaque = (alpha >= 0.5).float()
+        x_in = torch.cat([(x[..., :3] * 2 - 1) * opaque, opaque * 2 - 1], -1).permute(0, 3, 1, 2)
+        backend = _checked_backend(model, core_loops, cuda_graph)
+        n = x_in.shape[0]
+        to = lambda c: tuple(v.to(backend.device).expand(n, *v.shape[1:]) for v in c)  # noqa: E731
+        cond, uncond = to(conditioning[1]), to(conditioning[2])
+        source = to(source_conditioning[1]) if source_conditioning else None
+        steps = steps or backend.steps
+        out = edit.sample(
+            backend, x_in, cond, uncond, steps, guidance, seed, mode, strength, eta, eta_steps, gamma, source,
+            backend.sampler if solver == "checkpoint" else solver.removeprefix("pixel_art_"),
+            _progress(model.family, steps, preview_every, 256),
+            mm.throw_exception_if_processing_interrupted,
+            pal.guide(palette),
+        )
+        result = rgba(pal.snap(out, palette), model.family).float() / 255
+        return result, 1 - result[..., 3]
+
+
 class PromptBlend:
     CATEGORY = "Pixel Art"
     FUNCTION = "blend"
@@ -1061,6 +1149,7 @@ NODE_CLASS_MAPPINGS.update(
     PixelArtPalette=PaletteNode,
     PixelArtPaletteSnap=PaletteSnap,
     PixelArtLospecPalette=LospecPalette,
+    PixelArtEdit=Edit,
     PixelArtPromptBlend=PromptBlend,
 )
 NODE_DISPLAY_NAME_MAPPINGS.update(
@@ -1075,5 +1164,6 @@ NODE_DISPLAY_NAME_MAPPINGS.update(
     PixelArtPalette="Pixel Art Palette",
     PixelArtPaletteSnap="Pixel Art Palette Snap",
     PixelArtLospecPalette="Pixel Art Lospec Palette",
+    PixelArtEdit="Pixel Art Edit",
     PixelArtPromptBlend="Pixel Art Prompt Blend",
 )

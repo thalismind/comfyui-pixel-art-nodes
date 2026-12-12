@@ -11,3 +11,5 @@ PASS seasons-village.api.json (64, 64) RGBA (Regular model, Region Grid Sampler 
 PASS knight-tall.api.json (32, 64) RGBA (Regular model, Region Grid Sampler 1 x 2, torso cell over a bare legs cell, seams blend, seam_weight 0.3, seed 2)
 PASS palette.api.json 4 x (32, 32) RGBA (Regular model, treasure chest seed 3, no palette / PICO-8 / Game Boy / reference image, guide+snap, OKLab; swatches to Preview Image)
 PASS lospec.api.json (32, 32) RGBA (Regular model, treasure chest seed 3, Lospec sweetie-16 fetched once and cached -> Palette custom -> Sampler)
+PASS edit.api.json 2 x (32, 32) RGBA (Regular model, Sampler seed 1 -> Edit rf_inversion eta 0.9 x 3, source = the original prompt)
+PASS edit-gradients.api.json 2 x (32, 32) RGBA (Regular model, Sampler seed 1 -> Gradients LoRA 0.6 -> Edit rf_inversion eta 0.9 x 3)

@@ -88,7 +88,7 @@ class DownloadTests(TestCase):
                 # and the seasons, outpaint, jungle, knight and palette examples use it as their research runs did.
                 self.assertEqual(release, DEFAULT_KEY[1], path.name)
                 self.assertIn(tuple(pick), release_files(), path.name)
-                if path.name.startswith(("tileset.", "tileset-compose.", "lora.", "seasons-", "outpaint-", "jungle-", "knight-", "palette.", "lospec.")):
+                if path.name.startswith(("tileset.", "tileset-compose.", "lora.", "seasons-", "outpaint-", "jungle-", "knight-", "palette.", "lospec.", "edit")):
                     self.assertEqual(student, "teacher", path.name)
                 else:
                     self.assertEqual(student, DEFAULT_KEY[3], path.name)

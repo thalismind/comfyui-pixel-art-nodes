@@ -1,0 +1,123 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "l62-1204",
+      "weight": "safetensors",
+      "student": "teacher"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
+    }
+  },
+  "3": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "steel sword with a brown leather grip, side view"
+    }
+  },
+  "4": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "9",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "banded gradient, sword with a red to yellow gradient blade, side view"
+    }
+  },
+  "5": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "3",
+        0
+      ],
+      "seed": 1,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2
+    }
+  },
+  "6": {
+    "class_type": "PixelArtEdit",
+    "inputs": {
+      "model": [
+        "9",
+        0
+      ],
+      "conditioning": [
+        "4",
+        0
+      ],
+      "image": [
+        "5",
+        0
+      ],
+      "mode": "rf_inversion",
+      "strength": 0.7,
+      "eta": 0.9,
+      "eta_steps": 3,
+      "gamma": 0.5,
+      "seed": 1,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2,
+      "source_conditioning": [
+        "3",
+        0
+      ]
+    }
+  },
+  "7": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "5",
+        0
+      ],
+      "filename_prefix": "edit/sword-before"
+    }
+  },
+  "8": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "6",
+        0
+      ],
+      "filename_prefix": "edit/sword-after"
+    }
+  },
+  "9": {
+    "class_type": "PixelArtLoRA",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "adapter": "gradients.safetensors",
+      "strength": 0.6
+    }
+  }
+}
