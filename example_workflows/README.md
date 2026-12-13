@@ -2,6 +2,8 @@
 
 Download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×; tilesets 3×, the seamless sheet on the left and the 16 tiles, 0 to 15, on the right; larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt.
 
+The Solstice examples use **l62-1204** to reproduce the pictured outputs. New model nodes default to **d62-1211 Turbo 20-step**. If you switch a workflow to d62-1211, switch its LoRAs to the same release.
+
 The short list is in the [README](../README.md#example-workflows); loader and sampler options are in [docs/nodes.md](../docs/nodes.md).
 
 ## Basic sprites
@@ -21,7 +23,7 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 | :---: |
 | [![Solstice Regular with the ghost LoRA: a ghostly apple sprite with embedded workflow](lora.png)](lora.png) |
 
-- **LoRA:** the Regular model with the ghost LoRA (trigger `spectral style`). Save `loras/l62-1204/ghost/lora.safetensors` from [Solstice](https://huggingface.co/ThalisAI/solstice-80m-pixel-art) as `ComfyUI/models/loras/ghost.safetensors`.
+- **LoRA:** the l62-1204 Regular model with its Ghost LoRA (trigger `spectral style`). Save `loras/l62-1204/ghost/lora.safetensors` from [Solstice](https://huggingface.co/ThalisAI/solstice-62m-pixel-art) as `ComfyUI/models/loras/ghost.safetensors`.
 
 ## Tileset
 

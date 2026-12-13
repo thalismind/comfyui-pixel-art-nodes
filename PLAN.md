@@ -1,10 +1,12 @@
 # Pixel art nodes: delivery plan
 
+This is the original delivery plan. For the current inventory, see [Supported models](README.md#supported-models).
+
 Goal: prompt → native transparent 32×32 sprite in ComfyUI with the selected generator and its own encoder. No VAE, SD CLIP, or implicit checkpoint substitution.
 
 ## Solstice acceptance matrix
 
-Inventory: ThalisAI/solstice-80m-pixel-art @ `51e7acef316fea3adbbb3bfd9c19fcb29537534d`. Each listed ONNX variant exists in **fp32, bf16, bf16w, int8_dynamic**. Each artifact gets its own result on a compatible provider. Flag incompatible CPU selections in the UI; do not work around framework kernel limits.
+Inventory: ThalisAI/solstice-62m-pixel-art @ `51e7acef316fea3adbbb3bfd9c19fcb29537534d`. Each listed ONNX variant exists in **fp32, bf16, bf16w, int8_dynamic**. Each artifact gets its own result on a compatible provider. Flag incompatible CPU selections in the UI; do not work around framework kernel limits.
 
 | Release | Native safetensors | ONNX variants (each ×4) |
 |---|---|---|

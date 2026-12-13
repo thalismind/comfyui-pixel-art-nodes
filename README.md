@@ -1,12 +1,12 @@
 # Pixel Art Nodes for ComfyUI
 
-[![Get the Solstice 80M model on Hugging Face](https://img.shields.io/badge/Hugging%20Face-Solstice%2080M-FFD21E?logo=huggingface)](https://huggingface.co/ThalisAI/solstice-80m-pixel-art)
+[![Get the Solstice 62M model on Hugging Face](https://img.shields.io/badge/Hugging%20Face-Solstice%2062M-FFD21E?logo=huggingface)](https://huggingface.co/ThalisAI/solstice-62m-pixel-art)
 [![Get the Solstice Prism 60M text encoder on Hugging Face](https://img.shields.io/badge/Hugging%20Face-Prism%2060M-FFD21E?logo=huggingface)](https://huggingface.co/ThalisAI/solstice-prism-60m-t5gemma2b)
 [![Get the Solstice Prism 140M text encoder on Hugging Face](https://img.shields.io/badge/Hugging%20Face-Prism%20140M-FFD21E?logo=huggingface)](https://huggingface.co/ThalisAI/solstice-prism-140m-t5gemma2b)
 [![Get the Solstice Tileset LoRA on Hugging Face](https://img.shields.io/badge/Hugging%20Face-Tileset%20LoRA-FFD21E?logo=huggingface)](https://huggingface.co/ThalisAI/solstice-tileset-lora)
 [![Try the Solstice WebGPU demo on Hugging Face Spaces](https://img.shields.io/badge/Spaces-Try%20WebGPU%20demo-579ACA?logo=huggingface)](https://huggingface.co/spaces/ThalisAI/solstice-80m-webgpu)
 
-Generate native 32×32 transparent pixel-art sprites in ComfyUI with [Solstice 80M](https://huggingface.co/ThalisAI/solstice-80m-pixel-art) or [Nyx Image 36M](https://huggingface.co/Bhoidy/nyx-image-36m). No VAE or KSampler is needed. The pack downloads the models for you, loads LoRAs, draws 16-tile terrain sets and includes sprite cleanup nodes.
+Generate native 32×32 transparent pixel-art sprites in ComfyUI with [Solstice 62M](https://huggingface.co/ThalisAI/solstice-62m-pixel-art) or [Nyx Image 36M](https://huggingface.co/Bhoidy/nyx-image-36m). No VAE or KSampler is needed. The pack downloads the models for you, loads LoRAs, draws 16-tile terrain sets and includes sprite cleanup nodes.
 
 ## Install
 
@@ -66,7 +66,7 @@ VRAM is each workflow's measured peak GPU memory as shipped, rounded up to the n
 ## Setup
 
 1. **Install** the pack as [above](#install) and restart ComfyUI.
-2. **Pick a model in Pixel Art Model:** family → release → weight format → model type, **Regular** or **Turbo** (see [Regular and Turbo models](#regular-and-turbo-models)). No weights are bundled. Each option is marked ✓ (downloaded) or ⬇ (not downloaded yet), and a ⬇ file downloads into `ComfyUI/models/pixel_art/` the first time a workflow runs it.
+2. **Pick a model in Pixel Art Model:** family → release → weight format → model type, **Regular**, **Guidance** or **Turbo** (see [Regular and Turbo models](#regular-and-turbo-models)). New nodes start on **d62-1211 Turbo 20-step** (Safetensors). Saved workflows keep their selected release. No weights are bundled. Each option is marked ✓ (downloaded) or ⬇ (not downloaded yet), and a ⬇ file downloads into `ComfyUI/models/pixel_art/` the first time a workflow runs it.
 3. **Load a text encoder:** **Pixel Art Text Encoder Loader → CLIP → Pixel Art Text Encode**, which also takes the model. Solstice needs T5Gemma-2b or a small **Solstice Prism** encoder; Nyx needs SigLIP (see [Text encoders](#text-encoders)). For Prism, pick `Solstice Prism 60M` or `Solstice Prism 140M` as the loader's `encoder` and turn on `allow_download` the first time.
 4. **Sample.** Connect the model and the conditioning to **Pixel Art Sampler**, and the sampler to **Save Image**. The defaults (`steps=0`, `solver=checkpoint`, `scheduler=pixel_art_uniform`, `guidance=4`) use the settings each checkpoint was trained with.
 5. **Add LoRAs** with **Pixel Art LoRA** right after **Pixel Art Model**. Files go in `ComfyUI/models/loras/`; put the LoRA's trigger in the prompt.
@@ -74,7 +74,7 @@ VRAM is each workflow's measured peak GPU memory as shipped, rounded up to the n
 ### Models and downloads
 
 - **Downloads** come from the pinned Hugging Face revision, keep their release path under `models/pixel_art/`, show progress on the node and are checked against the Hub's SHA-256 before use. Partial downloads are discarded, and Interrupt cancels a download in progress.
-- **To install by hand,** copy the `pytorch/...` or `onnx/...` file from [Solstice](https://huggingface.co/ThalisAI/solstice-80m-pixel-art) into `ComfyUI/models/pixel_art/`, keeping its relative path. For [Nyx](https://huggingface.co/Bhoidy/nyx-image-36m), put `nyx-image-36m.safetensors` there.
+- **To install by hand,** copy the `pytorch/...` or `onnx/...` file from [Solstice](https://huggingface.co/ThalisAI/solstice-62m-pixel-art) into `ComfyUI/models/pixel_art/`, keeping its relative path. For [Nyx](https://huggingface.co/Bhoidy/nyx-image-36m), put `nyx-image-36m.safetensors` there.
 
 Loader and sampler options, formats, LoRA files and the cleanup nodes are described in [docs/nodes.md](docs/nodes.md).
 
@@ -84,7 +84,8 @@ All published files below appear in **Pixel Art Model** and download from the pi
 
 | Family | Release | Architecture | Variants (default steps, solver) | Weights | Notes |
 |---|---|---|---|---|---|
-| Solstice | **l62-1204** (current, menu default) | 4 outer + 8 core DiT blocks, core looped **3×** (weight-tied, loop embedding), 2 pixel blocks; x0 prediction, self-conditioning | Regular (30, Heun) · Guidance 40-step (40, Euler) · Turbo 5/10/20-step (5/10/20, Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | The [Solstice LoRAs](https://huggingface.co/ThalisAI/solstice-80m-pixel-art#loras) and the [Tileset LoRA](https://huggingface.co/ThalisAI/solstice-tileset-lora) target this release |
+| Solstice | **d62-1211** (current, menu default) | Core looped 3×, decoder looped 2× | Regular (30, Heun) · Guidance 40-step · Turbo 2/5/10/20-step (Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Use the [d62-1211 Ghost LoRA](https://huggingface.co/ThalisAI/solstice-62m-pixel-art#loras) with native weights |
+| Solstice | l62-1204 | 4 outer + 8 core DiT blocks, core looped **3×** (weight-tied, loop embedding), 2 pixel blocks; x0 prediction, self-conditioning | Regular (30, Heun) · Guidance 40-step (40, Euler) · Turbo 5/10/20-step (5/10/20, Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | The [Solstice LoRAs](https://huggingface.co/ThalisAI/solstice-62m-pixel-art#l62-1204-previous) and the [Tileset LoRA](https://huggingface.co/ThalisAI/solstice-tileset-lora) target this release |
 | Solstice | r80-1202 | 4 outer + 12 core DiT blocks, single pass; x0 prediction, self-conditioning | Regular (30, Heun) · Turbo 5/10/20-step (5/10/20, Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Has its own six LoRAs, which do not fit l62 models |
 | Solstice | s80-1201 (retired upstream) | 2 outer + 20 core DiT blocks; v prediction | Regular (40, Euler) · Guidance 40-step (40, Euler) · Turbo 5/10/20-step (Euler); ONNX: Regular, Turbo 5/10-step | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | |
 | Solstice | s80-1201-100k | as s80-1201 | Regular · Guidance 40-step · Turbo 5/10/20-step | safetensors | |
@@ -94,13 +95,14 @@ All published files below appear in **Pixel Art Model** and download from the pi
 
 | Model type | What it is | Steps | Speed and quality |
 |---|---|---|---|
-| **Regular** | The multi-step diffusion model, with real classifier-free guidance | 30 Heun (l62, r80, Nyx) or 40 Euler (s80) | Best quality and prompt binding; slowest, two model calls per step for CFG |
+| **Regular** | The multi-step diffusion model, with real classifier-free guidance | 30 Heun (d62, l62, r80, Nyx) or 40 Euler (s80) | Best quality and prompt binding; slowest, two model calls per step for CFG |
 | **Guidance 40-step** | The Regular model with CFG distilled in: the step between Regular and Turbo | 40 Euler | Close to Regular, one model call per step |
-| **Turbo 20-step**, **Turbo 10-step**, **Turbo 5-step** | Distilled from the Regular model to run in 20, 10 or 5 Euler steps, guidance built in | 20, 10, 5 | Each step count is its own file. Fewer steps run faster and lose more fine detail; Turbo 5-step is the fastest |
+| **Turbo 20-step**, **Turbo 10-step**, **Turbo 5-step** | Distilled from the Regular model to run in 20, 10 or 5 Euler steps, guidance built in | 20, 10, 5 | Each step count is its own file. Fewer steps run faster and lose more fine detail |
+| **Turbo 2-step** (d62-1211 only) | Distilled from Turbo 5-step, guidance built in | 2 Euler | Fastest for previews and bulk drafts; less fine detail than Turbo 5-step |
 
 Turbo models are trained for Euler on the uniform grid: leave `solver=checkpoint` and `scheduler=pixel_art_uniform`. They take `guidance` as an input, as Guidance 40-step does, rather than running CFG. LoRAs trained on the Regular model also work on the Turbo models. Tested with the l62-1204 ghost, monochrome and verdigris LoRAs on Turbo 20-, 10- and 5-step, the effect is as strong as on Regular or stronger, so lower the strength if it overshoots.
 
-**Turbo models are the lower-step students** distilled from the Regular model, their teacher. The technical sections use teacher and student. Workflows, the API and file names keep `teacher` and `student-N-step`: the picker's model type is saved in the `student` input as `teacher`, `guidance-40-step` or `student-N-step` (Nyx: `base`), and the files keep their release paths (`pytorch/l62-1204/student-5-step.safetensors`).
+**Turbo models are the lower-step students** distilled from the Regular model, their teacher. The technical sections use teacher and student. Workflows, the API and file names keep `teacher` and `student-N-step`: the picker's model type is saved in the `student` input as `teacher`, `guidance-40-step` or `student-N-step` (Nyx: `base`), and the files keep their release paths (`pytorch/d62-1211/student-2-step.safetensors`).
 
 Solstice uses the `google/t5gemma-2b-2b-ul2` text encoder or a Solstice Prism (below); Nyx uses `google/siglip-base-patch16-224`. [catalog.json](pixelart/catalog.json) lists every exact path with its default steps and solver.
 
@@ -115,11 +117,11 @@ Solstice uses the `google/t5gemma-2b-2b-ul2` text encoder or a Solstice Prism (b
 
 Prism is a drop-in stand-in for T5Gemma-2b: same Gemma tokenizer and `pixel art, 32px, <caption>` template, the same `[1, 64, 2304]` token states, attention mask and masked-mean pool, and the same all-zero unconditional (empty) prompt, so the rest of the graph is unchanged. Sprites drawn with it usually match T5Gemma's in subject and layout but can differ in details and palette; use T5Gemma where it fits. Prism downloads come from pinned revisions (see [NOTICE](NOTICE)) and fetch only the safetensors weights, config, tokenizer and license files: no ONNX files, and no remote code, since this pack carries its own implementation of the Prism forward pass. Any other folder under `models/text_encoders` whose `config.json` has `"model_type": "solstice_prism"` is listed by its path. Prism weights are Gemma Model Derivatives under the [Gemma Terms of Use](https://ai.google.dev/gemma/terms), which the download places beside them; the pack's own Prism code (`pixelart/prism.py`) is Apache-2.0 like the rest of the pack.
 
-See [NOTICE](NOTICE) for pinned sources and licenses. To check local weights, run `python -m scripts.check_matrix /path/to/solstice-80m cpu` (or `cuda`); each exact file gets a two-step real forward smoke test with synthetic conditioning, not an image-quality score.
+See [NOTICE](NOTICE) for pinned sources and licenses. To check local weights, run `python -m scripts.check_matrix /path/to/solstice-62m-pixel-art cpu` (or `cuda`); each exact file gets a two-step real forward smoke test with synthetic conditioning, not an image-quality score.
 
 ## Verification
 
-Offline CPU validation: all 19 Solstice native files and all 36 CPU-compatible ONNX files produced finite 32×32 tensors. Twelve BF16-compute files require CUDA; CUDA execution was not verified here. The loader leaves them visible and reports the limitation before inference. The l62-1204 teacher, guidance model and 20-step student reproduced upstream `generate.py` trajectories exactly. The Solstice, ONNX, Nyx, LoRA, both tileset, all three region grid, the outpaint and the prompt blend example graphs saved RGBA images ([log](verification/comfy-cpu.txt)), both text encoders matched upstream exactly, both Solstice Prism sizes matched their repos' own `AutoModel` output exactly on the CPU (fp32), and LoRA checks covered six published Solstice styles and a synthetic adapter for native Nyx.
+Offline CPU validation before d62-1211: all 19 Solstice native files and all 36 CPU-compatible ONNX files produced finite 32×32 tensors. Twelve BF16-compute files require CUDA; CUDA execution was not verified here. The loader leaves them visible and reports the limitation before inference. The l62-1204 teacher, guidance model and 20-step student reproduced upstream `generate.py` trajectories exactly. The Solstice, ONNX, Nyx, LoRA, both tileset, all three region grid, the outpaint and the prompt blend example graphs saved RGBA images ([log](verification/comfy-cpu.txt)), both text encoders matched upstream exactly, both Solstice Prism sizes matched their repos' own `AutoModel` output exactly on the CPU (fp32), and LoRA checks covered six published Solstice styles and a synthetic adapter for native Nyx.
 
 The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](verification/).
 

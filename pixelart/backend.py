@@ -61,6 +61,7 @@ class Native:
             configs = {
                 "configs/s80-1201.json": "s-s80-1201.json",
                 "config.json": "s-config.json",
+                "configs/d62-1211.json": "s-d62-1211.json",
                 "configs/l62-1204.json": "s-l62-1204.json",
                 # l62-1204 files published before cce94bc name the config by its averaged checkpoints
                 "configs/l62-1204-avg230-236-244.json": "s-l62-1204.json",

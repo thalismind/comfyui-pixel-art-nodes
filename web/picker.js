@@ -70,7 +70,7 @@ app.registerExtension({
         w.options.getOptionLabel = value =>
           value == null ? '' : `${downloaded(this, i, value) ? '✓' : '⬇'} ${i === 3 ? display(value) : value}`;
       }
-      // A new node starts on the server's default (l62-1204 Turbo 20-step),
+      // A new node starts on the server's default (d62-1211 Turbo 20-step),
       // downloaded on first run if missing; loaded graphs overwrite it in onConfigure.
       nodes.add(this);
       update(this);

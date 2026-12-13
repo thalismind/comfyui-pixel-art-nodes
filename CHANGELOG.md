@@ -9,6 +9,8 @@ releases may change node inputs and outputs.
 
 ### Added
 
+- Solstice 62M d62-1211: six Safetensors checkpoints and 24 ONNX exports, including Turbo 2-step. New model nodes default to d62-1211 Turbo 20-step; existing workflows keep their release.
+
 - **`shift`** input on Pixel Art Sampler (default 1.0): the rectified-flow timestep shift, the same curve as ComfyUI's ModelSamplingSD3 / AuraFlow (`t' = shift·t / (1 + (shift−1)·t)`; Flux's curve with `shift = exp(mu)`). It shifts the `pixel_art_uniform` grid, and on a ComfyUI scheduler it is set on the flow model sampling first, as ModelSamplingSD3 does. 1 is the grid every release was trained and verified on.
 
 - Sampler guides, chained into a new optional `guides` input of Pixel Art Sampler and Item Set Sampler:

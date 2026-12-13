@@ -8,10 +8,10 @@ FIELDS = ("family", "release", "weight", "student")
 NYX_FILE = "nyx-image-36m.safetensors"
 NYX_KEY = ("Nyx", "36m", "safetensors", "base")
 # What a new Pixel Art Model node starts on: the current release's Turbo 20-step student.
-DEFAULT_KEY = ("Solstice", "l62-1204", "safetensors", "student-20-step")
+DEFAULT_KEY = ("Solstice", "d62-1211", "safetensors", "student-20-step")
 # Pinned upstream revisions (see NOTICE); downloads never float to a newer commit.
 SOURCES = {
-    "Solstice": ("ThalisAI/solstice-80m-pixel-art", "b806df48d39b0505f7d9016d3491c81c5afb3359"),
+    "Solstice": ("ThalisAI/solstice-62m-pixel-art", "dc3568e3d30085bfa093752edb27f945c3a115c2"),
     "Nyx": ("Bhoidy/nyx-image-36m", "3ac6af2a911f9d23525751a6bcc8689742690a0e"),
 }
 
@@ -78,7 +78,7 @@ def rows():
         release_files(),
         key=lambda k: (
             k[0] != "Solstice",
-            k[1] != "l62-1204",
+            k[1] != "d62-1211",
             k[2] != "safetensors",
             variant_order(k[3]),
             k,

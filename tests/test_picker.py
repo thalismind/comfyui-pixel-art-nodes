@@ -63,12 +63,12 @@ class DownloadTests(TestCase):
         )
 
     @patch("folder_paths.get_filename_list", return_value=[])
-    def test_defaults_to_l62_turbo_20(self, _):
+    def test_defaults_to_d62_turbo_20(self, _):
         import json
         from pathlib import Path
         from pixelart.picker import DEFAULT_KEY, FIELDS, release_files
 
-        self.assertEqual(DEFAULT_KEY, ("Solstice", "l62-1204", "safetensors", "student-20-step"))
+        self.assertEqual(DEFAULT_KEY, ("Solstice", "d62-1211", "safetensors", "student-20-step"))
         self.assertIn(DEFAULT_KEY, release_files())
         required = ModelPicker.INPUT_TYPES()["required"]
         self.assertEqual(tuple(required[f][1]["default"] for f in FIELDS), DEFAULT_KEY)
@@ -83,11 +83,11 @@ class DownloadTests(TestCase):
                 family, release, _weight, student = pick
                 if family != "Solstice":
                     continue
-                # Examples stay on the default release; the LoRA and tileset
+                # Examples retain their original l62 release; the LoRA and tileset
                 # examples use the Regular model, which their LoRAs were trained on,
                 # and the seasons, outpaint, jungle, knight and palette examples use it as their research runs did.
                 # shape-first draws 32 sprites with Turbo 10-step for the reranker.
-                self.assertEqual(release, DEFAULT_KEY[1], path.name)
+                self.assertEqual(release, "l62-1204", path.name)
                 self.assertIn(tuple(pick), release_files(), path.name)
                 if path.name.startswith(("tileset.", "tileset-compose.", "lora.", "seasons-", "outpaint-", "jungle-", "knight-", "palette.", "lospec.", "edit")):
                     self.assertEqual(student, "teacher", path.name)
@@ -103,6 +103,9 @@ class DownloadTests(TestCase):
         listed = rows()
         self.assertIn(["Solstice", "r80-1202", "safetensors", "teacher", False], listed)
         self.assertIn(["Nyx", "36m", "safetensors", "base", False], listed)
+        self.assertEqual(listed[0][1], "d62-1211")
+        self.assertEqual(sum(r[1] == "d62-1211" for r in listed), 30)
+        self.assertIn(["Solstice", "d62-1211", "safetensors", "student-2-step", False], listed)
         l62 = [r[3] for r in listed if r[1] == "l62-1204" and r[2] == "safetensors"]
         self.assertEqual(
             l62,

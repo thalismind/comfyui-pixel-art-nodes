@@ -23,7 +23,7 @@ dependencies = [
 Repository = "https://github.com/thalismind/comfyui-pixel-art-nodes"
 Documentation = "https://github.com/thalismind/comfyui-pixel-art-nodes#readme"
 Issues = "https://github.com/thalismind/comfyui-pixel-art-nodes/issues"
-Model = "https://huggingface.co/ThalisAI/solstice-80m-pixel-art"
+Model = "https://huggingface.co/ThalisAI/solstice-62m-pixel-art"
 
 [tool.comfy]
 PublisherId = "thalisai"
