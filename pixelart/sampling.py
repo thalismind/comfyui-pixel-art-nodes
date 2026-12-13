@@ -32,13 +32,21 @@ def scheduler_names():
         return [UNIFORM]
 
 
-def schedule(scheduler, steps, sampler="pixel_art_euler"):
+def schedule(scheduler, steps, sampler="pixel_art_euler", shift=1.0):
     """Descending t (= sigma) values from 1 to 0: steps + 1 entries.
 
     pixel_art_uniform is the upstream uniform grid every release was trained and verified on.
     Any other name is a Comfy scheduler evaluated on the
     rectified-flow model sampling (shift 1, 1000 timesteps). Like Comfy, samplers that discard the
     penultimate sigma get one extra step computed and that sigma removed.
+
+    `shift` is the rectified-flow timestep shift, the same one Comfy's ModelSamplingSD3 / AuraFlow nodes set
+    (comfy.model_sampling.time_snr_shift: t' = shift * t / (1 + (shift - 1) * t)). Flux's flux_time_shift(mu, 1, t) is
+    the same curve with shift = exp(mu); Flux only derives mu from the image size, and Solstice is always 32x32.
+    On pixel_art_uniform it shifts the uniform grid; on a Comfy scheduler it is set on the flow model sampling first,
+    exactly as ModelSamplingSD3 does, so karras/exponential/... see the shifted sigma range. shift > 1 spends more of the steps
+    at high noise (composition), shift < 1 more at low noise (detail). 1 leaves the grid unchanged, the setting every
+    release was trained and verified with.
     """
     discard = False
     if sampler not in NATIVE:
@@ -51,10 +59,19 @@ def schedule(scheduler, steps, sampler="pixel_art_euler"):
     else:
         from comfy.samplers import calculate_sigmas
 
-        sigmas = calculate_sigmas(_flow_sampling(), scheduler, n).float().cpu()
+        sigmas = calculate_sigmas(_flow_sampling(shift), scheduler, n).float().cpu()
+    if scheduler == UNIFORM and shift != 1.0:
+        sigmas = shift_sigmas(sigmas, shift)
     if discard:
         sigmas = torch.cat([sigmas[:-2], sigmas[-1:]])
     return sigmas
+
+
+def shift_sigmas(sigmas, shift):
+    """Rectified-flow timestep shift: t' = shift * t / (1 + (shift - 1) * t). Keeps 1 -> 1 and 0 -> 0."""
+    if shift <= 0:
+        raise ValueError("shift must be > 0")
+    return shift * sigmas / (1 + (shift - 1) * sigmas)
 
 
 def sampler_names():
@@ -83,6 +100,8 @@ def sample(
     call=None,
     init=None,
     x0_hook=None,
+    autoguide=None,
+    shift=1.0,
 ):
     """Integrate from t = 1 to 0 on the `schedule` grid (default: uniform).
 
@@ -100,6 +119,9 @@ def sample(
     for backend.call and returns the canvas velocity, and `init` maps the starting noise (see tileset.py).
     `x0_hook(x0, t)` edits the guided x0 estimate x - t v of every evaluation (palette guidance, palette.py); the
     velocity and the self-conditioning input are recomputed from its result.
+    `autoguide` = (call, scale, t_start, t_end) adds autoguidance (Karras et al. 2024) inside [t_start, t_end]:
+    v += scale (v_c - v_weak), where v_weak = call(x, t, condition, guidance, sc) is a weaker version of the same
+    model on the same prompt (guides.py).
     """
     call = call or backend.call
     generator = torch.Generator(device=backend.device).manual_seed(seed)
@@ -120,15 +142,17 @@ def sample(
         else:
             unconditional = call(x, t, uncondition, guidance, state["sc"])
             v = unconditional + guidance * (conditional - unconditional)
+        if autoguide is not None and autoguide[2] - 1e-5 <= t <= autoguide[3] + 1e-5 and autoguide[1]:
+            v = v + autoguide[1] * (conditional - autoguide[0](x, t, condition, guidance, state["sc"]))
         if x0_hook is not None and t > 0:
             v = (x - x0_hook(x - t * v, t)) / t
         if backend.self_cond:
             state["sc"] = (x - t * v).clamp(-1, 1)
         return v, conditional, unconditional
 
-    sigmas = schedule(scheduler, steps, sampler)
+    sigmas = schedule(scheduler, steps, sampler, shift)
     if sampler not in NATIVE:
-        return _comfy(sampler, velocity, x, sigmas.to(x.device), guidance, seed, callback)
+        return _comfy(sampler, velocity, x, sigmas.to(x.device), guidance, seed, callback, shift)
 
     grid = sigmas.tolist()
     steps = len(grid) - 1
@@ -142,21 +166,24 @@ def sample(
     return x
 
 
-def _flow_sampling():
+def _flow_sampling(shift=1.0):
     import comfy.model_sampling as ms
 
     class FlowSampling(ms.ModelSamplingDiscreteFlow, ms.CONST):
-        """Rectified flow, shift 1: sigma = t, x0 = x - sigma * v."""
+        """Rectified flow: sigma = t (shifted by time_snr_shift when shift != 1), x0 = x - sigma * v."""
 
-    return FlowSampling()
+    fs = FlowSampling()
+    if shift != 1.0:
+        fs.set_parameters(shift=shift, multiplier=1000)   # as ModelSamplingSD3.patch
+    return fs
 
 
-def _comfy(name, velocity, x, sigmas, guidance, seed, callback):
+def _comfy(name, velocity, x, sigmas, guidance, seed, callback, shift=1.0):
     from comfy.samplers import KSampler, sampler_object
 
     if name not in KSampler.SAMPLERS:
         raise ValueError(f"Unknown sampler: {name}")
-    model_sampling = _flow_sampling()
+    model_sampling = _flow_sampling(shift)
 
     def denoise(x, sigma, model_options=None, seed=None, **_):
         t = float(sigma.reshape(-1)[0])

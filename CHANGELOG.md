@@ -7,6 +7,22 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+### Added
+
+- **`shift`** input on Pixel Art Sampler (default 1.0): the rectified-flow timestep shift, the same curve as ComfyUI's ModelSamplingSD3 / AuraFlow (`t' = shift·t / (1 + (shift−1)·t)`; Flux's curve with `shift = exp(mu)`). It shifts the `pixel_art_uniform` grid, and on a ComfyUI scheduler it is set on the flow model sampling first, as ModelSamplingSD3 does. 1 is the grid every release was trained and verified on.
+
+- Sampler guides, chained into a new optional `guides` input of Pixel Art Sampler and Item Set Sampler:
+  - **Pixel Art Structure Guide**: pulls the sprite into a silhouette (a mask, a closed outline drawing filled into a silhouette, or a preset: circle, shield, tall bar, wide bar) and optionally a whole-canvas colour layout, strength 1 down to `t_end` 0.2 by default.
+  - **Pixel Art Symmetry Guide**: mirror-symmetric front views (strength 1 on t 0.5 to 1; 0.5 or off for characters holding things).
+  - **Pixel Art Autoguidance** (opt-in, Regular model only): guidance from a weaker version of the same model (an early checkpoint, or the same model with its looped core run once); acts at high noise and can drift on rare prompts.
+- **Pixel Art Item Set Sampler**: one sprite per prompt line from the same seed, sharing attention with the first item, so a set (iron, gold, wooden sword) keeps one design. Turnarounds are not supported.
+- **Pixel Art Reranker**: best-of-N scoring of a sprite batch by structure metrics, the model's own denoising loss and SigLIP image-text match (skipped when SigLIP is not available), with top-k, the whole batch ranked and a score report.
+- `flowedit` mode for **Pixel Art Edit** (`n_max` 0.8, `n_avg` 2): edits by the difference between the new and the original prompt with no inversion; works on the Regular and Turbo models.
+- **Pixel Art Recolour**: OKLab hue rotation of one colour cluster (picked colour, k-th most common colour or dominant hue), lightness kept, every other pixel unchanged.
+- **Pixel Art Atlas** and **Atlas Split**: pack a batch into a padded sprite sheet with frame JSON, and cut it back exactly.
+- `batch_size` on Pixel Art Sampler: sprite i is drawn from seed + i.
+- Example workflow: shape first (Structure + Symmetry guides, 32 Turbo 10-step sprites, Reranker top 4).
+
 ## [0.1.1] - 2026-12-11
 
 ### Changed

@@ -1,6 +1,6 @@
 # Node options
 
-Options for the loaders and the sampler, weight formats and LoRA files, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit) are in [example_workflows/README.md](../example_workflows/README.md).
+Options for the loaders and the sampler, weight formats and LoRA files, the guides, item sets, reranking, recolouring and atlas nodes, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit) are in [example_workflows/README.md](../example_workflows/README.md).
 
 ## Text encoder loader
 
@@ -17,10 +17,13 @@ Options for the loaders and the sampler, weight formats and LoRA files, and the 
 - **`steps`:** `0` uses the checkpoint's trained schedule.
 - **`solver`:** `checkpoint` (default) runs `pixel_art_euler` or `pixel_art_heun`, the same integrators as the Solstice CLI. Every ComfyUI sampler is also listed; they keep the Regular model's guidance window and self-conditioning. Turbo models are distilled for Euler, so other solvers are for comparison.
 - **`scheduler`:** `pixel_art_uniform` (default) is the uniform 1→0 grid every release was trained on. Every ComfyUI scheduler is also listed. Comfy's `simple` matches the uniform grid only when the step count divides 1000, so it changes 30-step Regular and Nyx outputs slightly.
+- **`shift`:** rectified-flow timestep shift on the schedule, the SD3/AuraFlow curve `t' = shift·t / (1 + (shift−1)·t)` (Flux: `shift = exp(mu)`). 1 (default) is the trained grid. Above 1 spends more of the steps at high noise (composition), below 1 more at low noise (detail). Turbo models are distilled on shift 1 and can degrade with other values.
 - **`guidance`:** 4 is the upstream default.
 - **`cuda_graph`** (default off; native safetensors on CUDA) replays the model from CUDA graphs. Sprites are identical and the sampler is much faster: 0.1 s a run instead of 1.4 s for the Solstice example, after a first run of 1.1 s. It needs about 0.1–0.15 GB more at peak.
 - **`core_loops`** (default `0`, the checkpoint's own) sets how many times an l62 model runs its looped core per evaluation; it was trained with 3. Other values are experimental. Native safetensors only.
 - **`preview_every`:** `0` turns previews off and keeps the progress bar.
+- **`guides`** (optional socket): a chain of Structure Guide, Symmetry Guide and Autoguidance nodes (see [Guides](#guides)). The x0 guides run in chain order, then the palette guide.
+- **`batch_size`** (default 1): draws that many sprites of one prompt, sprite i from seed + i's noise, so any one can be redrawn alone with its seed. Not with a batched condition (Prompt Blend). Feeds Pixel Art Reranker.
 - **Outputs:** IMAGE is BHWC RGBA; MASK is 1 where transparent. Use nearest-exact scaling for larger sprites.
 - **Caching:** the sampler keeps the loaded model between runs, so a new seed or prompt starts about 0.5 s sooner. ComfyUI's **Unload models** and **Free model and node cache** release it.
 
@@ -31,6 +34,58 @@ See [release inventory](../pixelart/catalog.json) for exact paths and default st
 LoRAs are safetensors with exact linear module names and `.A`/`.B` or `.lora_A.weight`/`.lora_B.weight` factors. Scale is `strength × alpha/rank` with global `alpha` metadata (default: actual rank). Train against the same architecture: a LoRA fits every model of its release, teacher and students alike, so the published l62-1204 LoRAs work on the l62 teacher and its 5-, 10- and 20-step students, while the r80-1202 LoRAs are rejected by l62 models. Include the adapter's trigger in your prompt. Stack nodes to combine patches; no changes are written back to disk. ONNX graphs are baked and cannot receive native LoRAs.
 
 See [NOTICE](../NOTICE) for pinned sources and licenses. To check local weights, run `python -m scripts.check_matrix /path/to/solstice-80m cpu` (or `cuda`); each exact file gets a two-step real forward smoke test with synthetic conditioning, not an image-quality score.
+
+## Guides
+
+Guides steer sampling without retraining. Each guide node outputs `PIXEL_GUIDE` and takes an optional `guides` input, so they chain; connect the end of the chain to the `guides` input of Pixel Art Sampler or Item Set Sampler (and, for the silhouette and symmetry terms, Pixel Art Reranker). Structure and Symmetry edit the sampler's estimate of the finished sprite (x - t v) inside a t window, like palette guidance, at no extra model calls; they work on the Regular, Guidance 40-step and Turbo models alike with the same settings. Under **Pixel Art → Guides**.
+
+- **Pixel Art Structure Guide** pulls the sprite's transparency toward a silhouette from t = 1 down to `t_end`, and the colour outside it toward empty, then lets the model draw the details and its own outline on the new edge.
+  - **`shape`:** `mask` (the `mask` input: 1 on the sprite; any size, reduced to 32×32 by area), `outline (filled)` (the mask is a closed line drawing; everything the border cannot reach becomes the silhouette, and a thin line on a larger canvas is kept), or a preset: `circle`, `shield`, `tall bar`, `wide bar`. Turn on **`invert_mask`** for Load Image's MASK of a shape PNG (1 = transparent). A thin outline on its own is ignored by the model, which is why outlines are filled.
+  - **`strength`** (default 1) and **`t_end`** (default 0.2): held-out silhouette IoU 0.70 → 0.91 on the Regular model and 0.70 → 0.90 on Turbo 10-step at these settings; `t_end` 0.4 → 0.89, 0.6 → 0.85. **`exact`** keeps full strength down to `t_end` instead of fading out (hits the mask exactly; outlines are still drawn). Shapes the subject cannot fill (a thin star) are partly resisted.
+  - **`layout`** (optional IMAGE, RGBA or RGB with `layout_mask`): a colour layout for the whole canvas. The k×k block means of the estimate (`layout_block`, default 4) move toward the layout's, detail inside a block stays free, and transparent layout areas are guided to stay empty. Red top / blue bottom gives red hoods over blue armour, red potion necks over blue bodies; block 4 with the fade to 0.2 keeps the prompt's materials.
+  - The `silhouette` output is the 32×32 mask used, for Preview.
+- **Pixel Art Symmetry Guide** averages the estimate with its mirror image for `t_start` ≤ t ≤ `t_end` (defaults 0.5 and 1). At strength 1 the estimate is exactly symmetric inside the window: dominoes straight with a centred line, gates with centred doors, symmetric crab claws, level chests and shields; late details stay free (mirror IoU 0.90 → 0.99 on the Regular model, 0.88 → 0.93 on Turbo 10-step). **Characters holding something** grow a second sword at 1: use 0.5, or leave the guide out. `t_start` 0 also mirrors the fine detail. `axis` horizontal mirrors left and right; vertical (top and bottom) is untested.
+- **Pixel Art Autoguidance** (opt-in; the Regular model only, native safetensors): each evaluation also runs a weaker version of the same model on the prompt, and the velocity moves away from it: v += `scale` (v − v_weak), for `t_start` ≤ t ≤ `t_end` (defaults 0.4 and 1; below 0.4 it changes nothing and costs a pass).
+  - **`weak_model`:** an early checkpoint of the same release (e.g. its EMA after 30k steps), saved as native safetensors with the release files' `config` metadata and loaded with a second model node (Pixel Art Model (legacy) lists any file in `models/pixel_art`). The early EMAs are not published yet. Empty: the same model with its looped core run once, the milder fallback (keeps hands cleaner, does less for dominoes).
+  - It acts at high noise (t > 0.75, where the Regular model's own guidance is off), so it changes composition, not detail: more side dominoes with their dividing line, steadier back views, teapot variety kept. **`scale`** 0.5–1 (default 1); 2 over-cooks (blotches, more colours). It can drift off-prompt on rare prompts ("spider face with eight eyes" became a goblin face on 2 of 8 seeds at 1): use 0.5 there. About +55% sampling time and a second model copy in memory.
+
+## Item Set Sampler
+
+**Pixel Art Item Set Sampler** draws one sprite per line of `prompts` as one batch: every row starts from the same seed's noise, and in the `share_blocks` self-attention blocks every row also attends to the first row's (the anchor's) tokens, weighted by `share_weight` (1 = plain concatenation). The anchor attends only to itself, so the first sprite is exactly what the Sampler draws alone with that seed.
+
+- **`share_blocks`:** `enc,dec` (default: the 16×16 encoder and decoder blocks; same design, new colour), `core` (looser), `enc,core,dec`, or `off` (same seed only). In the research, silhouette agreement across a set went from 0.63 to 0.78 for swords (length, angle, guard shape) and 0.93 to 0.99 for shields (size and rim), with every material kept (iron grey, gold, wood, obsidian) and no material leaks.
+- Write the whole item on every line ("gold sword, side view"). **Turnarounds do not work:** the model ignores most view words for characters, and sharing then makes the views identical. Mirror a side-right sprite for side-left instead.
+- Native safetensors Solstice only; no CUDA graphs (the patched attention runs eagerly, about 1.3× a plain batch). `guides` and `palette` work as on the Sampler. Outputs one RGBA batch, in line order.
+
+## Reranker
+
+**Pixel Art Reranker** scores a batch of RGBA sprites (Pixel Art Sampler with `batch_size` 16–32, usually on a Turbo model) and returns the best `top_k`, the whole batch `ranked` best first, and a `report` of every score. Each term becomes a z-score over the batch; the sum ranks the sprites.
+
+- **structure:** model-free metrics folded into one badness: fragments (8-connected components), stray pixels, enclosed holes, off-centre, canvas-edge contact, outline coverage and outline gaps. With a Symmetry Guide in `guides`, mirror IoU counts too; with a Structure Guide, silhouette IoU to its mask.
+- **siglip:** SigLIP image-text similarity to "pixel art of `prompt`" (`siglip_model`, default `google/siglip-so400m-patch14-384`; local files only unless `allow_download`, about 3.5 GB). If transformers or the model is missing, the term is skipped and the report says so (`siglip` alone then ranks by structure).
+- **self-loss:** the connected `model`'s own denoising loss on each sprite for `conditioning` (x0 error at t 0.3, 0.5 and 0.7, two fixed noise draws): lower is more typical for the prompt. Best with the Regular model; needs native safetensors.
+- **`metric`:** `auto` (default) = structure + siglip, plus self-loss when a model is connected and the prompt mentions hands, fingers, paws or claws; or `structure`, `structure+siglip`, `self-loss`, `siglip`.
+- How well the scores agree with the eye (research, Turbo 10-step, 64 seeds per prompt, 128 sprites labelled by eye; AUC, 0.5 = chance): structure + SigLIP 0.67 overall, best for teapots (1.00) and side-view knights; self-loss 0.97 on hands; every score misses the dividing line of front-view dominoes. Most of the gain is dropping the worst ~10% (pale unoutlined hands, fragments), so check `ranked` and make the final pick by eye.
+
+## Edit: FlowEdit
+
+`mode` `flowedit` on **Pixel Art Edit** edits with no inversion: from t = **`n_max`** (default 0.8) down the usual grid, each step draws fresh noise, puts the original sprite and the current edit on matching noisy states, and moves the edit by the difference between the new prompt's and the original prompt's velocities, averaged over **`n_avg`** draws (default 2). **`source_conditioning`** (the original sprite's prompt) is required.
+
+- What the two prompts agree on stays pixel for pixel: "holding a sword" → "holding an axe" swaps the weapon with the knight's pose, armour and colours unchanged, on the Regular model and on Turbo 10-step and 5-step (with no 5-step oversaturation). `n_max` 0.6 is too little for object swaps.
+- Additions that need new silhouette (a crown, wings) come out faint; use `rf_inversion` for those.
+- Cost: 2–4 model calls per step and draw (target and source, plus the unconditional pass inside the Regular model's guidance window): about one RF-Inversion edit. `strength`, `eta`, `eta_steps`, `gamma`, `solver` and the palette guide do not apply (the palette snap does).
+
+## Recolour
+
+**Pixel Art Recolour** swaps the colours of one cluster in OKLab: every opaque pixel with colour (OKLab chroma above 0.04) whose hue is within **`tolerance`** degrees (default 40) of the source hue has its hue rotated by **`hue_shift`** and its chroma scaled by **`chroma_scale`**; lightness is kept, so every shading step keeps its rank. Every other pixel, and the alpha channel, is returned unchanged bit for bit. `recoloured` is 1 on the changed pixels.
+
+- **`source`:** `colour` (the `colour` widget: a colour of the cluster), `most common` (the `k`-th most common coloured colour; greys are not counted), or `dominant hue` (the fullest of 36 hue bins). Greys (black outlines, white, steel) have no hue to rotate: a grey source colour is an error. On a house the dominant hue may be the door, not the roof: pick the colour then.
+- Works on any image: RGBA, or RGB with Load Image's MASK in `mask`.
+
+## Atlas
+
+- **Pixel Art Atlas** packs a batch into one sheet in reading order: `columns` (0 = a square-ish grid), `padding` transparent pixels around each cell, and `extrude` edge pixels repeated into the padding (against filtering bleed in game engines). `frames` is JSON with the sheet size, grid and each sprite's `x`, `y`, `w`, `h`.
+- **Pixel Art Atlas Split** cuts a sheet back into a batch: `cell_width` × `cell_height` cells with `padding`, `columns` (0 = as many as fit) and `count` (0 = every full cell). With the Atlas settings it returns the batch exactly. An RGB sheet takes its alpha from Load Image's MASK.
 
 ## Experimental sprite cleanup
 

@@ -1,0 +1,117 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "l62-1204",
+      "weight": "safetensors",
+      "student": "student-10-step"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
+    }
+  },
+  "3": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "round wooden shield with an iron rim, front view"
+    }
+  },
+  "4": {
+    "class_type": "PixelArtStructureGuide",
+    "inputs": {
+      "shape": "shield",
+      "strength": 1.0,
+      "t_end": 0.3,
+      "exact": false,
+      "invert_mask": false
+    }
+  },
+  "5": {
+    "class_type": "PixelArtSymmetryGuide",
+    "inputs": {
+      "guides": [
+        "4",
+        0
+      ],
+      "strength": 1.0,
+      "t_start": 0.5,
+      "t_end": 1.0,
+      "axis": "horizontal"
+    }
+  },
+  "6": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "3",
+        0
+      ],
+      "guides": [
+        "5",
+        0
+      ],
+      "seed": 2000,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 0,
+      "solver": "checkpoint",
+      "scheduler": "pixel_art_uniform",
+      "cuda_graph": false,
+      "core_loops": 0,
+      "batch_size": 32
+    }
+  },
+  "7": {
+    "class_type": "PixelArtReranker",
+    "inputs": {
+      "images": [
+        "6",
+        0
+      ],
+      "guides": [
+        "5",
+        0
+      ],
+      "metric": "structure",
+      "top_k": 4,
+      "prompt": "round wooden shield with an iron rim, front view",
+      "siglip_model": "google/siglip-so400m-patch14-384",
+      "allow_download": false
+    }
+  },
+  "8": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "7",
+        0
+      ],
+      "filename_prefix": "shape-first/top"
+    }
+  },
+  "9": {
+    "class_type": "PreviewImage",
+    "inputs": {
+      "images": [
+        "7",
+        2
+      ]
+    }
+  }
+}

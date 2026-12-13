@@ -80,11 +80,12 @@ class LoopTests(unittest.TestCase):
     def test_sampler_input(self):
         kind, options = Sampler.INPUT_TYPES()["optional"]["core_loops"]
         self.assertEqual((kind, options["default"], options["min"]), ("INT", 0, 0))
-        # core_loops stays the last widget (saved workflows list widget values in order); the palette socket
-        # after it takes no widget value
+        # saved workflows list widget values in order: core_loops stays the last of the 0.1 widgets and new widgets
+        # (batch_size) only go after it; the palette and guides sockets take no widget value
         optional = Sampler.INPUT_TYPES()["optional"]
-        self.assertEqual([k for k, v in optional.items() if v[0] != "PALETTE"][-1], "core_loops")
-        self.assertEqual(list(optional)[-1], "palette")
+        widgets = [k for k, v in optional.items() if v[0] not in ("PALETTE", "PIXEL_GUIDE")]
+        self.assertEqual(widgets[-2:], ["core_loops", "batch_size"])
+        self.assertEqual(list(optional)[-3:], ["palette", "guides", "batch_size"])
         sampler = Sampler()
         with patch("comfy.utils.ProgressBar"):
             for spec, cond, match in [

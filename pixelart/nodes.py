@@ -11,6 +11,7 @@ from .blend import blend as blend_conditions
 from .clip import ClipEncode, ClipLoader
 from .sampling import native, sample, sampler_names, scheduler_names
 from . import grid
+from . import guides as gd
 from . import palette as pal
 from .tileset import MODES
 
@@ -184,6 +185,9 @@ def free_loaded():
     for spec in list(_LOADED):
         spec.loaded.clear()
     _LOADED.clear()
+    from .rerank import free_siglip
+
+    free_siglip()
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
 
@@ -261,6 +265,43 @@ def _progress(family, steps, preview_every, size):
     return progress
 
 
+def seed_noise(seed, n, device):
+    """An init for sampling.sample: row i is seed + i's batch-1 noise."""
+
+    def init(noise):
+        rows = [
+            torch.randn((1, *noise.shape[1:]), generator=torch.Generator(device=device).manual_seed(seed + i),
+                        device=device)
+            for i in range(n)
+        ]
+        return torch.cat(rows)
+
+    return init
+
+
+def autoguide_call(guides, model, backend):
+    """sampling.sample's autoguide tuple for the chain's Autoguidance guide, or None."""
+    ag = gd.autoguidance(guides)
+    if ag is None or not ag.scale:
+        return None
+    if model.family != "Solstice" or model.path.suffix == ".onnx":
+        raise ValueError("Pixel Art Autoguidance needs a native safetensors Solstice model")
+    if backend.guided:
+        raise ValueError("Pixel Art Autoguidance needs the Regular (teacher) model, not a Guidance or Turbo model")
+    if ag.weak is None:
+        key = ("autoguidance", "loops1", str(backend.device))
+        if key not in model.loaded:
+            model.loaded[key] = Native(model.family, model.path, backend.device, model.adapters, 1)
+        weak = model.loaded[key]
+    else:
+        if ag.weak.family != "Solstice" or ag.weak.path.suffix == ".onnx":
+            raise ValueError("The weak model must be a native safetensors Solstice model")
+        weak = _backend(ag.weak, backend.device, 0, False)
+        if weak.guided:
+            raise ValueError("The weak model must be a Regular (teacher) checkpoint, like the strong one")
+    return weak.call, ag.scale, ag.t_start, ag.t_end
+
+
 class Sampler:
     CATEGORY = "Pixel Art"
     FUNCTION = "generate"
@@ -303,6 +344,18 @@ class Sampler:
                         "The rest are ComfyUI's schedulers; simple matches it only when steps divide 1000, and Turbo models may degrade on others."
                     },
                 ),
+                "shift": (
+                    "FLOAT",
+                    {
+                        "default": 1.0,
+                        "min": 0.1,
+                        "max": 20.0,
+                        "step": 0.05,
+                        "tooltip": "Rectified-flow timestep shift on the schedule: t' = shift·t / (1 + (shift−1)·t). "
+                        "1 is the grid every release was trained and verified on. Above 1 spends more steps at high noise "
+                        "(composition), below 1 more at low noise (detail). Turbo models are distilled on shift 1 and may degrade.",
+                    },
+                ),
                 "cuda_graph": (
                     "BOOLEAN",
                     {
@@ -327,6 +380,17 @@ class Sampler:
                     "PALETTE",
                     {"tooltip": "From Pixel Art Palette: draw in its colours (guide) or snap the result to them (snap)."},
                 ),
+                "guides": (
+                    "PIXEL_GUIDE",
+                    {"tooltip": "From Pixel Art Structure Guide, Symmetry Guide or Autoguidance (chain them): steer "
+                     "the shape or the composition while sampling."},
+                ),
+                "batch_size": (
+                    "INT",
+                    {"default": 1, "min": 1, "max": 256,
+                     "tooltip": "Sprites to draw, sprite i from seed + i (so any one can be redrawn alone with its "
+                     "seed). For Pixel Art Reranker: draw 16-32 with a Turbo model and keep the best."},
+                ),
             },
         }
 
@@ -344,6 +408,9 @@ class Sampler:
         core_loops=0,
         cuda_graph=False,
         palette=None,
+        guides=None,
+        batch_size=1,
+        shift=1.0,
     ):
         from comfy import model_management as mm
 
@@ -359,6 +426,13 @@ class Sampler:
         frames = cond[0].shape[0]
         if frames > 1 and model.path.suffix == ".onnx":
             raise ValueError("Batched conditions (Pixel Art Prompt Blend) need native safetensors, not ONNX")
+        init = (lambda noise: noise[:1].expand_as(noise).clone()) if frames > 1 else None
+        if batch_size > 1:
+            if frames > 1:
+                raise ValueError("batch_size draws one prompt several times; use 1 with a batched condition")
+            frames = batch_size
+            cond = tuple(c.expand(frames, *c.shape[1:]) for c in cond)
+            init = seed_noise(seed, frames, backend.device)
         uncond = tuple(u.expand(frames, *u.shape[1:]) for u in uncond)
         x = sample(
             backend,
@@ -372,8 +446,10 @@ class Sampler:
             mm.throw_exception_if_processing_interrupted,
             scheduler,
             shape=(frames, 4, 32, 32),
-            init=(lambda noise: noise[:1].expand_as(noise).clone()) if frames > 1 else None,
-            x0_hook=pal.guide(palette),
+            init=init,
+            x0_hook=gd.x0_hook(guides, pal.guide(palette)),
+            autoguide=autoguide_call(guides, model, backend),
+            shift=shift,
         )
         image = rgba(pal.snap(x, palette), model.family).float() / 255
         return image, 1 - image[..., 3]
@@ -911,8 +987,10 @@ class Edit:
         "Edit an existing 32x32 sprite with a new prompt (img2img). rf_inversion (default) runs the sprite back to "
         "noise and samples it again with the new prompt, pulled toward the original for the first eta_steps steps: "
         "what the prompt does not change stays almost pixel for pixel (a red cape on the same knight, a gradient "
-        "blade on the same sword). sdedit noises the sprite to strength and samples from there: higher strength "
-        "changes more. Prompt the whole new sprite (\"knight in steel armour with a red cape\"), not just the change."
+        "blade on the same sword). flowedit (needs source_conditioning) moves the sprite by the difference between the "
+        "new and the original prompt from t = n_max down, with no inversion: what the prompts agree on stays pixel "
+        "for pixel (a sword becomes an axe on the same knight), and it works on the Turbo models too. sdedit noises "
+        "the sprite to strength and samples from there: higher strength changes more. Prompt the whole new sprite (\"knight in steel armour with a red cape\"), not just the change."
     )
 
     @classmethod
@@ -944,18 +1022,23 @@ class Edit:
             "optional": {
                 "mask": ("MASK", {"tooltip": "Load Image's mask: 1 where transparent. Ignored for RGBA images."}),
                 "source_conditioning": ("PIXEL_CONDITION", {"tooltip": "rf_inversion: the original sprite's prompt "
-                                        "(default: the empty prompt)"}),
+                                        "(default: the empty prompt). flowedit: required."}),
                 "solver": (["checkpoint", "pixel_art_euler", "pixel_art_heun"], {"default": "checkpoint"}),
                 "cuda_graph": opt["cuda_graph"],
                 "core_loops": opt["core_loops"],
                 "palette": opt["palette"],
+                "n_max": ("FLOAT", {"default": 0.8, "min": 0.05, "max": 1.0, "step": 0.05,
+                                    "tooltip": "flowedit: the t the edit starts at (higher changes more; 0.6 is "
+                                    "too little for object swaps)"}),
+                "n_avg": ("INT", {"default": 2, "min": 1, "max": 8,
+                                  "tooltip": "flowedit: noise draws averaged per step (each costs 2-4 model calls)"}),
             },
         }
 
     @torch.inference_mode()
     def edit(self, model, conditioning, image, mode, strength, eta, eta_steps, gamma, seed, steps, guidance,
              preview_every, mask=None, source_conditioning=None, solver="checkpoint", cuda_graph=False, core_loops=0,
-             palette=None):
+             palette=None, n_max=0.8, n_avg=2):
         from comfy import model_management as mm
 
         from . import edit
@@ -985,6 +1068,8 @@ class Edit:
             _progress(model.family, steps, preview_every, 256),
             mm.throw_exception_if_processing_interrupted,
             pal.guide(palette),
+            n_max,
+            n_avg,
         )
         result = rgba(pal.snap(out, palette), model.family).float() / 255
         return result, 1 - result[..., 3]
@@ -1040,7 +1125,7 @@ NODE_DISPLAY_NAME_MAPPINGS = dict(
     )
 )
 
-from .experimental import BorderRepair, GridDownsample, OutlineBox
+from .experimental import BorderRepair, Defringe, GridDownsample, OutlineBox
 
 NODE_CLASS_MAPPINGS.update(
     PixelArtGridDownsample=GridDownsample,
@@ -1166,4 +1251,44 @@ NODE_DISPLAY_NAME_MAPPINGS.update(
     PixelArtLospecPalette="Pixel Art Lospec Palette",
     PixelArtEdit="Pixel Art Edit",
     PixelArtPromptBlend="Pixel Art Prompt Blend",
+)
+
+
+from .tiled import TiledDiffusion  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(PixelArtTiledDiffusion=TiledDiffusion)
+NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtTiledDiffusion="Pixel Art Tiled Diffusion")
+
+NODE_CLASS_MAPPINGS.update(PixelArtDefringe=Defringe)
+NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtDefringe="Sprite Defringe")
+
+
+from .guide_nodes import (  # noqa: E402
+    AutoguidanceNode,
+    ItemSetSampler,
+    Reranker,
+    StructureGuide,
+    SymmetryGuide,
+)
+from .sprite_tools import Atlas, AtlasSplit, Recolour  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(
+    PixelArtStructureGuide=StructureGuide,
+    PixelArtSymmetryGuide=SymmetryGuide,
+    PixelArtAutoguidance=AutoguidanceNode,
+    PixelArtItemSetSampler=ItemSetSampler,
+    PixelArtReranker=Reranker,
+    PixelArtRecolour=Recolour,
+    PixelArtAtlas=Atlas,
+    PixelArtAtlasSplit=AtlasSplit,
+)
+NODE_DISPLAY_NAME_MAPPINGS.update(
+    PixelArtStructureGuide="Pixel Art Structure Guide",
+    PixelArtSymmetryGuide="Pixel Art Symmetry Guide",
+    PixelArtAutoguidance="Pixel Art Autoguidance",
+    PixelArtItemSetSampler="Pixel Art Item Set Sampler",
+    PixelArtReranker="Pixel Art Reranker",
+    PixelArtRecolour="Pixel Art Recolour",
+    PixelArtAtlas="Pixel Art Atlas",
+    PixelArtAtlasSplit="Pixel Art Atlas Split",
 )

@@ -89,8 +89,18 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 - **Edit:** the Sampler draws "knight in blue steel plate armour with a visored helmet, holding a sword"; Edit redraws it with "..., wearing a long red cape": the same knight, now with a cape.
 - **Edit with the Gradients LoRA:** a plain steel sword, edited on a branch of the model with the [Gradients LoRA](https://huggingface.co/ThalisAI/solstice-gradients-lora) at 0.6 and "banded gradient, sword with a red to yellow gradient blade, side view": the sword keeps its outline and gets a banded blade (the crossguard changes colour too). Save `gradients.safetensors` from that repo in `ComfyUI/models/loras/`.
 
+## Shape first
+
+| Shape first: top 4 of 32 |
+| :---: |
+| [![Shape first: four wooden shields with iron rims in a pointed heater-shield shape, the best 4 of 32 drawn into a shield silhouette with symmetry and reranked, with embedded workflow](shape-first.png)](shape-first.png) |
+
+- **Pixel Art Structure Guide** (`shape` shield, strength 1, `t_end` 0.3) pulls the sampler's estimate into a heater-shield silhouette while the composition forms, and **Pixel Art Symmetry Guide** (strength 1 on t 0.5 to 1) makes it mirror-symmetric; both chain into the Sampler's `guides` input. The Sampler draws `batch_size` 32 sprites with Turbo 10-step, sprite i from seed 2000 + i, and **Pixel Art Reranker** (`metric` structure, with the same guides connected so silhouette match and mirror symmetry count too) keeps the best 4; its `ranked` output previews all 32 best first and `report` lists every score. "round wooden shield with an iron rim, front view" comes out as heater shields with the model's own outline on the new edge.
+- The image was rendered on the CPU; ComfyUI draws a seed's noise differently on CPU and on CUDA, so the same workflow on a CUDA GPU gives other shields. 32 Turbo 10-step sprites take under a second on a GPU.
+- Swap the preset for your own silhouette (`shape` mask: a MASK with 1 on the sprite, or Load Image's MASK of a shape PNG with `invert_mask` on) or a closed outline drawing (`outline (filled)`). Leave the Symmetry Guide out, or use 0.5, for characters holding something.
+
 ## Canvas and API JSON
 
-Canvas JSON alternatives: [Solstice](solstice.json), [Solstice with Prism 60M](prism.json), [Solstice ONNX](onnx.json), [Nyx](nyx.json), [LoRA](lora.json), [tileset](tileset.json), [tileset, compose mode](tileset-compose.json), [jungle trees](jungle-trees.json), [seasons village](seasons-village.json), [tall figure](knight-tall.json), [palette](palette.json), [Lospec palette](lospec.json), [edit](edit.json), [edit with the Gradients LoRA](edit-gradients.json), [outpaint](outpaint-cottage.json), [prompt blend](seasons-gradient.json).
+Canvas JSON alternatives: [Solstice](solstice.json), [Solstice with Prism 60M](prism.json), [Solstice ONNX](onnx.json), [Nyx](nyx.json), [LoRA](lora.json), [tileset](tileset.json), [tileset, compose mode](tileset-compose.json), [jungle trees](jungle-trees.json), [seasons village](seasons-village.json), [tall figure](knight-tall.json), [palette](palette.json), [Lospec palette](lospec.json), [edit](edit.json), [edit with the Gradients LoRA](edit-gradients.json), [outpaint](outpaint-cottage.json), [prompt blend](seasons-gradient.json), [shape first](shape-first.json).
 
 Each example also has a ComfyUI **API-format prompt** in [api/](api/) (`example_workflows/api/<name>.api.json`): submit the JSON as the `prompt` field of a `/prompt` request to your own ComfyUI instance. The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](../verification/).

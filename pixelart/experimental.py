@@ -134,3 +134,146 @@ class BorderRepair:
             p[changed, :3] = fixed[changed, :3] / 255
         result = torch.from_numpy(pixels)
         return result, 1 - result[..., 3]
+
+
+def thin_outline(a, tol=24.0):
+    """Remove the outer layer of a dark outline that is exactly two pixels thick.
+
+    An outline-coloured pixel that touches transparency (4-neighbour) is made transparent when the pixel one step
+    inward (opposite a transparent neighbour) is also outline-coloured and the pixel two steps inward is not. Solid
+    dark areas (three or more deep) are left alone. Returns (rgba uint8, removed count).
+    """
+    a = a.copy()
+    m = a[..., 3] > 0
+    if m.sum() < 5:
+        return a, 0
+    from scipy import ndimage
+
+    edge = m & ndimage.binary_dilation(~m, np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], bool), border_value=1)
+    rgb = a[..., :3].astype(float)
+    lum = rgb @ [0.299, 0.587, 0.114]
+    dark = edge & (lum < 80)
+    if dark.sum() < 3:
+        return a, 0
+    cols, counts = np.unique(a[dark][:, :3], axis=0, return_counts=True)
+    o = cols[counts.argmax()].astype(float)
+    ol = m & (np.linalg.norm(rgb - o, axis=-1) <= tol)
+    H, W = m.shape
+    kill = np.zeros_like(m)
+
+    def get(arr, y, x, default):
+        return arr[y, x] if 0 <= y < H and 0 <= x < W else default
+
+    for y, x in zip(*np.nonzero(edge & ol)):
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            if get(m, y + dy, x + dx, False):
+                continue  # not a transparent neighbour on this side
+            y1, x1, y2, x2 = y - dy, x - dx, y - 2 * dy, x - 2 * dx
+            if get(ol, y1, x1, False) and not get(ol, y2, x2, True) and get(m, y2, x2, False):
+                kill[y, x] = True
+                break
+    a[kill, 3] = 0
+    removed = int(kill.sum())
+    # pixel-perfect pass on the outside of the outline: an outline pixel exposed on two adjacent sides whose other two
+    # side neighbours are both outline is a staircase elbow; dropping it keeps the line joined through the diagonal.
+    # Then drop outline pixels left with no opaque 4-neighbour.
+    for _ in range(2):
+        m = a[..., 3] > 0
+        ol = ol & m
+        kill = np.zeros_like(m)
+        for y, x in zip(*np.nonzero(ol)):
+            n = {d: get(m, y + d[0], x + d[1], False) for d in ((-1, 0), (1, 0), (0, -1), (0, 1))}
+            o4 = {d: get(ol, y + d[0], x + d[1], False) for d in n}
+            for vy in (-1, 1):
+                for hx in (-1, 1):
+                    if not n[(vy, 0)] and not n[(0, hx)] and o4[(-vy, 0)] and o4[(0, -hx)]:
+                        kill[y, x] = True
+            if sum(n.values()) == 0 or (sum(n.values()) == 1 and sum(o4.values()) == 1):
+                kill[y, x] = True  # orphan, or a spur tip hanging off the outline
+        if not kill.any():
+            break
+        a[kill, 3] = 0
+        removed += int(kill.sum())
+    return a, removed
+
+
+def defringe(a, key=(255, 0, 255), tol=25.0, rounds=2, pockets=True):
+    """Make background-blend pixels transparent.
+
+    Grid read-outs of renders on a flat key colour leave cells that averaged the dark outline with the key colour:
+    a dim key-tinted second border outside the outline. A pixel is removed when it touches transparency (8-neighbour)
+    and its colour lies within `tol` (RGB 0..255) of the segment from the sprite's outline colour to the key colour,
+    excluding the outline colour itself. `pockets` also removes pixels close to the key colour anywhere (key-coloured
+    holes the corner key could not reach). Returns (rgba uint8, removed count).
+    """
+    from scipy import ndimage
+
+    a = a.copy()
+    k = np.asarray(key, float)
+    removed = 0
+    if pockets:
+        m = a[..., 3] > 0
+        near = m & (np.linalg.norm(a[..., :3].astype(float) - k, axis=-1) <= tol)
+        a[near, 3] = 0
+        removed += int(near.sum())
+    for _ in range(max(1, rounds)):
+        m = a[..., 3] > 0
+        if m.sum() < 5:
+            break
+        edge = m & ndimage.binary_dilation(~m, np.ones((3, 3), bool), border_value=1)
+        rgb = a[..., :3].astype(float)
+        lum = rgb @ [0.299, 0.587, 0.114]
+        dark = edge & (lum < 80)
+        if dark.sum() >= 3:
+            cols, counts = np.unique(a[dark][:, :3], axis=0, return_counts=True)
+            o = cols[counts.argmax()].astype(float)
+        else:
+            o = np.zeros(3)
+        d = k - o
+        t = np.clip(((rgb - o) @ d) / max(d @ d, 1e-6), 0, 1)
+        dist = np.linalg.norm(rgb - (o + t[..., None] * d), axis=-1)
+        kill = edge & (dist <= tol) & (t >= 0.08)
+        if not kill.any():
+            break
+        a[kill, 3] = 0
+        removed += int(kill.sum())
+    return a, removed
+
+
+class Defringe:
+    CATEGORY = GridDownsample.CATEGORY
+    FUNCTION = "fix"
+    RETURN_TYPES = GridDownsample.RETURN_TYPES
+    RETURN_NAMES = GridDownsample.RETURN_NAMES
+    DESCRIPTION = (
+        "Remove the key-colour blend pixels a grid read-out leaves just outside the outline (a dim second border), "
+        "after keying. Only pixels touching transparency whose colour lies between the outline colour and the key "
+        "colour are removed; 'pockets' also clears key-coloured holes; 'thin double outline' removes the outer layer "
+        "where the dark outline is exactly two pixels thick."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "image": ("IMAGE",),
+                "key_color": ("INT", {"default": 0xFF00FF, "min": 0, "max": 0xFFFFFF, "display": "color"}),
+                "tolerance": ("FLOAT", {"default": 25.0, "min": 0.0, "max": 255.0, "step": 1.0}),
+                "rounds": ("INT", {"default": 2, "min": 1, "max": 8}),
+                "pockets": ("BOOLEAN", {"default": True}),
+                "thin_double_outline": ("BOOLEAN", {"default": True}),
+            },
+            "optional": {"source_mask": ("MASK",)},
+        }
+
+    def fix(self, image, key_color, tolerance, rounds, pockets, thin_double_outline=True, source_mask=None):
+        key = ((key_color >> 16) & 255, (key_color >> 8) & 255, key_color & 255)
+        pixels = _rgba(image, source_mask)
+        for p in pixels:
+            original = np.rint(p * 255).astype(np.uint8)
+            fixed, _ = defringe(original, key, tolerance, rounds, pockets)
+            if thin_double_outline:
+                fixed, _ = thin_outline(fixed)
+            p[..., 3] = np.minimum(p[..., 3], fixed[..., 3] / 255)
+        result = torch.from_numpy(pixels)
+        return result, 1 - result[..., 3]

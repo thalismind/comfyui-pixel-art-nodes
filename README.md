@@ -55,6 +55,12 @@ With the pack installed, every example is in ComfyUI's Templates browser (Templa
 - **Palette:** **Pixel Art Palette** makes a palette from a preset, a `#rrggbb` list, a reference image or the Lospec palette list, and guides or snaps the samplers to it. Details: [example_workflows/README.md#palette](example_workflows/README.md#palette)
 - **Edit:** **Pixel Art Edit** redraws an existing 32×32 sprite with a new prompt; what the prompt does not change stays almost pixel for pixel. The second example edits with the [Gradients LoRA](https://huggingface.co/ThalisAI/solstice-gradients-lora). Details: [example_workflows/README.md#edit](example_workflows/README.md#edit)
 
+| Shape first: top 4 of 32 |
+|:---:|
+| [![Shape first: four wooden shields with iron rims in a pointed heater-shield shape, the best 4 of 32 drawn into a shield silhouette with symmetry and reranked, with embedded workflow](example_workflows/shape-first.png)](example_workflows/shape-first.png) |
+
+- **Shape first:** **Pixel Art Structure Guide** (a shield silhouette) and **Symmetry Guide** steer 32 sprites from Turbo 10-step, and **Pixel Art Reranker** keeps the best 4: "round wooden shield" comes out as heater shields. Details: [example_workflows/README.md#shape-first](example_workflows/README.md#shape-first)
+
 VRAM is each workflow's measured peak GPU memory as shipped, rounded up to the next GB; how to lower it: [example_workflows/README.md#vram](example_workflows/README.md#vram). Canvas JSON and API-format prompts for every example: [example_workflows/README.md#canvas-and-api-json](example_workflows/README.md#canvas-and-api-json).
 
 ## Setup
@@ -122,6 +128,7 @@ The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](verifi
 - **Text encoder loader** (`encoder`, `allow_download`, `weight_dtype`, `fp8`): [docs/nodes.md#text-encoder-loader](docs/nodes.md#text-encoder-loader)
 - **Sampler options** (`steps`, `solver`, `scheduler`, `guidance`, `cuda_graph`, `core_loops`, previews, outputs, caching): [docs/nodes.md#sampler-options](docs/nodes.md#sampler-options)
 - **Formats and LoRA files:** [docs/nodes.md#formats](docs/nodes.md#formats)
+- **Guides** (Structure Guide, Symmetry Guide, Autoguidance), **Item Set Sampler**, **Reranker**, **Edit `flowedit`**, **Recolour** and **Atlas / Atlas Split**: [docs/nodes.md#guides](docs/nodes.md#guides)
 - **Experimental sprite cleanup** (grid and outline-aware downsampling, border repair, chroma key, silhouette masks): [docs/nodes.md#experimental-sprite-cleanup](docs/nodes.md#experimental-sprite-cleanup)
 
 ## Tests and CI
