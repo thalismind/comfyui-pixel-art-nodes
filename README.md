@@ -4,7 +4,7 @@
 [![Get the Solstice Prism 60M text encoder on Hugging Face](https://img.shields.io/badge/Hugging%20Face-Prism%2060M-FFD21E?logo=huggingface)](https://huggingface.co/ThalisAI/solstice-prism-60m-t5gemma2b)
 [![Get the Solstice Prism 140M text encoder on Hugging Face](https://img.shields.io/badge/Hugging%20Face-Prism%20140M-FFD21E?logo=huggingface)](https://huggingface.co/ThalisAI/solstice-prism-140m-t5gemma2b)
 [![Get the Solstice Tileset LoRA on Hugging Face](https://img.shields.io/badge/Hugging%20Face-Tileset%20LoRA-FFD21E?logo=huggingface)](https://huggingface.co/ThalisAI/solstice-tileset-lora)
-[![Try the Solstice WebGPU demo on Hugging Face Spaces](https://img.shields.io/badge/Spaces-Try%20WebGPU%20demo-579ACA?logo=huggingface)](https://huggingface.co/spaces/ThalisAI/solstice-80m-webgpu)
+[![Try the Solstice WebGPU demo on Hugging Face Spaces](https://img.shields.io/badge/Spaces-Try%20WebGPU%20demo-579ACA?logo=huggingface)](https://huggingface.co/spaces/ThalisAI/solstice-62m-webgpu)
 
 Generate native 32×32 transparent pixel-art sprites in ComfyUI with [Solstice 62M](https://huggingface.co/ThalisAI/solstice-62m-pixel-art) or [Nyx Image 36M](https://huggingface.co/Bhoidy/nyx-image-36m). No VAE or KSampler is needed. The pack downloads the models for you, loads LoRAs, draws 16-tile terrain sets and includes sprite cleanup nodes.
 
