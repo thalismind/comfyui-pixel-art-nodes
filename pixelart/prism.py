@@ -17,8 +17,8 @@ import torch.nn.functional as F
 
 # Pinned upstream revisions (see NOTICE); downloads never float to a newer commit.
 SOURCES = {
-    "Solstice Prism 60M": ("ThalisAI/solstice-prism-60m-t5gemma2b", "19d7e24456dd1d584e9c9f23f6ea5d26789b3fff"),
-    "Solstice Prism 140M": ("ThalisAI/solstice-prism-140m-t5gemma2b", "3b84d81601412d3cbe26394fdf25b20421b4bbfe"),
+    "Solstice Prism 60M": ("ThalisAI/solstice-prism-60m-t5gemma2b", "c1ad9921a0ed90121b46286a9a2f3e2146623a1d"),
+    "Solstice Prism 140M": ("ThalisAI/solstice-prism-140m-t5gemma2b", "e8585ad1cb622b4b837fdb24aa766e95830cd69a"),
 }
 # Everything the encoder needs, plus the Gemma terms that must travel with the weights. No ONNX, no remote code.
 FILES = (

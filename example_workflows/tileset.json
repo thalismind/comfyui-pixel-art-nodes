@@ -31,7 +31,7 @@
       },
       "widgets_values": [
         "Solstice",
-        "l62-1204",
+        "d62-1211",
         "safetensors",
         "teacher"
       ]
@@ -158,7 +158,7 @@
       },
       "widgets_values": [
         "grey cobblestones",
-        "green grass",
+        "green moss",
         "sheet",
         2,
         "fixed",
@@ -199,7 +199,7 @@
         "Node name for S&R": "SaveImage"
       },
       "widgets_values": [
-        "tileset/grey-cobblestones-on-green-grass"
+        "tileset/grey-cobblestones-on-green-moss"
       ],
       "title": "Save tiles (files 00001-00016 = tile0-tile15)"
     },
@@ -229,7 +229,7 @@
         "Node name for S&R": "SaveImage"
       },
       "widgets_values": [
-        "tileset/grey-cobblestones-on-green-grass-sheet"
+        "tileset/grey-cobblestones-on-green-moss-sheet"
       ],
       "title": "Save sheet (the 4x4 arrangement)"
     }

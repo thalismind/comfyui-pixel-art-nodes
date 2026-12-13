@@ -83,11 +83,13 @@ class DownloadTests(TestCase):
                 family, release, _weight, student = pick
                 if family != "Solstice":
                     continue
-                # Examples retain their original l62 release; the LoRA and tileset
-                # examples use the Regular model, which their LoRAs were trained on,
-                # and the seasons, outpaint, jungle, knight and palette examples use it as their research runs did.
+                # Examples use d62-1211, except edit-gradients: the Gradients LoRA
+                # exists only for l62-1204. The LoRA and tileset examples use the
+                # Regular model, which their LoRAs were trained on, and the seasons,
+                # outpaint, jungle, knight and palette examples use it as their research runs did.
                 # shape-first draws 32 sprites with Turbo 10-step for the reranker.
-                self.assertEqual(release, "l62-1204", path.name)
+                expected = "l62-1204" if path.name.startswith("edit-gradients.") else "d62-1211"
+                self.assertEqual(release, expected, path.name)
                 self.assertIn(tuple(pick), release_files(), path.name)
                 if path.name.startswith(("tileset.", "tileset-compose.", "lora.", "seasons-", "outpaint-", "jungle-", "knight-", "palette.", "lospec.", "edit")):
                     self.assertEqual(student, "teacher", path.name)

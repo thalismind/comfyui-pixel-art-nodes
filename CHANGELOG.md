@@ -25,6 +25,12 @@ releases may change node inputs and outputs.
 - `batch_size` on Pixel Art Sampler: sprite i is drawn from seed + i.
 - Example workflow: shape first (Structure + Symmetry guides, 32 Turbo 10-step sprites, Reranker top 4).
 
+### Changed
+
+- Pinned upstream revisions bumped: Solstice 62M to `3a45a73` (same weights and code, cleaned file metadata), Solstice Prism 60M to `c1ad992` and Prism 140M to `e8585ad` (Prism v2: new weights and ONNX files, 57,785 table rows). A Prism folder that is already complete is not downloaded again: delete it to get v2.
+- The example workflows use d62-1211 and its LoRAs (Ghost from `loras/d62-1211/ghost/`, the Tileset LoRA's d62-1211 release). Edit with the Gradients LoRA stays on l62-1204, since the Gradients LoRA has no d62-1211 version yet. The tileset examples draw "grey cobblestones" on "green moss", which shows off the d62-1211 adapter better than grass. Every example image is redrawn on CUDA, and the record of the run is in `verification/comfy-cuda-d62.txt`.
+- The README gives ONNX Runtime 1.18 as the minimum: the ONNX exports are IR version 10.
+
 ## [0.1.1] - 2026-12-11
 
 ### Changed

@@ -21,11 +21,11 @@ Generate native 32×32 transparent pixel-art sprites in ComfyUI with [Solstice 6
   python -m pip install -r requirements.txt
   ```
 
-For ONNX, also install **one** of `onnxruntime` (CPU) or `onnxruntime-gpu` (NVIDIA CUDA). Restart ComfyUI.
+For ONNX, also install **one** of `onnxruntime` (CPU) or `onnxruntime-gpu` (NVIDIA CUDA), version 1.18 or newer (the exports are ONNX IR version 10). Restart ComfyUI.
 
 ## Example workflows
 
-With the pack installed, every example is in ComfyUI's Templates browser (Templates, then Extensions, then comfyui-pixel-art-nodes). Or download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×; tilesets 3×, the seamless sheet on the left and the 16 tiles, 0 to 15, on the right; larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt.
+With the pack installed, every example is in ComfyUI's Templates browser (Templates, then Extensions, then comfyui-pixel-art-nodes). Or download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×; tilesets 3×, the seamless sheet on the left and the 16 tiles, 0 to 15, on the right; larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt. The Solstice examples use d62-1211 and its LoRAs, except Edit with the Gradients LoRA, which uses l62-1204 because that LoRA has no d62-1211 version yet.
 
 | Solstice native | Solstice native, Prism 60M encoder | Solstice ONNX | Nyx native |
 |:---:|:---:|:---:|:---:|
@@ -34,10 +34,10 @@ With the pack installed, every example is in ComfyUI's Templates browser (Templa
 
 | LoRA | Tileset, sheet mode | Tileset, compose mode |
 |:---:|:---:|:---:|
-| [![Solstice Regular with the ghost LoRA: a ghostly apple sprite with embedded workflow](example_workflows/lora.png)](example_workflows/lora.png) | [![Tileset sheet mode: grey cobblestones on green grass, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](example_workflows/tileset.png)](example_workflows/tileset.png) | [![Tileset compose mode: grey cobblestones on green grass, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](example_workflows/tileset-compose.png)](example_workflows/tileset-compose.png) |
+| [![Solstice Regular with the ghost LoRA: a ghostly apple sprite with embedded workflow](example_workflows/lora.png)](example_workflows/lora.png) | [![Tileset sheet mode: grey cobblestones on green moss, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](example_workflows/tileset.png)](example_workflows/tileset.png) | [![Tileset compose mode: grey cobblestones on green moss, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](example_workflows/tileset-compose.png)](example_workflows/tileset-compose.png) |
 
 - **Solstice, Prism, ONNX, Nyx:** one golden crown from each model family, weight format and text encoder, with the workflow's measured peak VRAM. Details: [example_workflows/README.md#basic-sprites](example_workflows/README.md#basic-sprites)
-- **LoRA:** the Regular model with the ghost LoRA (trigger `spectral style`). Details: [example_workflows/README.md#lora](example_workflows/README.md#lora)
+- **LoRA:** the d62-1211 Regular model with its ghost LoRA (trigger `spectral style`). Details: [example_workflows/README.md#lora](example_workflows/README.md#lora)
 - **Tileset:** the **Pixel Art Tileset Sampler** draws 16 terrain tiles from two material names, with the [Solstice Tileset LoRA](https://huggingface.co/ThalisAI/solstice-tileset-lora), in sheet, compose or plain mode. Details: [example_workflows/README.md#tileset](example_workflows/README.md#tileset)
 
 | Region grid, jungle trees | Region grid, seasons village | Region grid, tall figure | Outpaint | Prompt blend |
@@ -53,7 +53,7 @@ With the pack installed, every example is in ComfyUI's Templates browser (Templa
 | [![Pixel Art Palette: one treasure chest drawn four times from the same seed, with no palette, the PICO-8 palette, the Game Boy palette and the colours of a reference image, with embedded workflow](example_workflows/palette.png)](example_workflows/palette.png) | [![Pixel Art Lospec Palette: the treasure chest in the Sweetie 16 palette, with embedded workflow](example_workflows/lospec.png)](example_workflows/lospec.png) | [![Pixel Art Edit: a knight in blue armour, then the same knight with a red cape, with embedded workflow](example_workflows/edit.png)](example_workflows/edit.png) | [![Pixel Art Edit with the Gradients LoRA: a steel sword, then the same sword with a banded red to yellow blade, with embedded workflow](example_workflows/edit-gradients.png)](example_workflows/edit-gradients.png) |
 
 - **Palette:** **Pixel Art Palette** makes a palette from a preset, a `#rrggbb` list, a reference image or the Lospec palette list, and guides or snaps the samplers to it. Details: [example_workflows/README.md#palette](example_workflows/README.md#palette)
-- **Edit:** **Pixel Art Edit** redraws an existing 32×32 sprite with a new prompt; what the prompt does not change stays almost pixel for pixel. The second example edits with the [Gradients LoRA](https://huggingface.co/ThalisAI/solstice-gradients-lora). Details: [example_workflows/README.md#edit](example_workflows/README.md#edit)
+- **Edit:** **Pixel Art Edit** redraws an existing 32×32 sprite with a new prompt; what the prompt does not change stays almost pixel for pixel. The second example edits with the [Gradients LoRA](https://huggingface.co/ThalisAI/solstice-gradients-lora) on l62-1204. Details: [example_workflows/README.md#edit](example_workflows/README.md#edit)
 
 | Shape first: top 4 of 32 |
 |:---:|
@@ -123,7 +123,7 @@ See [NOTICE](NOTICE) for pinned sources and licenses. To check local weights, ru
 
 Offline CPU validation before d62-1211: all 19 Solstice native files and all 36 CPU-compatible ONNX files produced finite 32×32 tensors. Twelve BF16-compute files require CUDA; CUDA execution was not verified here. The loader leaves them visible and reports the limitation before inference. The l62-1204 teacher, guidance model and 20-step student reproduced upstream `generate.py` trajectories exactly. The Solstice, ONNX, Nyx, LoRA, both tileset, all three region grid, the outpaint and the prompt blend example graphs saved RGBA images ([log](verification/comfy-cpu.txt)), both text encoders matched upstream exactly, both Solstice Prism sizes matched their repos' own `AutoModel` output exactly on the CPU (fp32), and LoRA checks covered six published Solstice styles and a synthetic adapter for native Nyx.
 
-The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](verification/).
+All 17 example workflows, on d62-1211 (Edit with the Gradients LoRA on l62-1204), ran through ComfyUI's HTTP API on one NVIDIA RTX A6000 and saved RGBA images ([log](verification/comfy-cuda-d62.txt)). The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](verification/).
 
 ## More nodes
 

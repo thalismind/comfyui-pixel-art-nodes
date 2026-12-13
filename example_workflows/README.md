@@ -2,7 +2,7 @@
 
 Download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×; tilesets 3×, the seamless sheet on the left and the 16 tiles, 0 to 15, on the right; larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt.
 
-The Solstice examples use **l62-1204** to reproduce the pictured outputs. New model nodes default to **d62-1211 Turbo 20-step**. If you switch a workflow to d62-1211, switch its LoRAs to the same release.
+The Solstice examples use **d62-1211**, the release that new model nodes default to (Turbo 20-step), with d62-1211 LoRAs. The one exception is [Edit with the Gradients LoRA](#edit), which stays on **l62-1204** because the Gradients LoRA has no d62-1211 version yet. A LoRA works only with the release it was trained on: if you switch a workflow's release, switch its LoRAs too.
 
 The short list is in the [README](../README.md#example-workflows); loader and sampler options are in [docs/nodes.md](../docs/nodes.md).
 
@@ -23,15 +23,15 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 | :---: |
 | [![Solstice Regular with the ghost LoRA: a ghostly apple sprite with embedded workflow](lora.png)](lora.png) |
 
-- **LoRA:** the l62-1204 Regular model with its Ghost LoRA (trigger `spectral style`). Save `loras/l62-1204/ghost/lora.safetensors` from [Solstice](https://huggingface.co/ThalisAI/solstice-62m-pixel-art) as `ComfyUI/models/loras/ghost.safetensors`.
+- **LoRA:** the d62-1211 Regular model with its Ghost LoRA (trigger `spectral style`). Save `loras/d62-1211/ghost/lora.safetensors` from [Solstice](https://huggingface.co/ThalisAI/solstice-62m-pixel-art) as `ComfyUI/models/loras/ghost.safetensors`.
 
 ## Tileset
 
 | Tileset, sheet mode | Tileset, compose mode |
 | :---: | :---: |
-| [![Tileset sheet mode: grey cobblestones on green grass, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](tileset.png)](tileset.png) | [![Tileset compose mode: grey cobblestones on green grass, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](tileset-compose.png)](tileset-compose.png) |
+| [![Tileset sheet mode: grey cobblestones on green moss, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](tileset.png)](tileset.png) | [![Tileset compose mode: grey cobblestones on green moss, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](tileset-compose.png)](tileset-compose.png) |
 
-- **Tileset:** the **Pixel Art Tileset Sampler** draws 16 terrain tiles from two material names. The examples use "grey cobblestones" (the upper material) on "green grass", seed 2; plain materials with clear texture read best at 32 px (grass, dirt, cobblestones, sand, water, snow, rock). Put `tileset.safetensors` (v3) from the [Solstice Tileset LoRA](https://huggingface.co/ThalisAI/solstice-tileset-lora) in `ComfyUI/models/loras/`. Tiles 0 to 15 save as files 1 to 16, numbered as on its model card; the second Save Image writes the sheet.
+- **Tileset:** the **Pixel Art Tileset Sampler** draws 16 terrain tiles from two material names. The examples use "grey cobblestones" (the upper material) on "green moss", seed 2; plain materials with clear texture read best at 32 px (moss, dirt, cobblestones, sand, water, snow, rock). Put `tileset.safetensors` (d62-1211) from the [Solstice Tileset LoRA](https://huggingface.co/ThalisAI/solstice-tileset-lora) in `ComfyUI/models/loras/`. Tiles 0 to 15 save as files 1 to 16, numbered as on its model card; the second Save Image writes the sheet.
   - **sheet** (default) samples the tiles together on one seamless sheet; `seam_px` makes matching edges identical.
   - **compose** makes tile0 and tile15 wrap and rebuilds the other tiles from their pixels.
   - **plain** draws each tile as the LoRA does. compose and plain take the `pixel_art` solvers and `pixel_art_uniform` only.
@@ -48,7 +48,7 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
   - **`seam_weight`** (default 0.3) weighs the seam windows against the cell windows; lower keeps each cell closer to its own prompt, and the borders are still joined.
   - Each window still asks for the whole subject, so a single object on a 2x2 grid repeats: a tree becomes a clump of trunks, a cottage a cluster of houses. That suits scenes like the jungle and the village above. Outputs: the canvas, its transparency mask and the cells as a batch.
 - **Seasons village:** "small stone cottage with a red roof" on a 2x2 grid with one season per cell. Each window draws a whole cottage, so a single object becomes a cluster of houses: here a village whose corners are spring, summer, autumn and winter.
-- **Jungle trees:** a 2x2 grid with crown prompts in the top cells and trunk prompts in the bottom cells (`seams=blend`, `seam_weight` 0.3) gives one dense clump of trees with a shared canopy. Cell prompts are joined to the global prompt with a space, so the global prompt here ends with a comma ("one large tree," + "leafy green tree crown, dense foliage"). Each trunk cell draws its own trunk, which suits a forest clump; a single 64 px tree needs another approach. The image was rendered on the CPU; ComfyUI draws a seed's noise differently on CPU and on CUDA, so the same workflow on a CUDA GPU gives a different clump (seed 3 on CUDA is the leaning-trunk clump this example was chosen from).
+- **Jungle trees:** a 2x2 grid with crown prompts in the top cells and trunk prompts in the bottom cells (`seams=blend`, `seam_weight` 0.3) gives one dense clump of trees with a shared canopy. Cell prompts are joined to the global prompt with a space, so the global prompt here ends with a comma ("one large tree," + "leafy green tree crown, dense foliage"). Each trunk cell draws its own trunk, which suits a forest clump; a single 64 px tree needs another approach. The image was rendered on a CUDA GPU; ComfyUI draws a seed's noise differently on CPU and on CUDA, so the same workflow on the CPU gives a different clump.
 - **Tall figure:** a 1x2 grid (32x64) with an empty global prompt: the top cell is the caption plus "head, shoulders and torso of a knight in steel plate armour", the bottom cell only "armoured legs and steel boots". A bottom prompt that repeats the caption draws a second, smaller figure; the bare body-part prompt gives one tall figure on about two seeds in three.
 
 ## Outpaint
@@ -59,7 +59,7 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 
 - **Pixel Art Outpaint** puts a sprite (RGBA from the Sampler, or Load Image's IMAGE and MASK) on a larger canvas and draws the new area around it, leaving the sprite's pixels unchanged. Pad each side by a multiple of 16 pixels; plan 32 pixels of new canvas for each new object, since narrower strips get parts of objects.
 - Every step runs the model on 32×32 windows of the whole canvas, averaged with a taper as in the Region Grid Sampler, and puts the known pixels back on their noise path. Windows over new pixels take the prompt of their side (`left_prompt`, ...), so name only what goes there ("green tree"); the global `prompt` describes the whole scene and is used where a side prompt is empty. Without side prompts the new area tends to repeat the sprite.
-- The example draws the cottage with the Pixel Art Sampler and extends it in the same workflow; the cottage stays unchanged and a tree grows on each side on every seed tried (0 to 5). To extend a figure downward, use a bare body-part prompt for the new side ("armoured legs and steel boots") and only 16 pixels of new canvas.
+- The example draws the cottage with the Pixel Art Sampler and extends it in the same workflow; the cottage stays unchanged and a tree grows on each side. To extend a figure downward, use a bare body-part prompt for the new side ("armoured legs and steel boots") and only 16 pixels of new canvas.
 
 ## Prompt blend
 
@@ -89,7 +89,7 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 
 - **Pixel Art Edit** redraws an existing 32×32 sprite (a Sampler output, or Load Image's IMAGE and MASK) with a new prompt. `rf_inversion` (default) runs the sprite back to noise with its own prompt (`source_conditioning`, optional) and samples it again with the new one, pulled toward the original for the first `eta_steps` steps (eta 0.9 for 3 of 30 on the Regular model; 1 step on Turbo 10-step; on Turbo 5-step use `sdedit` at strength 0.7). What the prompt does not change stays almost pixel for pixel. `sdedit` noises the sprite to `strength` and samples from there. Prompt the whole new sprite, not only the change; the optional `palette` input works as on the samplers.
 - **Edit:** the Sampler draws "knight in blue steel plate armour with a visored helmet, holding a sword"; Edit redraws it with "..., wearing a long red cape": the same knight, now with a cape.
-- **Edit with the Gradients LoRA:** a plain steel sword, edited on a branch of the model with the [Gradients LoRA](https://huggingface.co/ThalisAI/solstice-gradients-lora) at 0.6 and "banded gradient, sword with a red to yellow gradient blade, side view": the sword keeps its outline and gets a banded blade (the crossguard changes colour too). Save `gradients.safetensors` from that repo in `ComfyUI/models/loras/`.
+- **Edit with the Gradients LoRA:** a plain steel sword, edited on a branch of the model with the [Gradients LoRA](https://huggingface.co/ThalisAI/solstice-gradients-lora) at 0.6 and "banded gradient, sword with a red to yellow gradient blade, side view": the sword keeps its outline and gets a banded blade (the crossguard changes colour too). This example uses the **l62-1204** Regular model, because the Gradients LoRA is trained on l62-1204 and has no d62-1211 version yet. Save `gradients.safetensors` from that repo in `ComfyUI/models/loras/`.
 
 ## Shape first
 
@@ -98,7 +98,7 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 | [![Shape first: four wooden shields with iron rims in a pointed heater-shield shape, the best 4 of 32 drawn into a shield silhouette with symmetry and reranked, with embedded workflow](shape-first.png)](shape-first.png) |
 
 - **Pixel Art Structure Guide** (`shape` shield, strength 1, `t_end` 0.3) pulls the sampler's estimate into a heater-shield silhouette while the composition forms, and **Pixel Art Symmetry Guide** (strength 1 on t 0.5 to 1) makes it mirror-symmetric; both chain into the Sampler's `guides` input. The Sampler draws `batch_size` 32 sprites with Turbo 10-step, sprite i from seed 2000 + i, and **Pixel Art Reranker** (`metric` structure, with the same guides connected so silhouette match and mirror symmetry count too) keeps the best 4; its `ranked` output previews all 32 best first and `report` lists every score. "round wooden shield with an iron rim, front view" comes out as heater shields with the model's own outline on the new edge.
-- The image was rendered on the CPU; ComfyUI draws a seed's noise differently on CPU and on CUDA, so the same workflow on a CUDA GPU gives other shields. 32 Turbo 10-step sprites take under a second on a GPU.
+- The image was rendered on a CUDA GPU; ComfyUI draws a seed's noise differently on CPU and on CUDA, so the same workflow on the CPU gives other shields. 32 Turbo 10-step sprites take under a second on a GPU.
 - Swap the preset for your own silhouette (`shape` mask: a MASK with 1 on the sprite, or Load Image's MASK of a shape PNG with `invert_mask` on) or a closed outline drawing (`outline (filled)`). Leave the Symmetry Guide out, or use 0.5, for characters holding something.
 
 ## Canvas and API JSON

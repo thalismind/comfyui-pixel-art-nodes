@@ -3,7 +3,7 @@
     "class_type": "PixelArtModelPicker",
     "inputs": {
       "family": "Solstice",
-      "release": "l62-1204",
+      "release": "d62-1211",
       "weight": "safetensors",
       "student": "teacher"
     }
@@ -37,7 +37,7 @@
         0
       ],
       "first_material": "grey cobblestones",
-      "second_material": "green grass",
+      "second_material": "green moss",
       "mode": "compose",
       "seed": 2,
       "steps": 0,
@@ -54,7 +54,7 @@
         "4",
         0
       ],
-      "filename_prefix": "tileset/grey-cobblestones-on-green-grass-compose"
+      "filename_prefix": "tileset/grey-cobblestones-on-green-moss-compose"
     }
   },
   "6": {
@@ -64,7 +64,7 @@
         "4",
         1
       ],
-      "filename_prefix": "tileset/grey-cobblestones-on-green-grass-compose-sheet"
+      "filename_prefix": "tileset/grey-cobblestones-on-green-moss-compose-sheet"
     }
   }
 }
