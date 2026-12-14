@@ -4,6 +4,7 @@
 [![Get the Solstice Prism 60M text encoder on Hugging Face](https://img.shields.io/badge/Hugging%20Face-Prism%2060M-FFD21E?logo=huggingface)](https://huggingface.co/ThalisAI/solstice-prism-60m-t5gemma2b)
 [![Get the Solstice Prism 140M text encoder on Hugging Face](https://img.shields.io/badge/Hugging%20Face-Prism%20140M-FFD21E?logo=huggingface)](https://huggingface.co/ThalisAI/solstice-prism-140m-t5gemma2b)
 [![Get the Solstice Tileset LoRA on Hugging Face](https://img.shields.io/badge/Hugging%20Face-Tileset%20LoRA-FFD21E?logo=huggingface)](https://huggingface.co/ThalisAI/solstice-tileset-lora)
+[![Browse all LoRAs for Solstice 62M on Hugging Face](https://img.shields.io/badge/Hugging%20Face-All%20LoRAs-FFD21E?logo=huggingface)](https://huggingface.co/models?other=base_model:adapter:ThalisAI/solstice-62m-pixel-art)
 [![Try the Solstice WebGPU demo on Hugging Face Spaces](https://img.shields.io/badge/Spaces-Try%20WebGPU%20demo-579ACA?logo=huggingface)](https://huggingface.co/spaces/ThalisAI/solstice-62m-webgpu)
 
 Generate native 32×32 transparent pixel-art sprites in ComfyUI with [Solstice 62M](https://huggingface.co/ThalisAI/solstice-62m-pixel-art) or [Nyx Image 36M](https://huggingface.co/Bhoidy/nyx-image-36m). No VAE or KSampler is needed. The pack downloads the models for you, loads LoRAs, draws 16-tile terrain sets and includes sprite cleanup nodes.
@@ -25,7 +26,7 @@ For ONNX, also install **one** of `onnxruntime` (CPU) or `onnxruntime-gpu` (NVID
 
 ## Example workflows
 
-With the pack installed, every example is in ComfyUI's Templates browser (Templates, then Extensions, then comfyui-pixel-art-nodes). Or download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×; tilesets 3×, the seamless sheet on the left and the 16 tiles, 0 to 15, on the right; larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt. The Solstice examples use d62-1211 and its LoRAs, except Edit with the Gradients LoRA, which uses l62-1204 because that LoRA has no d62-1211 version yet.
+With the pack installed, every example is in ComfyUI's Templates browser (Templates, then Extensions, then comfyui-pixel-art-nodes). Or download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×; tilesets 3×, the seamless sheet on the left and the 16 tiles, 0 to 15, on the right; larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt. The Solstice examples use d62-1211 and its LoRAs.
 
 | Solstice native | Solstice native, Prism 60M encoder | Solstice ONNX | Nyx native |
 |:---:|:---:|:---:|:---:|
@@ -78,14 +79,31 @@ VRAM is each workflow's measured peak GPU memory as shipped, rounded up to the n
 
 Loader and sampler options, formats, LoRA files and the cleanup nodes are described in [docs/nodes.md](docs/nodes.md).
 
+## LoRAs
+
+About twenty LoRAs are published for Solstice d62-1211: styles, materials, characters, portraits and tilesets. Download a LoRA's `.safetensors` file into `ComfyUI/models/loras/`, add **Pixel Art LoRA** right after **Pixel Art Model**, and put the trigger at the start of the prompt. A few to start with:
+
+| LoRA | File | Trigger | What it does |
+|---|---|---|---|
+| [Gold](https://huggingface.co/ThalisAI/solstice-gold-lora) | `gold.safetensors` | `solid gold` | draws the sprite in gold, whatever colours the prompt names; strength 0.25 to 1.0 works as a slider |
+| [Ice](https://huggingface.co/ThalisAI/solstice-ice-lora) | `ice.safetensors` | `made of ice` | the same for pale blue ice |
+| [Rarity](https://huggingface.co/ThalisAI/solstice-rarity-lora) | `rarity.safetensors` | `common rarity glow`, `rare rarity glow`, `epic rarity glow` or `legendary rarity glow` | item rarity glows, four tiers in one LoRA |
+| [Tarot](https://huggingface.co/ThalisAI/solstice-tarot-lora) | `tarot.safetensors` | `tarot card` | the subject on a framed tarot card |
+| [White Outline](https://huggingface.co/ThalisAI/solstice-white-outline-lora) | `white-outline.safetensors` | `white outline` | a clean white border around the sprite, like a sticker |
+| [Portrait](https://huggingface.co/ThalisAI/solstice-portrait-lora) | `portrait.safetensors` | `portrait` | head-and-shoulders portraits with an expression and a direction |
+| [Tifa](https://huggingface.co/ThalisAI/solstice-tifa-lora) | `tifa.safetensors` | `Tifa Lockhart` | one of several character LoRAs; `game proportions` or `film proportions` after the name picks the build |
+| [Tileset](https://huggingface.co/ThalisAI/solstice-tileset-lora) | `tileset.safetensors` | two material names | 16-tile terrain sets, with **Pixel Art Tileset Sampler** |
+
+**[Browse every LoRA for Solstice 62M on Hugging Face](https://huggingface.co/models?other=base_model:adapter:ThalisAI/solstice-62m-pixel-art)**; each card gives its trigger, strength range and example sheets. They were trained on the Regular model and also work on the Turbo models, where the effect can be stronger: lower the strength if it overshoots. A LoRA fits only the release it was trained on.
+
 ## Supported models
 
 All published files below appear in **Pixel Art Model** and download from the pinned revision listed in [NOTICE](NOTICE). Default steps and solver come from each checkpoint, and `steps=0` / `solver=checkpoint` use them.
 
 | Family | Release | Architecture | Variants (default steps, solver) | Weights | Notes |
 |---|---|---|---|---|---|
-| Solstice | **d62-1211** (current, menu default) | Core looped 3×, decoder looped 2× | Regular (30, Heun) · Guidance 40-step · Turbo 2/5/10/20-step (Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Use the [d62-1211 Ghost LoRA](https://huggingface.co/ThalisAI/solstice-62m-pixel-art#loras) with native weights |
-| Solstice | l62-1204 | 4 outer + 8 core DiT blocks, core looped **3×** (weight-tied, loop embedding), 2 pixel blocks; x0 prediction, self-conditioning | Regular (30, Heun) · Guidance 40-step (40, Euler) · Turbo 5/10/20-step (5/10/20, Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | The [Solstice LoRAs](https://huggingface.co/ThalisAI/solstice-62m-pixel-art#l62-1204-previous) and the [Tileset LoRA](https://huggingface.co/ThalisAI/solstice-tileset-lora) target this release |
+| Solstice | **d62-1211** (current, menu default) | Core looped 3×, decoder looped 2× | Regular (30, Heun) · Guidance 40-step · Turbo 2/5/10/20-step (Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Use the [Ghost LoRA](https://huggingface.co/ThalisAI/solstice-62m-pixel-art#loras) and the [LoRAs published for this release](https://huggingface.co/models?other=base_model:adapter:ThalisAI/solstice-62m-pixel-art) with native weights (see [LoRAs](#loras)) |
+| Solstice | l62-1204 | 4 outer + 8 core DiT blocks, core looped **3×** (weight-tied, loop embedding), 2 pixel blocks; x0 prediction, self-conditioning | Regular (30, Heun) · Guidance 40-step (40, Euler) · Turbo 5/10/20-step (5/10/20, Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | The [Solstice LoRAs](https://huggingface.co/ThalisAI/solstice-62m-pixel-art#l62-1204-previous) target this release. The Tileset, Portrait and Gradients LoRAs now target d62-1211 and keep their l62-1204 versions in an `l62-1204/` folder of their repositories |
 | Solstice | r80-1202 | 4 outer + 12 core DiT blocks, single pass; x0 prediction, self-conditioning | Regular (30, Heun) · Turbo 5/10/20-step (5/10/20, Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Has its own six LoRAs, which do not fit l62 models |
 | Solstice | s80-1201 (retired upstream) | 2 outer + 20 core DiT blocks; v prediction | Regular (40, Euler) · Guidance 40-step (40, Euler) · Turbo 5/10/20-step (Euler); ONNX: Regular, Turbo 5/10-step | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | |
 | Solstice | s80-1201-100k | as s80-1201 | Regular · Guidance 40-step · Turbo 5/10/20-step | safetensors | |
