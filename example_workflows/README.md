@@ -25,6 +25,16 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 
 - **LoRA:** the d62-1211 Regular model with its Ghost LoRA (trigger `spectral style`). Save `loras/d62-1211/ghost/lora.safetensors` from [Solstice](https://huggingface.co/ThalisAI/solstice-62m-pixel-art) as `ComfyUI/models/loras/ghost.safetensors`.
 
+### LoRA strength
+
+| LoRA strength: none, 0.5, 1.0 |
+| :---: |
+| [![Gold LoRA strength: one red mushroom drawn with no LoRA, then with the Gold LoRA at strength 0.5 and 1.0, with embedded workflow](lora-gold.png)](lora-gold.png) |
+
+- **LoRA strength:** the d62-1211 Regular model draws "solid gold, red mushroom with white spots and a pale stem, front view" three times from seed 2: with no LoRA, and through two **Pixel Art LoRA** nodes holding the [Gold LoRA](https://huggingface.co/ThalisAI/solstice-gold-lora) at strength 0.5 and 1.0. Save `gold.safetensors` from that repository as `ComfyUI/models/loras/gold.safetensors`.
+- Without the LoRA the trigger words alone leave the cap red. At 0.5 the mushroom is gold and keeps its spots as bright flecks; at 1.0 it is smooth solid gold. How far 0.5 goes depends on the subject and the seed.
+- Each LoRA node branches from the same **Pixel Art Model**, so the three samplers share the model and the prompt and differ only in strength. Other LoRAs for this release are listed on [Hugging Face](https://huggingface.co/models?other=base_model:adapter:ThalisAI/solstice-62m-pixel-art).
+
 ## Tileset
 
 | Tileset, sheet mode | Tileset, compose mode |
@@ -103,6 +113,6 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 
 ## Canvas and API JSON
 
-Canvas JSON alternatives: [Solstice](solstice.json), [Solstice with Prism 60M](prism.json), [Solstice ONNX](onnx.json), [Nyx](nyx.json), [LoRA](lora.json), [tileset](tileset.json), [tileset, compose mode](tileset-compose.json), [jungle trees](jungle-trees.json), [seasons village](seasons-village.json), [tall figure](knight-tall.json), [palette](palette.json), [Lospec palette](lospec.json), [edit](edit.json), [edit with the Gradients LoRA](edit-gradients.json), [outpaint](outpaint-cottage.json), [prompt blend](seasons-gradient.json), [shape first](shape-first.json).
+Canvas JSON alternatives: [Solstice](solstice.json), [Solstice with Prism 60M](prism.json), [Solstice ONNX](onnx.json), [Nyx](nyx.json), [LoRA](lora.json), [LoRA strength](lora-gold.json), [tileset](tileset.json), [tileset, compose mode](tileset-compose.json), [jungle trees](jungle-trees.json), [seasons village](seasons-village.json), [tall figure](knight-tall.json), [palette](palette.json), [Lospec palette](lospec.json), [edit](edit.json), [edit with the Gradients LoRA](edit-gradients.json), [outpaint](outpaint-cottage.json), [prompt blend](seasons-gradient.json), [shape first](shape-first.json).
 
 Each example also has a ComfyUI **API-format prompt** in [api/](api/) (`example_workflows/api/<name>.api.json`): submit the JSON as the `prompt` field of a `/prompt` request to your own ComfyUI instance. The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](../verification/).

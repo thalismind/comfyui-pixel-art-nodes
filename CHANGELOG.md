@@ -7,6 +7,10 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+### Added
+
+- Example workflow **LoRA strength** (`lora-gold`): one prompt and seed with no LoRA and with the Gold LoRA at strength 0.5 and 1.0.
+
 ### Changed
 
 - Edit with the Gradients LoRA uses d62-1211 and the d62-1211 Gradients LoRA, at strength 0.8 (was l62-1204 at 0.6).
