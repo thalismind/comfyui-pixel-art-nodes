@@ -7,6 +7,10 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+### Changed
+
+- Edit with the Gradients LoRA uses d62-1211 and the d62-1211 Gradients LoRA, at strength 0.8 (was l62-1204 at 0.6).
+
 ## [0.2.1] - 2026-12-13
 
 ### Changed

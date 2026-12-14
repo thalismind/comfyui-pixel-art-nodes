@@ -2,7 +2,7 @@
 
 Download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×; tilesets 3×, the seamless sheet on the left and the 16 tiles, 0 to 15, on the right; larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt.
 
-The Solstice examples use **d62-1211**, the release that new model nodes default to (Turbo 20-step), with d62-1211 LoRAs. The one exception is [Edit with the Gradients LoRA](#edit), which stays on **l62-1204** because the Gradients LoRA has no d62-1211 version yet. A LoRA works only with the release it was trained on: if you switch a workflow's release, switch its LoRAs too.
+The Solstice examples use **d62-1211**, the release that new model nodes default to (Turbo 20-step), with d62-1211 LoRAs. A LoRA works only with the release it was trained on: if you switch a workflow's release, switch its LoRAs too.
 
 The short list is in the [README](../README.md#example-workflows); loader and sampler options are in [docs/nodes.md](../docs/nodes.md).
 
@@ -89,7 +89,7 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 
 - **Pixel Art Edit** redraws an existing 32×32 sprite (a Sampler output, or Load Image's IMAGE and MASK) with a new prompt. `rf_inversion` (default) runs the sprite back to noise with its own prompt (`source_conditioning`, optional) and samples it again with the new one, pulled toward the original for the first `eta_steps` steps (eta 0.9 for 3 of 30 on the Regular model; 1 step on Turbo 10-step; on Turbo 5-step use `sdedit` at strength 0.7). What the prompt does not change stays almost pixel for pixel. `sdedit` noises the sprite to `strength` and samples from there. Prompt the whole new sprite, not only the change; the optional `palette` input works as on the samplers.
 - **Edit:** the Sampler draws "knight in blue steel plate armour with a visored helmet, holding a sword"; Edit redraws it with "..., wearing a long red cape": the same knight, now with a cape.
-- **Edit with the Gradients LoRA:** a plain steel sword, edited on a branch of the model with the [Gradients LoRA](https://huggingface.co/ThalisAI/solstice-gradients-lora) at 0.6 and "banded gradient, sword with a red to yellow gradient blade, side view": the sword keeps its outline and gets a banded blade (the crossguard changes colour too). This example uses the **l62-1204** Regular model, because the Gradients LoRA is trained on l62-1204 and has no d62-1211 version yet. Save `gradients.safetensors` from that repo in `ComfyUI/models/loras/`.
+- **Edit with the Gradients LoRA:** a plain steel sword, edited on a branch of the model with the [Gradients LoRA](https://huggingface.co/ThalisAI/solstice-gradients-lora) at 0.8 and "banded gradient, sword with a red to yellow gradient blade, side view": the sword keeps its outline and gets a banded blade (the crossguard changes colour too). This example uses the d62-1211 Regular model, which the Gradients LoRA is trained on. Save `gradients.safetensors` from that repo in `ComfyUI/models/loras/`.
 
 ## Shape first
 

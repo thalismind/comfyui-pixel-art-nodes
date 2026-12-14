@@ -13,6 +13,6 @@ PASS knight-tall.api.json (32, 64) RGBA (d62-1211 Regular model, Region Grid Sam
 PASS palette.api.json 4 x (32, 32) RGBA (d62-1211 Regular model, treasure chest seed 3, no palette / PICO-8 / Game Boy / reference image, guide+snap, OKLab)
 PASS lospec.api.json (32, 32) RGBA (d62-1211 Regular model, treasure chest seed 3, Lospec sweetie-16 -> Palette custom -> Sampler)
 PASS edit.api.json 2 x (32, 32) RGBA (d62-1211 Regular model, Sampler seed 1 -> Edit rf_inversion eta 0.9 x 3, source = the original prompt)
-PASS edit-gradients.api.json 2 x (32, 32) RGBA (l62-1204 Regular model, Sampler seed 1 -> l62-1204 Gradients LoRA 0.6 -> Edit rf_inversion eta 0.9 x 3)
+PASS edit-gradients.api.json 2 x (32, 32) RGBA (d62-1211 Regular model, Sampler seed 1 -> d62-1211 Gradients LoRA 0.8 -> Edit rf_inversion eta 0.9 x 3)
 PASS shape-first.api.json 4 x (32, 32) RGBA (d62-1211 Turbo 10-step, Structure + Symmetry Guides, batch 32 from seed 2000, Reranker top 4)
 ComfyUI 0.37.0 container image sha256:4d1e34a44b60c63d89f314b889efc9a5ce323d6cf133cae953d12936c7d7e64a, pack at ff64803; Python 3.10, torch 2.14.0+cu132, transformers 5.16.1, onnxruntime-gpu 1.23.2 (CUDA 12 runtime; TensorRT, CUDA and CPU providers); one NVIDIA RTX A6000 (CUDA), 2026-12-13. All 17 outputs were pixel-identical to the first run, which drew the example images.

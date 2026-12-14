@@ -33,7 +33,7 @@
       },
       "widgets_values": [
         "Solstice",
-        "l62-1204",
+        "d62-1211",
         "safetensors",
         "teacher"
       ]
@@ -378,7 +378,7 @@
       },
       "widgets_values": [
         "gradients.safetensors",
-        0.6
+        0.8
       ],
       "title": "Pixel Art LoRA (gradients.safetensors)"
     }
