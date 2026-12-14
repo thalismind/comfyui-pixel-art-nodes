@@ -528,6 +528,9 @@ class TilesetSampler:
         scheduler="pixel_art_uniform",
         core_loops=0,
         cuda_graph=False,
+        shift=1.0,
+        batch_size=1,
+        guides=None,
     ):
         from comfy import model_management as mm
 
@@ -535,6 +538,13 @@ class TilesetSampler:
 
         if mode not in tileset.MODES:
             raise ValueError(f"mode must be one of {', '.join(tileset.MODES)}")
+        # The optional inputs are the Sampler's, so saved workflows send all of them.
+        if batch_size > 1:
+            raise ValueError("the tileset sampler draws one set of 16 tiles; set batch_size to 1")
+        if guides is not None:
+            raise ValueError("the tileset sampler does not take guides; disconnect them")
+        if mode != "sheet" and shift != 1.0:
+            raise ValueError(f"{mode} mode runs make_tileset.py's own loop on the trained grid: use shift 1, or sheet mode")
         if mode != "sheet" and (
             solver not in ("checkpoint", "pixel_art_euler", "pixel_art_heun") or scheduler != "pixel_art_uniform"
         ):
@@ -570,6 +580,7 @@ class TilesetSampler:
                 shape=(1, 4, tileset.SIZE, tileset.SIZE),
                 call=tileset.sheet_call(backend, tie),
                 init=lambda noise: tie.copy(tileset.tile_noise(noise)),
+                shift=shift,
             )
             x = tie.mean(x)  # Comfy's stochastic samplers add untied noise; settle it
             tiles = rgba(tileset.cut(x), model.family)
@@ -685,9 +696,17 @@ class GridSampler:
         core_loops=0,
         cuda_graph=False,
         palette=None,
+        shift=1.0,
+        batch_size=1,
+        guides=None,
     ):
         from comfy import model_management as mm
 
+        # The optional inputs are the Sampler's, so saved workflows send all of them.
+        if batch_size > 1:
+            raise ValueError("the grid sampler draws one canvas; set batch_size to 1")
+        if guides is not None:
+            raise ValueError("the grid sampler does not take guides; disconnect them")
         lines = [line.strip() for line in cell_prompts.splitlines() if line.strip()]
         if len(lines) != columns * rows:
             raise ValueError(f"cell_prompts has {len(lines)} lines; {columns} x {rows} cells need {columns * rows}")
@@ -716,6 +735,7 @@ class GridSampler:
             shape=(1, 4, rows * grid.CELL, columns * grid.CELL),
             call=grid.grid_call(backend, windows, len(cells), seam_weight),
             x0_hook=pal.guide(palette),
+            shift=shift,
         )
         image = rgba(pal.snap(x, palette), model.family).float() / 255
         tiles = image.reshape(rows, grid.CELL, columns, grid.CELL, 4).permute(0, 2, 1, 3, 4)

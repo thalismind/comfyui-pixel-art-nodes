@@ -33,6 +33,10 @@ releases may change node inputs and outputs.
 - The example workflows use d62-1211 and its LoRAs (Ghost from `loras/d62-1211/ghost/`, the Tileset LoRA's d62-1211 release). Edit with the Gradients LoRA stays on l62-1204, since the Gradients LoRA has no d62-1211 version yet. The tileset examples draw "grey cobblestones" on "green moss", which shows off the d62-1211 adapter better than grass. Every example image is redrawn on CUDA, and the record of the run is in `verification/comfy-cuda-d62.txt`.
 - The README gives ONNX Runtime 1.18 as the minimum: the ONNX exports are IR version 10.
 
+### Fixed
+
+- Grid and Tileset samplers accept the Sampler's new optional inputs (`shift`, `batch_size`, `guides`), which saved workflows send. `shift` applies to the grid and to tileset sheet mode; plain and compose modes, `batch_size` above 1 and connected guides give a clear error. A new test checks that every node's declared inputs are parameters of its function.
+
 ## [0.1.1] - 2026-12-11
 
 ### Changed
