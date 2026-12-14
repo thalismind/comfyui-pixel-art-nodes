@@ -1,0 +1,11 @@
+# Left out of the Comfy registry package (comfy node publish); the GitHub repo keeps them.
+# Development, CI and verification only: nothing here runs inside ComfyUI.
+.comfyignore
+.github/
+.forgejo/
+scripts/
+tests/
+verification/
+PLAN.md
+# The registry loads the icon and banner from GitHub (pyproject [tool.comfy]).
+docs/registry/

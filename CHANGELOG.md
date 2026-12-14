@@ -7,6 +7,12 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-13
+
+### Changed
+
+- The registry package leaves out development files (`.comfyignore`): CI workflows, `scripts/`, `tests/`, `verification/` and the registry art. The nodes and example workflows are unchanged.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added
