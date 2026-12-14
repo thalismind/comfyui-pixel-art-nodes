@@ -1,6 +1,6 @@
 PASS solstice.api.json (32, 32) RGBA (d62-1211 Turbo 20-step, safetensors)
 PASS prism.api.json (32, 32) RGBA (d62-1211 Turbo 20-step, Solstice Prism 60M encoder)
-PASS onnx.api.json (32, 32) RGBA (d62-1211 Turbo 20-step, int8_dynamic ONNX; needs ONNX Runtime 1.18 or newer)
+PASS onnx.api.json (32, 32) RGBA (d62-1211 Turbo 20-step, int8_dynamic ONNX on onnxruntime-gpu 1.23.2; needs ONNX Runtime 1.18 or newer)
 PASS nyx.api.json (32, 32) RGBA (Nyx 36M base)
 PASS lora.api.json (32, 32) RGBA (d62-1211 Regular model + d62-1211 ghost LoRA 1.0, "spectral style, round apple ...")
 PASS tileset.api.json 16 x (32, 32) RGBA + (128, 128) sheet (d62-1211 Regular model + tileset.safetensors d62-1211, sheet mode, grey cobblestones on green moss, seed 2)
@@ -15,4 +15,4 @@ PASS lospec.api.json (32, 32) RGBA (d62-1211 Regular model, treasure chest seed 
 PASS edit.api.json 2 x (32, 32) RGBA (d62-1211 Regular model, Sampler seed 1 -> Edit rf_inversion eta 0.9 x 3, source = the original prompt)
 PASS edit-gradients.api.json 2 x (32, 32) RGBA (l62-1204 Regular model, Sampler seed 1 -> l62-1204 Gradients LoRA 0.6 -> Edit rf_inversion eta 0.9 x 3)
 PASS shape-first.api.json 4 x (32, 32) RGBA (d62-1211 Turbo 10-step, Structure + Symmetry Guides, batch 32 from seed 2000, Reranker top 4)
-ComfyUI 0.37.0; Python 3.10, torch 2.14.0+cu132, transformers 5.16.1, ONNX Runtime 1.23.2; one NVIDIA RTX A6000 (CUDA), 2026-12-13.
+ComfyUI 0.37.0 container image sha256:4d1e34a44b60c63d89f314b889efc9a5ce323d6cf133cae953d12936c7d7e64a, pack at ff64803; Python 3.10, torch 2.14.0+cu132, transformers 5.16.1, onnxruntime-gpu 1.23.2 (CUDA 12 runtime; TensorRT, CUDA and CPU providers); one NVIDIA RTX A6000 (CUDA), 2026-12-13. All 17 outputs were pixel-identical to the first run, which drew the example images.

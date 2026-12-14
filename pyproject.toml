@@ -1,6 +1,6 @@
 [project]
 name = "comfyui-pixel-art-nodes"
-version = "0.1.1"
+version = "0.2.0"
 description = "Draws 32x32 pixel-art sprites in ComfyUI with the Solstice and Nyx sprite models, without a VAE or KSampler. The pack has a sampler, LoRA loading, Wang tilesets, a region grid for larger scenes, outpaint, edit, prompt blending across frames, palettes (presets, hex lists, reference images, Lospec) and sprite cleanup nodes. Every node has an example workflow in the Templates browser, and models download on first use."
 readme = "README.md"
 license = "Apache-2.0"

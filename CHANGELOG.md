@@ -7,6 +7,8 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### Added
 
 - Solstice 62M d62-1211: six Safetensors checkpoints and 24 ONNX exports, including Turbo 2-step. New model nodes default to d62-1211 Turbo 20-step; existing workflows keep their release.

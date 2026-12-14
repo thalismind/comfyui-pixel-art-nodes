@@ -18,7 +18,7 @@ Tileset examples redrawn (cobblestones on grass) and shown with all 16 tiles.
 
 ## Install
 
-Install **Pixel Art Nodes** from ComfyUI Manager or the Comfy registry (publisher `thalisai`), or `comfy node install comfyui-pixel-art-nodes`. By hand: clone into `ComfyUI/custom_nodes/comfyui-pixel-art-nodes`, run `python -m pip install -r requirements.txt` with ComfyUI's Python, add one ONNX Runtime if you use ONNX, and restart ComfyUI. Drag any PNG in [examples](../examples) onto the canvas to load its workflow.
+Install **Pixel Art Nodes** from ComfyUI Manager or the Comfy registry (publisher `thalisai`), or `comfy node install comfyui-pixel-art-nodes`. By hand: clone into `ComfyUI/custom_nodes/comfyui-pixel-art-nodes`, run `python -m pip install -r requirements.txt` with ComfyUI's Python, add one ONNX Runtime if you use ONNX, and restart ComfyUI. Drag any PNG in [example_workflows](../example_workflows) onto the canvas to load its workflow.
 
 ## Notes
 
