@@ -134,8 +134,21 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 - **Settings:** Regular model, 30 Heun steps (21 are run at strength 0.7), guidance 4, seed 3. Lower strengths (0.55) keep more of the drawing and its sketchiness; 0.85 redraws more of it. The LoRA matters most for rough pen and crayon drawings; clean flat-colour doodles already work without it (remove the LoRA node). Uncoloured line art stays pale at 0.7; for it use `generate.py --strength 0.85 --reference-image ... --reference-until 0.2` from the [Solstice 62M](https://huggingface.co/ThalisAI/solstice-62m-pixel-art) repo.
 - **The example image** was computed with the pack's own code (Connected Corner Chroma Key, Image To Sprite Grid and the Pixel Art Edit sampler on the native d62-1211 Regular model, on the CPU), not through the ComfyUI canvas.
 
+## Equipment swap
+
+| Knight, axe swap, helmet alone, bareheaded, paper doll |
+| :---: |
+| [![Equipment swap: a knight with a sword; the same knight with a battle axe; his helmet alone; the knight bareheaded; the helmet layered back on, with embedded workflow](equipment-swap.png)](equipment-swap.png) |
+
+- The Sampler draws "knight in steel plate armour with a visored helmet, holding a sword" (seed 43).
+- **Swap:** **Pixel Art Item Mask** compares the sprite's caption with "..., holding a battle axe" and marks where the two disagree (the blade), plus the empty pixels within 3 of it (`room`); **Pixel Art Inpaint** redraws only those pixels with the axe caption. Every other pixel is the original's.
+- **Extraction:** a second Item Mask with "...with a golden visored helmet..." (a recolour query finds the item; `room` 0) marks the helmet; **Pixel Art Item Extract** cuts it out, centres it and completes it with "steel knight helmet with a visor" in the helmet's own colours. The mask took the top of the shoulder plates too, so the helmet comes out wide.
+- **Paper doll:** Inpaint with "..., bare head with short brown hair, ..." on the helmet mask gives the bareheaded knight, and **Pixel Art Paper Doll** layers the extracted helmet (`layer` output, `front`) back on. Hats and helmets remove cleanly; held weapons usually come back on removal (the hand implies them).
+- Recolours: Item Mask `colour` set to the old colour, then Inpaint at `strength` 0.85 with `keep_silhouette`.
+- **Limits:** recolours and weapon swaps are reliable; headgear swaps and additions are weak; held weapons cannot be removed; thin items (staff, whip) extract poorly; worn clothing is never removed (the character stays clothed).
+
 ## Canvas and API JSON
 
-Canvas JSON alternatives: [Solstice](solstice.json), [Solstice with Prism 60M](prism.json), [Solstice ONNX](onnx.json), [Nyx](nyx.json), [LoRA](lora.json), [LoRA strength](lora-gold.json), [tileset](tileset.json), [tileset, compose mode](tileset-compose.json), [jungle trees](jungle-trees.json), [seasons village](seasons-village.json), [tall figure](knight-tall.json), [palette](palette.json), [Lospec palette](lospec.json), [edit](edit.json), [edit with the Gradients LoRA](edit-gradients.json), [outpaint](outpaint-cottage.json), [prompt blend](seasons-gradient.json), [shape first](shape-first.json), [idle animation](idle-animation.json), [doodle to sprite](doodle-to-sprite.json).
+Canvas JSON alternatives: [Solstice](solstice.json), [Solstice with Prism 60M](prism.json), [Solstice ONNX](onnx.json), [Nyx](nyx.json), [LoRA](lora.json), [LoRA strength](lora-gold.json), [tileset](tileset.json), [tileset, compose mode](tileset-compose.json), [jungle trees](jungle-trees.json), [seasons village](seasons-village.json), [tall figure](knight-tall.json), [palette](palette.json), [Lospec palette](lospec.json), [edit](edit.json), [edit with the Gradients LoRA](edit-gradients.json), [outpaint](outpaint-cottage.json), [prompt blend](seasons-gradient.json), [shape first](shape-first.json), [idle animation](idle-animation.json), [doodle to sprite](doodle-to-sprite.json), [equipment swap](equipment-swap.json).
 
 Each example also has a ComfyUI **API-format prompt** in [api/](api/) (`example_workflows/api/<name>.api.json`): submit the JSON as the `prompt` field of a `/prompt` request to your own ComfyUI instance. The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](../verification/).

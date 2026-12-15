@@ -1348,3 +1348,9 @@ from .idle_nodes import IdleAnimation, SaveGif  # noqa: E402
 
 NODE_CLASS_MAPPINGS.update(PixelArtIdleAnimation=IdleAnimation, PixelArtSaveGif=SaveGif)
 NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtIdleAnimation="Pixel Art Idle Animation", PixelArtSaveGif="Pixel Art Save GIF")
+
+from .equip_nodes import NODE_CLASS_MAPPINGS as _EQUIP_NODES  # noqa: E402
+from .equip_nodes import NODE_DISPLAY_NAME_MAPPINGS as _EQUIP_NAMES  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(_EQUIP_NODES)
+NODE_DISPLAY_NAME_MAPPINGS.update(_EQUIP_NAMES)

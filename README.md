@@ -59,11 +59,12 @@ With the pack installed, every example is in ComfyUI's Templates browser (Templa
 - **Palette:** **Pixel Art Palette** makes a palette from a preset, a `#rrggbb` list, a reference image or the Lospec palette list, and guides or snaps the samplers to it. Details: [example_workflows/README.md#palette](example_workflows/README.md#palette)
 - **Edit:** **Pixel Art Edit** redraws an existing 32×32 sprite with a new prompt; what the prompt does not change stays almost pixel for pixel. The second example edits with the [Gradients LoRA](https://huggingface.co/ThalisAI/solstice-gradients-lora). Details: [example_workflows/README.md#edit](example_workflows/README.md#edit)
 
-| Shape first: top 4 of 32 |
-|:---:|
-| [![Shape first: four wooden shields with iron rims in a pointed heater-shield shape, the best 4 of 32 drawn into a shield silhouette with symmetry and reranked, with embedded workflow](example_workflows/shape-first.png)](example_workflows/shape-first.png) |
+| Shape first: top 4 of 32 | Equipment swap and extraction |
+|:---:|:---:|
+| [![Shape first: four wooden shields with iron rims in a pointed heater-shield shape, the best 4 of 32 drawn into a shield silhouette with symmetry and reranked, with embedded workflow](example_workflows/shape-first.png)](example_workflows/shape-first.png) | [![Equipment swap: a knight with a sword; the same knight with a battle axe; his helmet alone; the knight bareheaded; the helmet layered back on, with embedded workflow](example_workflows/equipment-swap.png)](example_workflows/equipment-swap.png) |
 
 - **Shape first:** **Pixel Art Structure Guide** (a shield silhouette) and **Symmetry Guide** steer 32 sprites from Turbo 10-step, and **Pixel Art Reranker** keeps the best 4: "round wooden shield" comes out as heater shields. Details: [example_workflows/README.md#shape-first](example_workflows/README.md#shape-first)
+- **Equipment swap:** **Pixel Art Item Mask** finds an item from a changed caption, **Pixel Art Inpaint** redraws only those pixels (a sword becomes a battle axe, the rest of the knight unchanged), **Pixel Art Item Extract** lifts the helmet off as its own sprite and **Pixel Art Paper Doll** layers it back on the bareheaded knight. Recolours and weapon swaps are reliable; headgear swaps are weak, held weapons cannot be removed and worn clothing is never removed. Details: [example_workflows/README.md#equipment-swap](example_workflows/README.md#equipment-swap)
 
 | Idle animation: frames | Idle animation: GIF |
 |:---:|:---:|
@@ -174,6 +175,7 @@ All 18 example workflows, on d62-1211, ran through ComfyUI's HTTP API on one NVI
 - **Formats and LoRA files:** [docs/nodes.md#formats](docs/nodes.md#formats)
 - **Guides** (Structure Guide, Symmetry Guide, Autoguidance), **Item Set Sampler**, **Reranker**, **Edit `flowedit`**, **Recolour** and **Atlas / Atlas Split**: [docs/nodes.md#guides](docs/nodes.md#guides)
 - **Experimental sprite cleanup** (grid and outline-aware downsampling, border repair, chroma key, silhouette masks): [docs/nodes.md#experimental-sprite-cleanup](docs/nodes.md#experimental-sprite-cleanup)
+- **Equipment** (Item Mask, Inpaint, Item Extract, Paper Doll: settings and limits): [docs/nodes.md#equipment-item-mask-inpaint-item-extract-paper-doll](docs/nodes.md#equipment-item-mask-inpaint-item-extract-paper-doll)
 - **9-Patch Border** and **Border Preset** (a 9-slice border inside the canvas or around it, tiled or stretched with nearest sampling): [docs/nodes.md#9-patch-border](docs/nodes.md#9-patch-border)
 - **Idle Animation** (modes, masks, strengths, blink and accent prompts) and **Save GIF**: [docs/nodes.md#idle-animation](docs/nodes.md#idle-animation)
 
