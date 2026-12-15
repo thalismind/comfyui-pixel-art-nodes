@@ -167,6 +167,16 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 - **Example:** the d62-1211 Regular model, "knight in silver armour with a red cape, holding a sword, <view>", seed 42, all five views. The back keeps the red cape and the plumed helmet; the side views lean toward three-quarter, as the model draws them for this seed. Save Image writes the sheet and the five views.
 - If one view comes out wrong for a seed, reroll just that view (`reroll` `back: 1`). Connect your own 32×32 sprite to `front` to turn an existing sprite. Inputs and limits: [docs/nodes.md#turnaround](../docs/nodes.md#turnaround). PyTorch only: no ONNX.
 
+## Expression sheet
+
+| Expression sheet: neutral, happy, sad, angry, surprised, scared, laughing, sleepy |
+| :---: |
+| [![Pixel Art Expression Sheet: a red-haired woman's portrait in eight expressions, neutral, happy, sad with tears, angry with furrowed brows, surprised, scared, laughing with closed eyes and sleepy, hair and dress identical in every cell, with embedded workflow](expression-sheet.png)](expression-sheet.png) |
+
+- **Pixel Art Expression Sheet** draws the neutral sprite, finds its face with DiffEdit (the model's predictions under the neutral prompt and each expression prompt differ at the eyes, brows and mouth), draws every expression from the same seed with reference attention to the neutral sprite, pastes each inside the face mask and snaps it to the neutral sprite's colours. Outputs: `frames` (a batch), `transparency`, `sheet` (left to right in the `expressions` order), `face_mask` and `prompts`.
+- **Example:** the d62-1211 Regular model with the [Portrait LoRA](https://huggingface.co/ThalisAI/solstice-portrait-lora) at 1.0 (save `portrait.safetensors` from that repository into `ComfyUI/models/loras/`), "portrait, adult woman, pale skin, long red hair, green dress, <expression>, front view, facing the viewer", seed 42, the eight default expressions with the default face-part words. Sad gets tears, angry furrowed brows, laughing and sleepy closed eyes; the hair and the dress are the same pixels in every cell. Save Image writes the sheet and the eight frames. The image was rendered on a CUDA GPU with the node's code outside a ComfyUI server.
+- Connect your own 32×32 sprite to `image` and give its caption with `<expression>`; edit the word table for other expressions (`winking: winking, one eye closed`); `reroll` `sad: 1` redraws one cell. On full-body sprites only neutral, angry, surprised and eyes closed read. Inputs and limits: [docs/nodes.md#expression-sheet](../docs/nodes.md#expression-sheet). PyTorch only: no ONNX.
+
 ## Enemy tiers
 
 | Enemy tiers: green, blue, red, purple, gold, with flames |
@@ -201,6 +211,6 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 
 ## Canvas and API JSON
 
-Canvas JSON alternatives: [Solstice](solstice.json), [Solstice with Prism 60M](prism.json), [Solstice ONNX](onnx.json), [Nyx](nyx.json), [LoRA](lora.json), [LoRA strength](lora-gold.json), [tileset](tileset.json), [tileset, compose mode](tileset-compose.json), [jungle trees](jungle-trees.json), [seasons village](seasons-village.json), [tall figure](knight-tall.json), [palette](palette.json), [Lospec palette](lospec.json), [edit](edit.json), [edit with the Gradients LoRA](edit-gradients.json), [outpaint](outpaint-cottage.json), [prompt blend](seasons-gradient.json), [shape first](shape-first.json), [idle animation](idle-animation.json), [doodle to sprite](doodle-to-sprite.json), [equipment swap](equipment-swap.json), [turnaround](turnaround.json), [enemy tiers](enemy-tiers.json), [game-jam kit](game-jam-kit.json), [walk cycle](walk-cycle.json).
+Canvas JSON alternatives: [Solstice](solstice.json), [Solstice with Prism 60M](prism.json), [Solstice ONNX](onnx.json), [Nyx](nyx.json), [LoRA](lora.json), [LoRA strength](lora-gold.json), [tileset](tileset.json), [tileset, compose mode](tileset-compose.json), [jungle trees](jungle-trees.json), [seasons village](seasons-village.json), [tall figure](knight-tall.json), [palette](palette.json), [Lospec palette](lospec.json), [edit](edit.json), [edit with the Gradients LoRA](edit-gradients.json), [outpaint](outpaint-cottage.json), [prompt blend](seasons-gradient.json), [shape first](shape-first.json), [idle animation](idle-animation.json), [doodle to sprite](doodle-to-sprite.json), [equipment swap](equipment-swap.json), [turnaround](turnaround.json), [enemy tiers](enemy-tiers.json), [game-jam kit](game-jam-kit.json), [walk cycle](walk-cycle.json), [expression sheet](expression-sheet.json).
 
 Each example also has a ComfyUI **API-format prompt** in [api/](api/) (`example_workflows/api/<name>.api.json`): submit the JSON as the `prompt` field of a `/prompt` request to your own ComfyUI instance. The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](../verification/).

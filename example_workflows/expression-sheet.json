@@ -1,0 +1,310 @@
+{
+  "last_node_id": 6,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "PixelArtModelPicker",
+      "pos": [
+        20,
+        30
+      ],
+      "size": [
+        300,
+        150
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtModelPicker"
+      },
+      "widgets_values": [
+        "Solstice",
+        "d62-1211",
+        "safetensors",
+        "teacher"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "PixelArtLoRA",
+      "pos": [
+        20,
+        220
+      ],
+      "size": [
+        300,
+        110
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtLoRA"
+      },
+      "widgets_values": [
+        "portrait.safetensors",
+        1.0
+      ],
+      "title": "Pixel Art LoRA (portrait, trigger: portrait)"
+    },
+    {
+      "id": 3,
+      "type": "PixelArtTextEncoderLoader",
+      "pos": [
+        20,
+        370
+      ],
+      "size": [
+        300,
+        80
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtTextEncoderLoader"
+      },
+      "widgets_values": [
+        "Solstice (HF cache)"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "PixelArtExpressionSheet",
+      "pos": [
+        380,
+        30
+      ],
+      "size": [
+        420,
+        720
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 2
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 3
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "face_mask",
+          "type": "MASK",
+          "link": null,
+          "shape": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "frames",
+          "type": "IMAGE",
+          "links": [
+            5
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        },
+        {
+          "name": "sheet",
+          "type": "IMAGE",
+          "links": [
+            4
+          ]
+        },
+        {
+          "name": "face_mask",
+          "type": "MASK",
+          "links": []
+        },
+        {
+          "name": "prompts",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtExpressionSheet"
+      },
+      "widgets_values": [
+        "portrait, adult woman, pale skin, long red hair, green dress, <expression>, front view, facing the viewer",
+        "neutral, happy, sad, angry, surprised, scared, laughing, sleepy",
+        "neutral: neutral\nhappy: smiling, happy\nsad: sad, frowning, teary eyes\nangry: angry, frowning, furrowed brows, gritted teeth\nsurprised: surprised, wide eyes, open mouth\nscared: scared, wide eyes, worried, open mouth\nlaughing: laughing, eyes closed, wide open mouth\nsleepy: sleepy, eyes closed",
+        42,
+        "fixed",
+        0,
+        4.0,
+        "reference",
+        0.35,
+        0.0,
+        true,
+        "",
+        "checkpoint",
+        "pixel_art_uniform",
+        0
+      ]
+    },
+    {
+      "id": 5,
+      "type": "SaveImage",
+      "pos": [
+        840,
+        30
+      ],
+      "size": [
+        520,
+        200
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 4
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "expressions/portrait-sheet"
+      ]
+    },
+    {
+      "id": 6,
+      "type": "SaveImage",
+      "pos": [
+        840,
+        280
+      ],
+      "size": [
+        520,
+        300
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 5
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "expressions/portrait"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      2,
+      2,
+      0,
+      4,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      1,
+      "CLIP"
+    ],
+    [
+      4,
+      4,
+      2,
+      5,
+      0,
+      "IMAGE"
+    ],
+    [
+      5,
+      4,
+      0,
+      6,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}
