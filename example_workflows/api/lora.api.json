@@ -15,7 +15,7 @@
         "6",
         0
       ],
-      "prompt": "spectral style, round apple with a brown stem and one green leaf, front view",
+      "prompt": "spectral style, round red apple with a brown stem and one green leaf, front view",
       "clip": [
         "5",
         0
@@ -46,7 +46,7 @@
         "3",
         0
       ],
-      "filename_prefix": "PixelArt-lora-ghost"
+      "filename_prefix": "PixelArt-lora-spectral"
     }
   },
   "5": {
@@ -62,7 +62,7 @@
         "1",
         0
       ],
-      "adapter": "ghost.safetensors",
+      "adapter": "spectral.safetensors",
       "strength": 1.0
     }
   }

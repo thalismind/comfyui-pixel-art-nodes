@@ -21,9 +21,9 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 
 | LoRA |
 | :---: |
-| [![Solstice Regular with the ghost LoRA: a ghostly apple sprite with embedded workflow](lora.png)](lora.png) |
+| [![Solstice Regular with the Spectral LoRA: a spectral apple sprite with embedded workflow](lora.png)](lora.png) |
 
-- **LoRA:** the d62-1211 Regular model with its Ghost LoRA (trigger `spectral style`). Save `loras/d62-1211/ghost/lora.safetensors` from [Solstice](https://huggingface.co/ThalisAI/solstice-62m-pixel-art) as `ComfyUI/models/loras/ghost.safetensors`.
+- **LoRA:** the d62-1211 Regular model with the Spectral LoRA (trigger `spectral style`). Save `spectral.safetensors` from [Solstice Spectral LoRA](https://huggingface.co/ThalisAI/solstice-spectral-lora) into `ComfyUI/models/loras/`.
 
 ### LoRA strength
 

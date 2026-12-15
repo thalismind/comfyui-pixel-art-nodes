@@ -13,6 +13,7 @@ releases may change node inputs and outputs.
 
 ### Changed
 
+- The README's LoRA table lists Spectral, Cyberpunk, Watercolour and Alien Vines; the **LoRA** example's prompt names the apple's colour, which Spectral overrides.
 - Edit with the Gradients LoRA uses d62-1211 and the d62-1211 Gradients LoRA, at strength 0.8 (was l62-1204 at 0.6).
 
 ## [0.2.1] - 2026-12-13
@@ -44,7 +45,7 @@ releases may change node inputs and outputs.
 ### Changed
 
 - Pinned upstream revisions bumped: Solstice 62M to `3a45a73` (same weights and code, cleaned file metadata), Solstice Prism 60M to `c1ad992` and Prism 140M to `e8585ad` (Prism v2: new weights and ONNX files, 57,785 table rows). A Prism folder that is already complete is not downloaded again: delete it to get v2.
-- The example workflows use d62-1211 and its LoRAs (Ghost from `loras/d62-1211/ghost/`, the Tileset LoRA's d62-1211 release). Edit with the Gradients LoRA stays on l62-1204, since the Gradients LoRA has no d62-1211 version yet. The tileset examples draw "grey cobblestones" on "green moss", which shows off the d62-1211 adapter better than grass. Every example image is redrawn on CUDA, and the record of the run is in `verification/comfy-cuda-d62.txt`.
+- The example workflows use d62-1211 and its LoRAs (Spectral from [its own repository](https://huggingface.co/ThalisAI/solstice-spectral-lora), which replaces Ghost, the Tileset LoRA's d62-1211 release). Edit with the Gradients LoRA stays on l62-1204, since the Gradients LoRA has no d62-1211 version yet. The tileset examples draw "grey cobblestones" on "green moss", which shows off the d62-1211 adapter better than grass. Every example image is redrawn on CUDA, and the record of the run is in `verification/comfy-cuda-d62.txt`.
 - The README gives ONNX Runtime 1.18 as the minimum: the ONNX exports are IR version 10.
 
 ### Fixed

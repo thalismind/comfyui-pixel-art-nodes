@@ -35,10 +35,10 @@ With the pack installed, every example is in ComfyUI's Templates browser (Templa
 
 | LoRA | LoRA strength: none, 0.5, 1.0 | Tileset, sheet mode | Tileset, compose mode |
 |:---:|:---:|:---:|:---:|
-| [![Solstice Regular with the ghost LoRA: a ghostly apple sprite with embedded workflow](example_workflows/lora.png)](example_workflows/lora.png) | [![Gold LoRA strength: one red mushroom drawn with no LoRA, then with the Gold LoRA at strength 0.5 and 1.0, with embedded workflow](example_workflows/lora-gold.png)](example_workflows/lora-gold.png) | [![Tileset sheet mode: grey cobblestones on green moss, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](example_workflows/tileset.png)](example_workflows/tileset.png) | [![Tileset compose mode: grey cobblestones on green moss, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](example_workflows/tileset-compose.png)](example_workflows/tileset-compose.png) |
+| [![Solstice Regular with the Spectral LoRA: a spectral apple sprite with embedded workflow](example_workflows/lora.png)](example_workflows/lora.png) | [![Gold LoRA strength: one red mushroom drawn with no LoRA, then with the Gold LoRA at strength 0.5 and 1.0, with embedded workflow](example_workflows/lora-gold.png)](example_workflows/lora-gold.png) | [![Tileset sheet mode: grey cobblestones on green moss, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](example_workflows/tileset.png)](example_workflows/tileset.png) | [![Tileset compose mode: grey cobblestones on green moss, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](example_workflows/tileset-compose.png)](example_workflows/tileset-compose.png) |
 
 - **Solstice, Prism, ONNX, Nyx:** one golden crown from each model family, weight format and text encoder, with the workflow's measured peak VRAM. Details: [example_workflows/README.md#basic-sprites](example_workflows/README.md#basic-sprites)
-- **LoRA:** the d62-1211 Regular model with its ghost LoRA (trigger `spectral style`). Details: [example_workflows/README.md#lora](example_workflows/README.md#lora)
+- **LoRA:** the d62-1211 Regular model with the [Spectral LoRA](https://huggingface.co/ThalisAI/solstice-spectral-lora) (trigger `spectral style`). Details: [example_workflows/README.md#lora](example_workflows/README.md#lora)
 - **LoRA strength:** one prompt and seed drawn three times: without a LoRA, and with the [Gold LoRA](https://huggingface.co/ThalisAI/solstice-gold-lora) (trigger `solid gold`) at strength 0.5 and 1.0. Details: [example_workflows/README.md#lora-strength](example_workflows/README.md#lora-strength)
 - **Tileset:** the **Pixel Art Tileset Sampler** draws 16 terrain tiles from two material names, with the [Solstice Tileset LoRA](https://huggingface.co/ThalisAI/solstice-tileset-lora), in sheet, compose or plain mode. Details: [example_workflows/README.md#tileset](example_workflows/README.md#tileset)
 
@@ -82,7 +82,7 @@ Loader and sampler options, formats, LoRA files and the cleanup nodes are descri
 
 ## LoRAs
 
-About twenty LoRAs are published for Solstice d62-1211: styles, materials, characters, portraits and tilesets. Download a LoRA's `.safetensors` file into `ComfyUI/models/loras/`, add **Pixel Art LoRA** right after **Pixel Art Model**, and put the trigger at the start of the prompt. A few to start with:
+More than twenty-five LoRAs are published for Solstice d62-1211: styles, materials, characters, portraits and tilesets. Download a LoRA's `.safetensors` file into `ComfyUI/models/loras/`, add **Pixel Art LoRA** right after **Pixel Art Model**, and put the trigger at the start of the prompt. A few to start with:
 
 | LoRA | File | Trigger | What it does |
 |---|---|---|---|
@@ -91,6 +91,10 @@ About twenty LoRAs are published for Solstice d62-1211: styles, materials, chara
 | [Rarity](https://huggingface.co/ThalisAI/solstice-rarity-lora) | `rarity.safetensors` | `common rarity glow`, `rare rarity glow`, `epic rarity glow` or `legendary rarity glow` | item rarity glows, four tiers in one LoRA |
 | [Tarot](https://huggingface.co/ThalisAI/solstice-tarot-lora) | `tarot.safetensors` | `tarot card` | the subject on a framed tarot card |
 | [White Outline](https://huggingface.co/ThalisAI/solstice-white-outline-lora) | `white-outline.safetensors` | `white outline` | a clean white border around the sprite, like a sticker |
+| [Spectral](https://huggingface.co/ThalisAI/solstice-spectral-lora) | `spectral.safetensors` | `spectral style` | a see-through lavender spirit form of the subject, with drifting wisps |
+| [Cyberpunk](https://huggingface.co/ThalisAI/solstice-cyberpunk-lora) | `cyberpunk.safetensors` | `cyberpunk neon glow style` | a black body traced in cyan and hot-pink neon; 0.5 keeps the subject's colours with neon trim |
+| [Watercolour](https://huggingface.co/ThalisAI/solstice-watercolour-lora) | `watercolour.safetensors` | `watercolour` | loose washes with no black outline |
+| [Alien Vines](https://huggingface.co/ThalisAI/solstice-alien-vines-lora) | `alien-vines.safetensors` | `alien vines and glowing pearls` | teal moss, violet vines and pale glowing pearls growing over the sprite |
 | [Portrait](https://huggingface.co/ThalisAI/solstice-portrait-lora) | `portrait.safetensors` | `portrait` | head-and-shoulders portraits with an expression and a direction |
 | [Tifa](https://huggingface.co/ThalisAI/solstice-tifa-lora) | `tifa.safetensors` | `Tifa Lockhart` | one of several character LoRAs; `game proportions` or `film proportions` after the name picks the build |
 | [Tileset](https://huggingface.co/ThalisAI/solstice-tileset-lora) | `tileset.safetensors` | two material names | 16-tile terrain sets, with **Pixel Art Tileset Sampler** |

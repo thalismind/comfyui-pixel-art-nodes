@@ -75,7 +75,7 @@
         "Node name for S&R": "PixelArtClipEncode"
       },
       "widgets_values": [
-        "spectral style, round apple with a brown stem and one green leaf, front view"
+        "spectral style, round red apple with a brown stem and one green leaf, front view"
       ]
     },
     {
@@ -156,7 +156,7 @@
         "Node name for S&R": "SaveImage"
       },
       "widgets_values": [
-        "PixelArt-lora-ghost"
+        "PixelArt-lora-spectral"
       ]
     },
     {
@@ -225,10 +225,10 @@
         "Node name for S&R": "PixelArtLoRA"
       },
       "widgets_values": [
-        "ghost.safetensors",
+        "spectral.safetensors",
         1.0
       ],
-      "title": "Pixel Art LoRA (ghost, trigger: spectral style)"
+      "title": "Pixel Art LoRA (spectral, trigger: spectral style)"
     }
   ],
   "links": [
