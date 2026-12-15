@@ -62,5 +62,17 @@ class WorkflowWidgetTests(unittest.TestCase):
                         self.assertTrue(fits(kind, value), f"{name} ({kind}) holds {value!r}")
 
 
+    def test_png_embeds_the_canvas(self):
+        """Dragging an example PNG onto the canvas loads its embedded workflow, so it must be the shipped JSON."""
+        from PIL import Image
+
+        for path in sorted(EXAMPLES.glob("*.png")):
+            canvas = path.with_suffix(".json")
+            if not canvas.exists():
+                continue
+            with self.subTest(png=path.name), Image.open(path) as image:
+                self.assertEqual(json.loads(image.info["workflow"]), json.loads(canvas.read_text()))
+
+
 if __name__ == "__main__":
     unittest.main()
