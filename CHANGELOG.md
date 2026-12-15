@@ -7,6 +7,8 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-15
+
 ### Changed
 
 - Model and encoder downloads (Pixel Art Model, Text Encoder Loader with `allow_download`) now go through `huggingface_hub` (`hf_hub_download` into the same folders) instead of the pack's own HTTP code, so `HF_TOKEN`, `HF_ENDPOINT`, `HF_HOME`, `HF_HUB_OFFLINE`, retries, resumed partial downloads and Xet storage work as in other Hugging Face tools. Files keep their paths (`models/pixel_art/<release path>`, `models/text_encoders/<repo name>/`), files that are already there are used without a network call, and new files are still checked against the Hub's size and SHA-256 at the pinned revisions. The Hub library keeps its bookkeeping in a `.cache/huggingface` folder beside the files. Byte progress and interrupts during a download need `huggingface_hub` 1.1 or later; older versions download with progress at the start and end only.
