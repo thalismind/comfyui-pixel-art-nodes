@@ -122,17 +122,6 @@ BEARDS = ("", "", "beard", "moustache")  # men only
 VIEW = "standing, front view, facing the viewer"
 NONE_WORDS = {"", "none", "no", "nothing", "-"}
 
-# Adults only, clothed, described by appearance: these words are refused in the theme and the attribute lists.
-MINOR_WORDS = ("child", "children", "kid", "kids", "teen", "teens", "teenage", "teenager", "young", "youth", "girl",
-               "girls", "boy", "boys", "baby", "babies", "toddler", "minor", "minors", "schoolgirl",
-               "schoolboy", "underage", "loli", "shota", "infant")
-UNDRESS_WORDS = ("nude", "naked", "topless", "bottomless", "shirtless", "underwear", "lingerie", "bikini", "undressed",
-                 "nsfw", "bare chest", "bare-chested", "panties", "bra")
-ETHNICITY_WORDS = ("asian", "african", "european", "caucasian", "latino", "latina", "hispanic", "arab", "arabic",
-                   "indian", "native american", "middle eastern", "black person", "white person", "black woman",
-                   "black man", "white woman", "white man", "ethnic", "race")
-GREEN_SKIN = ("olive skin", "olive")  # draws green skin on d62-1211; replaced by light brown
-
 # A pale peach to deep brown ramp: added to a palette lock that lacks it, so pale and light skin do not turn yellow.
 SKIN_RAMP = ((252, 224, 200), (240, 196, 160), (224, 168, 124), (198, 138, 92), (168, 108, 68), (138, 84, 52),
              (106, 62, 38), (74, 42, 28))
@@ -149,16 +138,6 @@ DEDUPE = ("auto", "siglip", "silhouette+colour", "off")
 # ---------------------------------------------------------------- themes and attribute lists
 
 
-def check_words(text, where):
-    """Refuse minors, undress and ethnicity words (whole words) in theme or attribute text."""
-    low = " " + re.sub(r"[^a-z\- ]+", " ", text.lower()) + " "
-    for words, why in ((MINOR_WORDS, "draws adults only"), (UNDRESS_WORDS, "keeps every NPC clothed"),
-                       (ETHNICITY_WORDS, "describes people by skin and hair, not ethnicity")):
-        for w in words:
-            if f" {w} " in low:
-                raise ValueError(f"Pixel Art NPC Crowd {why}: remove {w!r} from {where}")
-
-
 def parse_list(text, name, allow_none=False):
     """'a, b, c' (or one per line) -> [values]; 'none' entries become '' when allow_none."""
     raw = [s.strip() for s in re.split(r"[,\n]", text or "") if s.strip() or allow_none]
@@ -173,7 +152,6 @@ def parse_list(text, name, allow_none=False):
         if allow_none:
             return [""]
         raise ValueError(f"Pixel Art NPC Crowd: {name} needs at least one value")
-    check_words(", ".join(out), name)
     return out
 
 
@@ -189,16 +167,10 @@ def attributes(**lists):
     skins = []
     for s in out["skins"]:
         low = s.lower()
-        if low in GREEN_SKIN:
-            notes.append(f"skins: {s!r} draws green skin on d62-1211; using 'light brown skin'")
-            s = "light brown skin"
-        elif "skin" not in low:
+        if "skin" not in low:
             s = f"{s} skin"
         skins.append(s)
     out["skins"] = skins
-    for g in out["genders"]:
-        if g.lower() not in ("woman", "man"):
-            notes.append(f"genders: {g!r} is drawn as given; 'woman' and 'man' keep every NPC an adult")
     return out, notes
 
 
@@ -218,7 +190,6 @@ def parse_theme(text):
         if key in PRESETS:
             out += PRESETS[key]
             continue
-        check_words(line, f"theme line {n}")
         if ":" in line:
             prof, rest = (s.strip() for s in line.split(":", 1))
         else:

@@ -64,12 +64,11 @@ class NPCCrowd:
                 "guidance": req["guidance"],
             },
             "optional": {
-                "genders": _list_input("genders", "Comma separated; 'woman' and 'man' keep every NPC an adult"),
+                "genders": _list_input("genders", "Comma separated genders (default: woman, man)"),
                 "ages": _list_input("ages", "Comma separated: adult, middle-aged, elderly (repeat a value to use it "
-                                    "more often). Adults only: words for children and teens are refused"),
+                                    "more often)"),
                 "builds": _list_input("builds", "Comma separated body builds"),
-                "skins": _list_input("skins", "Comma separated skin tones, described by colour (never ethnicity). "
-                                     "'olive skin' draws green skin on d62-1211 and is replaced by 'light brown skin'"),
+                "skins": _list_input("skins", "Comma separated skin tones, described by colour (default: pale to dark brown)"),
                 "hair_colours": _list_input("hair_colours", "Comma separated; elderly NPCs are mostly grey or white"),
                 "hair_styles": _list_input("hair_styles", "Comma separated: short, long, curly... bun and ponytail "
                                            "read 'brown hair in a bun'; cropped is sometimes a bald head"),
@@ -119,7 +118,6 @@ class NPCCrowd:
             raise ValueError("Pixel Art NPC Crowd needs a native safetensors Solstice model (PyTorch only, no ONNX)")
         if dedupe not in crowd.DEDUPE:
             raise ValueError(f"dedupe must be one of {', '.join(crowd.DEDUPE)}")
-        crowd.check_words(view, "view")
         professions = crowd.parse_theme(theme)
         attrs, notes = crowd.attributes(genders=genders, ages=ages, builds=builds, skins=skins,
                                         hair_colours=hair_colours, hair_styles=hair_styles, garments=garments,

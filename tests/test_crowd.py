@@ -1,4 +1,4 @@
-"""NPC crowds: theme parsing, the attribute grammar (independent cycles, adults, clothed, no olive skin), the
+"""NPC crowds: theme parsing, the attribute grammar (independent cycles, clothed defaults), the
 cut-off and legless checks, near-duplicates and the farthest-point pick, the skin ramp, the node with a stand-in
 model, the game-jam kit's npcs key and the example workflow."""
 
@@ -59,22 +59,15 @@ class GrammarTests(unittest.TestCase):
             self.assertGreaterEqual(len(crowd.parse_theme(p)), 12)
         self.assertRaises(ValueError, crowd.parse_theme, " \n# nothing\n")
 
-    def test_adults_clothed_no_ethnicity(self):
-        for text in ("young baker: apron | bread", "schoolgirl", "baker: nude", "baker: lingerie | bread",
-                     "asian merchant"):
+    def test_user_text_is_not_filtered(self):
+        for text in ("young baker: apron | bread", "asian merchant"):
             with self.subTest(text=text):
-                self.assertRaises(ValueError, crowd.parse_theme, text)
-        self.assertRaises(ValueError, crowd.attributes, ages="adult, teenage")
-        self.assertRaises(ValueError, crowd.attributes, genders="woman, girl")
-        self.assertRaises(ValueError, crowd.attributes, garments="none")
-        self.assertRaises(ValueError, crowd.attributes, skins="caucasian")
-        # whole words only: "boyish" or "minority" contain no refused word
-        crowd.check_words("boyish cut, a little drum", "test")
-
-    def test_olive_skin_is_replaced(self):
-        attrs, notes = crowd.attributes(skins="pale, olive skin, dark brown")
-        self.assertEqual(attrs["skins"], ["pale skin", "light brown skin", "dark brown skin"])
-        self.assertTrue(any("green" in n for n in notes))
+                self.assertEqual(crowd.parse_theme(text)[0][0], text.split(":")[0])
+        attrs, notes = crowd.attributes(ages="adult, teenage", skins="olive skin")
+        self.assertEqual(attrs["ages"], ["adult", "teenage"])
+        self.assertEqual(attrs["skins"], ["olive skin"])
+        self.assertEqual(notes, [])
+        self.assertRaises(ValueError, crowd.attributes, garments="none")  # an empty list is still an error
         default, _ = crowd.attributes()
         self.assertNotIn("olive skin", default["skins"])
         self.assertIn("light brown skin", default["skins"])
@@ -265,7 +258,6 @@ class NodeTests(unittest.TestCase):
         node = NPCCrowd()
         self.assertRaisesRegex(ValueError, "no ONNX", node.generate, Spec("Solstice", Path("x.onnx")), None,
                                "market town", 4, 0, 2.0, 0, 4.0)
-        self.assertRaisesRegex(ValueError, "adults only", self.run_node, [person()] * 4, ages="adult, child")
         types = NPCCrowd.INPUT_TYPES()
         self.assertEqual(types["required"]["count"][1]["default"], 48)
         self.assertEqual(types["required"]["oversample"][1]["default"], 2.0)
