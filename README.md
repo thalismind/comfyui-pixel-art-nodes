@@ -65,6 +65,12 @@ With the pack installed, every example is in ComfyUI's Templates browser (Templa
 
 - **Shape first:** **Pixel Art Structure Guide** (a shield silhouette) and **Symmetry Guide** steer 32 sprites from Turbo 10-step, and **Pixel Art Reranker** keeps the best 4: "round wooden shield" comes out as heater shields. Details: [example_workflows/README.md#shape-first](example_workflows/README.md#shape-first)
 
+| Idle animation: frames | Idle animation: GIF |
+|:---:|:---:|
+| [![Pixel Art Idle Animation: a black cat sitting, four frames: the base twice, the upper body 1 px lower, then the same with one eye closed, with embedded workflow](example_workflows/idle-animation.png)](example_workflows/idle-animation.png) | ![Pixel Art Idle Animation: the black cat loop as an animated GIF at 6 fps](example_workflows/idle-animation.gif) |
+
+- **Idle animation:** **Pixel Art Idle Animation** turns one sprite into a 4-frame idle loop (breathing and a blink, a bob, a flickering flame, a bubbling potion or a swaying plant) that keeps the sprite's pixels and colours, and **Pixel Art Save GIF** writes it as a transparent GIF. Details: [example_workflows/README.md#idle-animation](example_workflows/README.md#idle-animation)
+
 VRAM is each workflow's measured peak GPU memory as shipped, rounded up to the next GB; how to lower it: [example_workflows/README.md#vram](example_workflows/README.md#vram). Canvas JSON and API-format prompts for every example: [example_workflows/README.md#canvas-and-api-json](example_workflows/README.md#canvas-and-api-json).
 
 ## Setup
@@ -163,6 +169,7 @@ All 18 example workflows, on d62-1211, ran through ComfyUI's HTTP API on one NVI
 - **Guides** (Structure Guide, Symmetry Guide, Autoguidance), **Item Set Sampler**, **Reranker**, **Edit `flowedit`**, **Recolour** and **Atlas / Atlas Split**: [docs/nodes.md#guides](docs/nodes.md#guides)
 - **Experimental sprite cleanup** (grid and outline-aware downsampling, border repair, chroma key, silhouette masks): [docs/nodes.md#experimental-sprite-cleanup](docs/nodes.md#experimental-sprite-cleanup)
 - **9-Patch Border** and **Border Preset** (a 9-slice border inside the canvas or around it, tiled or stretched with nearest sampling): [docs/nodes.md#9-patch-border](docs/nodes.md#9-patch-border)
+- **Idle Animation** (modes, masks, strengths, blink and accent prompts) and **Save GIF**: [docs/nodes.md#idle-animation](docs/nodes.md#idle-animation)
 
 ## Tests and CI
 

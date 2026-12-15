@@ -1338,3 +1338,8 @@ NODE_DISPLAY_NAME_MAPPINGS.update(
     PixelArtNinePatch="Pixel Art 9-Patch Border",
     PixelArtBorderPreset="Pixel Art Border Preset",
 )
+
+from .idle_nodes import IdleAnimation, SaveGif  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(PixelArtIdleAnimation=IdleAnimation, PixelArtSaveGif=SaveGif)
+NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtIdleAnimation="Pixel Art Idle Animation", PixelArtSaveGif="Pixel Art Save GIF")

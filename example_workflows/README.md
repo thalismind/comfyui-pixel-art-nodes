@@ -113,8 +113,18 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 - The image was rendered on a CUDA GPU; ComfyUI draws a seed's noise differently on CPU and on CUDA, so the same workflow on the CPU gives other shields. 32 Turbo 10-step sprites take under a second on a GPU.
 - Swap the preset for your own silhouette (`shape` mask: a MASK with 1 on the sprite, or Load Image's MASK of a shape PNG with `invert_mask` on) or a closed outline drawing (`outline (filled)`). Leave the Symmetry Guide out, or use 0.5, for characters holding something.
 
+## Idle animation
+
+| Idle animation: frames | Idle animation: GIF |
+| :---: | :---: |
+| [![Pixel Art Idle Animation: a black cat sitting, four frames: the base twice, the upper body 1 px lower, then the same with one eye closed, with embedded workflow](idle-animation.png)](idle-animation.png) | ![Pixel Art Idle Animation: the black cat loop as an animated GIF at 6 fps](idle-animation.gif) |
+
+- **Pixel Art Idle Animation** makes a 2-4 frame idle loop from one 32×32 sprite and keeps the sprite as it is: a 1 px motion drawn the way pixel artists do it, plus a model redraw limited to the part that should move, with every frame snapped to the sprite's own colours. Give it the prompt the sprite was drawn with; `auto` picks the mode from the prompt's words. Outputs: `frames` (a batch for Save Animated WEBP, Pixel Art Save GIF or Pixel Art Atlas), `transparency`, `sheet` (the frames left to right) and the `mode` used.
+- **Example:** the d62-1211 Regular model draws "black cat with yellow eyes, sitting, front view, facing the viewer" (seed 42); `auto` picks `body`: the base twice, the upper body 1 px lower, then the same with the eyes closed by FlowEdit toward "black cat with closed eyes, ..." (here one eye closes). **Pixel Art Save GIF** writes the loop at 6 fps, 8×, with transparency; Save Image writes the sheet.
+- Other subjects: torches, candles and campfires (`flame`), potions and bottles (`liquid`), ghosts and fairies (`float`), plants (`sway`). Modes, inputs and limits: [docs/nodes.md#idle-animation](../docs/nodes.md#idle-animation).
+
 ## Canvas and API JSON
 
-Canvas JSON alternatives: [Solstice](solstice.json), [Solstice with Prism 60M](prism.json), [Solstice ONNX](onnx.json), [Nyx](nyx.json), [LoRA](lora.json), [LoRA strength](lora-gold.json), [tileset](tileset.json), [tileset, compose mode](tileset-compose.json), [jungle trees](jungle-trees.json), [seasons village](seasons-village.json), [tall figure](knight-tall.json), [palette](palette.json), [Lospec palette](lospec.json), [edit](edit.json), [edit with the Gradients LoRA](edit-gradients.json), [outpaint](outpaint-cottage.json), [prompt blend](seasons-gradient.json), [shape first](shape-first.json).
+Canvas JSON alternatives: [Solstice](solstice.json), [Solstice with Prism 60M](prism.json), [Solstice ONNX](onnx.json), [Nyx](nyx.json), [LoRA](lora.json), [LoRA strength](lora-gold.json), [tileset](tileset.json), [tileset, compose mode](tileset-compose.json), [jungle trees](jungle-trees.json), [seasons village](seasons-village.json), [tall figure](knight-tall.json), [palette](palette.json), [Lospec palette](lospec.json), [edit](edit.json), [edit with the Gradients LoRA](edit-gradients.json), [outpaint](outpaint-cottage.json), [prompt blend](seasons-gradient.json), [shape first](shape-first.json), [idle animation](idle-animation.json).
 
 Each example also has a ComfyUI **API-format prompt** in [api/](api/) (`example_workflows/api/<name>.api.json`): submit the JSON as the `prompt` field of a `/prompt` request to your own ComfyUI instance. The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](../verification/).

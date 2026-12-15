@@ -115,3 +115,25 @@ For masking before or after conversion:
 
 - **Connected Corner Chroma Key** estimates a key from one corner or all four. It removes matching pixels only if they connect to an image edge; enclosed details survive. Tolerance is Euclidean RGB distance on 8-bit channels. Use 8-neighbor for the original keyer, or 4-neighbor to stop at diagonal contacts. The image stays full size; connect a reducer next if desired.
 - **Sprite Silhouette Masks** applies Solstice's 127/128 byte-alpha cutoff and exports binary RGBA, foreground, the two-sided outline ring used by the trainer, and transparency. Foreground and transparency are complements. Neither node trains or loads a model.
+
+## Idle animation
+
+**Pixel Art Idle Animation** turns one 32×32 sprite (RGBA, or RGB with Load Image's MASK in `mask`) into a 2-4 frame idle loop that keeps the sprite's identity. Each mode is a deterministic 1 px motion plus a model redraw confined to the part that should move; with `palette_lock` (default on) every frame is snapped to the base sprite's own colours, which stops colour flicker. Native safetensors Solstice models; the recipe was tuned on the d62-1211 Regular model (30 Heun steps, guidance 4).
+
+| `mode` | loop (4 frames) | model part |
+|---|---|---|
+| `body` (characters, animals, robots, slimes) | base, base, upper body 1 px down, the same with eyes closed | blink: FlowEdit toward the closed-eyes prompt from `blink_strength` (n_max 0.8), changes under RGB L1 60 or in blobs under 3 px reverted, kept to the top 60% of the sprite; the squash seam gets a light redraw from t = `repair` |
+| `float` (ghosts, fairies, anything flying) | base, base, whole sprite 1 px up, the same with eyes closed | blink as above |
+| `flame` (torches, candles, campfires) | base + 3 frames | only the flame pixels (bright saturated reds, oranges, yellows, grown 2 rows upward) redrawn from t = `flame_strength` (0.7) with a different noise per frame on a closed noise loop (`noise_spread` 0.8 rad); the rest is frozen |
+| `liquid` (potions, bottles) | base + 3 frames | the interior (2 px in from the outline, below the top 35%) redrawn from t = `liquid_strength` (0.6) with the prompt + ", bubbling" (`liquid_prompt`) |
+| `sway` (plants, trees) | base, top 1 px left, base, top 1 px right | the top 60% shifted, then a light redraw from t = 0.25 |
+
+- **`auto`** picks the mode from the prompt: torch, candle, fire, lantern → `flame`; potion, bottle, flask → `liquid`; plant, tree, flower → `sway`; ghost, fairy, flying, floating → `float`; anything else → `body`.
+- **`blink_prompt`**: the prompt with its eyes closed. Empty rewrites the prompt's eye phrase ("with yellow eyes" → "with closed eyes") or adds ", eyes closed" before the view tag. When FlowEdit changes nothing, small contrasting eye blobs are closed by hand. For robots, try a "dim eyes" prompt: "closed eyes" can grey out a whole visor.
+- **`accent_prompt`**: an optional second pulse on frames 2-3, the whole sprite with the change ("old wizard man ..., holding a wooden staff with a glowing tip, ..."), applied by FlowEdit and moved with the bob or squash.
+- **`motion_mask`**: 1 where the sprite may change, in place of the automatic flame or interior mask (`flame`, `liquid`).
+- **`frames`** 3 drops the second base frame, 2 keeps the base and the last frame. `repair` 0 gives plain 1 px shifts.
+- Cost: the blink and accent are FlowEdits (about 4× the model calls of a plain sample over the same steps); `flame` and `liquid` sample 4 frames from t 0.6-0.7.
+- Limits: no silhouette changes (squash-and-stretch, wing flaps) come from the model at these strengths; helmets without visible eyes blink a visor pixel or nothing; small candle flames flicker only a little (try `flame_strength` 0.8).
+
+**Pixel Art Save GIF** writes a batch of frames as a looping GIF with 1-bit transparency at `fps`, enlarged `scale` times with nearest sampling (1 for game engines). Frames are RGBA, or RGB with a `mask` (1 = transparent).

@@ -9,6 +9,8 @@ releases may change node inputs and outputs.
 
 ### Added
 
+- **Pixel Art Idle Animation**: a 2-4 frame idle loop from one 32×32 sprite that keeps its pixels and colours. Modes `body` (1 px breathing squash with a FlowEdit blink), `float` (1 px bob with a blink), `flame` (only the flame pixels redrawn per frame on a noise loop), `liquid` (a bottle's interior redrawn with "..., bubbling") and `sway` (the top of a plant shifted 1 px left and right), or `auto` from the prompt's words; optional blink, liquid and accent prompts, a motion mask, strengths and a palette lock to the sprite's own colours. Outputs the frames, their transparency, a horizontal sheet and the mode. Example workflow **Idle animation** (`idle-animation`).
+- **Pixel Art Save GIF**: saves a batch of frames as a looping GIF with 1-bit transparency, enlarged with nearest sampling.
 - Example workflow **LoRA strength** (`lora-gold`): one prompt and seed with no LoRA and with the Gold LoRA at strength 0.5 and 1.0.
 - **Pixel Art 9-Patch Border**: draws a 9-slice border on a sprite or a batch, `inside` the canvas (sprite kept, clipped or shrunk to the inner area) or with the canvas `expand`ed around it (optional padding). Corners are copied 1:1; edges and the centre are tiled or stretched with nearest sampling. Options: draw order, centre fill, whole-number border scale. **Pixel Art Border Preset** outputs the four built-in borders (outline, bevel, rounded, panel) with their insets; the 9-patch node uses a preset when no border image is connected.
 
