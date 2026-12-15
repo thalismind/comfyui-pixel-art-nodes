@@ -23,4 +23,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag }}
+          LATEST: 'false'
         run: .github/scripts/github_release.sh "$TAG"
