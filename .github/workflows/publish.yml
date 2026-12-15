@@ -63,3 +63,19 @@ jobs:
           python .github/scripts/changelog_section.py "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/changelog.txt"
           comfy tracking disable
           comfy --skip-prompt node publish --token "$REGISTRY_ACCESS_TOKEN" --changelog-file "$RUNNER_TEMP/changelog.txt"
+
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: .github/scripts/github_release.sh "$GITHUB_REF_NAME"

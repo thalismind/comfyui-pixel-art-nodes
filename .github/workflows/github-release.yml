@@ -1,0 +1,26 @@
+name: GitHub release (manual)
+# Creates or updates the GitHub release page for an existing tag, e.g. to backfill releases made before the
+# publish workflow created them. Tag pushes create the release in publish.yml after the registry publish.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag, e.g. v0.3.0
+        required: true
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false  # default branch: its CHANGELOG.md and RELEASE_NOTES_*.md cover past tags too
+      - name: Create or update the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: .github/scripts/github_release.sh "$TAG"
