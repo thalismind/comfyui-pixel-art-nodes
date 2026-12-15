@@ -13,6 +13,11 @@ class TextEncoder:
         )
         self.tokenizer.padding_side = "right"
         dtype = torch.bfloat16 if device.type == "cuda" else torch.float32
+        from . import fp8
+
+        if fp8.chosen(name, weight_dtype):  # pre-quantised folder: no upstream weights, no conversion; CPU too
+            self.encoder = fp8.load_folder(name, dtype).to(device)
+            return
         encoder = T5GemmaEncoderModel.from_pretrained(
             name,
             local_files_only=local_files_only,
@@ -60,6 +65,12 @@ class PrismEncoder(TextEncoder):
             path, local_files_only=True, trust_remote_code=False
         )
         self.tokenizer.padding_side = "right"
+        from . import fp8 as fp8_file
+
+        if fp8_file.chosen(path, weight_dtype):  # pre-quantised folder, on CUDA (bf16) or the CPU (fp32)
+            dtype = torch.bfloat16 if device.type == "cuda" else torch.float32
+            self.encoder = fp8_file.load_folder(path, dtype).to(device)
+            return
         fp8 = weight_dtype == "fp8" and device.type == "cuda"
         encoder = Prism.from_pretrained(path, torch.bfloat16 if fp8 else torch.float32)
         if fp8:

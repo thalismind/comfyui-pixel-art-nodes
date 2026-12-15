@@ -116,7 +116,8 @@ class Encode:
                     {
                         "default": "",
                         "tooltip": "Empty for the default encoder. For Solstice also: Solstice Prism 60M, "
-                        "Solstice Prism 140M (or their repo ids), or a local Prism folder.",
+                        "Solstice Prism 140M, the fp8 encoders Solstice T5Gemma-2b fp8, Solstice Prism 60M fp8 "
+                        "and Solstice Prism 140M fp8 (or their repo ids), or a local Prism or fp8 folder.",
                     },
                 ),
                 "allow_download": ("BOOLEAN", {"default": False}),
@@ -137,11 +138,11 @@ class Encode:
                 (n for n, (repo, _) in prism.SOURCES.items() if encoder_path in (n, repo)),
                 None,
             )
-            if name or prism.is_prism(encoder_path):
-                if name:
-                    encoder_path = prism.resolve(
-                        name, folder_paths.get_folder_paths("text_encoders"), allow_download
-                    )
+            if name:  # a Prism, or a pre-quantised fp8 encoder: its pinned download folder
+                encoder_path = str(prism.resolve(
+                    name, folder_paths.get_folder_paths("text_encoders"), allow_download
+                ))
+            if prism.is_prism(encoder_path):
                 encoder = PrismEncoder(encoder_path, device, weight_dtype)
             else:
                 encoder = TextEncoder(

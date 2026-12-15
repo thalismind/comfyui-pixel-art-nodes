@@ -1,4 +1,5 @@
-"""Solstice Prism: small distilled stand-ins for the T5Gemma-2b encoder Solstice reads.
+"""Solstice Prism: small distilled stand-ins for the T5Gemma-2b encoder Solstice reads. SOURCES also lists the
+pre-quantised fp8 encoders (T5Gemma-2b and both Prism sizes), which download the same way.
 
 Same tokenizer, inputs and [64, 2304] output as T5Gemma-2b, so the rest of a Solstice graph is unchanged. This
 module re-implements the published forward pass (modeling_solstice_prism.py at the pinned revisions below) so the
@@ -19,6 +20,10 @@ import torch.nn.functional as F
 SOURCES = {
     "Solstice Prism 60M": ("ThalisAI/solstice-prism-60m-t5gemma2b", "c1ad9921a0ed90121b46286a9a2f3e2146623a1d"),
     "Solstice Prism 140M": ("ThalisAI/solstice-prism-140m-t5gemma2b", "e8585ad1cb622b4b837fdb24aa766e95830cd69a"),
+    # pre-quantised fp8 encoders (model_fp8.safetensors, loaded by fp8.load_folder)
+    "Solstice T5Gemma-2b fp8": ("ThalisAI/solstice-t5gemma-2b-encoder-fp8", "d2dee676834f70f443647ce7444cc81828431115"),
+    "Solstice Prism 60M fp8": ("ThalisAI/solstice-prism-60m-t5gemma2b-fp8", "d580c1ec8082eb105eac60960dfbe0cda72e0d57"),
+    "Solstice Prism 140M fp8": ("ThalisAI/solstice-prism-140m-t5gemma2b-fp8", "5d2ca5a133ae42b78a6d4bdc43eb8e6407d487ac"),
 }
 # Everything the encoder needs, plus the Gemma terms that must travel with the weights. No ONNX, no remote code.
 FILES = (
@@ -31,7 +36,17 @@ FILES = (
     "GEMMA_PROHIBITED_USE_POLICY.md",
     "model.safetensors",
 )
+# The fp8 repos: the same files with model_fp8.safetensors as the weights (T5Gemma also has special_tokens_map.json).
+FP8_FILES = FILES[:-1] + ("model_fp8.safetensors",)
+T5GEMMA_FP8_FILES = FILES[:4] + ("special_tokens_map.json",) + FILES[4:-1] + ("model_fp8.safetensors",)
 MODEL_TYPE = "solstice_prism"
+
+
+def files(name):
+    """The files a named encoder downloads; the weights come last."""
+    if name == "Solstice T5Gemma-2b fp8":
+        return T5GEMMA_FP8_FILES
+    return FP8_FILES if name.endswith(" fp8") else FILES
 
 
 def is_prism(source):
@@ -51,27 +66,28 @@ def folder(name, roots):
     return [Path(root) / repo.split("/")[1] for root in roots]
 
 
-def complete(path):
-    return all((Path(path) / f).is_file() for f in FILES)
+def complete(path, wanted=FILES):
+    return all((Path(path) / f).is_file() for f in wanted)
 
 
 def resolve(name, roots, allow_download=False, progress=lambda done, total: None, check=lambda: None):
     """Return the local directory of a named Prism, downloading the pinned revision when allowed."""
     targets = folder(name, roots)
+    wanted = files(name)
     for path in targets:
-        if complete(path):
+        if complete(path, wanted):
             return path
     repo, revision = SOURCES[name]
     if not allow_download:
         raise FileNotFoundError(
             f"{name} is not installed. Enable allow_download, or put the files of {repo} "
-            f"({', '.join(FILES)}) in {targets[0]}"
+            f"({', '.join(wanted)}) in {targets[0]}"
         )
     from .download import download
 
     dest = targets[0]
-    for f in FILES:  # the weights come last, so a folder is never complete without them
-        quiet = f != "model.safetensors"
+    for f in wanted:  # the weights come last, so a folder is never complete without them
+        quiet = f != wanted[-1]
         download(repo, revision, f, dest / f, (lambda d, t: None) if quiet else progress, check)
     return dest
 

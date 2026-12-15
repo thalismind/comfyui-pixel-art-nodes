@@ -54,6 +54,24 @@ def save_tiny(path):
     save_file({k: v.contiguous() for k, v in model.state_dict().items()}, str(path / "model.safetensors"))
 
 
+def save_tiny_fp8(path, full=False):
+    """A tiny Prism as a pre-quantised folder (model_fp8.safetensors, with or without the full weights) and the
+    reference: the same model with every Linear / Embedding weight replaced by its dequantised fp8 value."""
+    from safetensors.torch import save_file
+    from pixelart import fp8
+
+    save_tiny(path)
+    model = prism.Prism.from_pretrained(path)
+    if not full:
+        (path / "model.safetensors").unlink()
+    save_file(fp8.state(model), str(path / fp8.FILE))
+    for m in model.modules():
+        if isinstance(m, (torch.nn.Linear, torch.nn.Embedding)):
+            w8, scale = fp8._rows(m.weight.data)
+            m.weight.data = w8.float() * scale.float()
+    return model
+
+
 class PrismOfflineTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -66,12 +84,20 @@ class PrismOfflineTests(unittest.TestCase):
             {
                 "Solstice Prism 60M": "ThalisAI/solstice-prism-60m-t5gemma2b",
                 "Solstice Prism 140M": "ThalisAI/solstice-prism-140m-t5gemma2b",
+                "Solstice T5Gemma-2b fp8": "ThalisAI/solstice-t5gemma-2b-encoder-fp8",
+                "Solstice Prism 60M fp8": "ThalisAI/solstice-prism-60m-t5gemma2b-fp8",
+                "Solstice Prism 140M fp8": "ThalisAI/solstice-prism-140m-t5gemma2b-fp8",
             },
         )
         for _, revision in prism.SOURCES.values():
             self.assertRegex(revision, r"^[0-9a-f]{40}$")
         self.assertEqual(prism.FILES[-1], "model.safetensors")
-        self.assertFalse([f for f in prism.FILES if f.endswith((".py", ".onnx"))])
+        for name in prism.SOURCES:
+            wanted = prism.files(name)
+            self.assertFalse([f for f in wanted if f.endswith((".py", ".onnx"))])
+            self.assertTrue({"config.json", "NOTICE", "GEMMA_TERMS.md", "tokenizer.model"} <= set(wanted))
+            self.assertEqual(wanted[-1], "model_fp8.safetensors" if name.endswith(" fp8") else "model.safetensors")
+        self.assertIn("special_tokens_map.json", prism.files("Solstice T5Gemma-2b fp8"))
 
     def test_tower_contract(self):
         from transformers import BatchEncoding
@@ -96,6 +122,60 @@ class PrismOfflineTests(unittest.TestCase):
         self.assertEqual(tokens[1].abs().max().item(), 0)
         self.assertEqual(pool[1].abs().max().item(), 0)
 
+    def test_fp8_folder(self):
+        from transformers import BatchEncoding
+        from pixelart import fp8
+
+        ref = save_tiny_fp8(self.root / "tiny8")
+        self.assertIsNone(fp8.chosen(self.root, "fp8"))
+        self.assertEqual(fp8.chosen(self.root / "tiny8", "default"), self.root / "tiny8" / fp8.FILE)  # its only weights
+        tower = Tower("Solstice", str(self.root / "tiny8"), "default", torch.float32, torch.device("cpu"))
+        kinds = {type(m).__name__ for m in tower.encoder.modules()}
+        self.assertTrue({"Fp8Linear", "Fp8Embedding"} <= kinds)
+        self.assertFalse(kinds & {"Linear", "Embedding"})
+        self.assertFalse([p for p in tower.encoder.parameters() if p.is_meta])
+        ids = torch.zeros(2, 64, dtype=torch.long)
+        mask = torch.zeros(2, 64, dtype=torch.long)
+        ids[0, :5] = torch.tensor([7, 299, 3, 120, 9])
+        mask[0, :5] = 1
+        tokens, pool, _ = tower.encode_token_weights(BatchEncoding({"input_ids": ids, "attention_mask": mask}))
+        want, want_pool = ref(ids, mask)
+        torch.testing.assert_close(tokens, want, rtol=0, atol=1e-5)
+        torch.testing.assert_close(pool, want_pool, rtol=0, atol=1e-5)
+
+    def test_fp8_folder_with_full_weights(self):
+        from pixelart import fp8
+
+        save_tiny_fp8(self.root / "both", full=True)
+        self.assertIsNone(fp8.chosen(self.root / "both", "default"))  # full weights win unless fp8 is asked for
+        self.assertIsNotNone(fp8.chosen(self.root / "both", "fp8"))
+        tower = Tower("Solstice", str(self.root / "both"), "default", torch.float32, torch.device("cpu"))
+        self.assertNotIn("Fp8Linear", {type(m).__name__ for m in tower.encoder.modules()})
+
+    def test_fp8_t5gemma_folder(self):
+        from safetensors.torch import save_file
+        from transformers import T5GemmaConfig, T5GemmaEncoderModel
+        from pixelart import fp8
+
+        torch.manual_seed(0)
+        config = T5GemmaConfig(**tiny_config()["t5gemma"])
+        config.is_encoder_decoder = False
+        model = T5GemmaEncoderModel(config).eval()
+        folder = self.root / "t5"
+        folder.mkdir()
+        config.save_pretrained(folder)
+        save_file(fp8.state(model), str(folder / fp8.FILE))
+        loaded = fp8.load_folder(folder, torch.float32)
+        self.assertIsInstance(loaded.get_input_embeddings(), fp8.Fp8Embedding)
+        fp8.to_fp8(model)  # the convert-at-load path must give the same encoder
+        model.get_input_embeddings().dtype = torch.float32
+        ids = torch.tensor([[7, 299, 3, 120, 9, 0, 0, 0]])
+        mask = torch.tensor([[1, 1, 1, 1, 1, 0, 0, 0]])
+        with torch.no_grad():
+            got = loaded(input_ids=ids, attention_mask=mask).last_hidden_state
+            want = model(input_ids=ids, attention_mask=mask).last_hidden_state
+        torch.testing.assert_close(got, want, rtol=0, atol=1e-6)
+
     def test_menu(self):
         save_tiny(self.root / "solstice-prism-60m-t5gemma2b")
         save_tiny(self.root / "mine" / "prism")
@@ -104,6 +184,8 @@ class PrismOfflineTests(unittest.TestCase):
         self.assertEqual(list(menu)[0], "Solstice (HF cache)")
         self.assertEqual(menu["Solstice Prism 60M"], ("Solstice", "Solstice Prism 60M"))
         self.assertEqual(menu["Solstice Prism 140M"], ("Solstice", "Solstice Prism 140M"))
+        for name in ("Solstice T5Gemma-2b fp8", "Solstice Prism 60M fp8", "Solstice Prism 140M fp8"):
+            self.assertEqual(menu[name], ("Solstice", name))
         self.assertEqual(menu["mine/prism"], ("Solstice", str(self.root / "mine" / "prism")))
         self.assertNotIn("solstice-prism-60m-t5gemma2b", menu)  # listed once, under its name
         self.assertIn("Nyx (HF cache)", menu)
@@ -134,6 +216,48 @@ class PrismOfflineTests(unittest.TestCase):
             calls.clear()
             self.assertEqual(prism.resolve(name, [str(self.root)]), path)
             self.assertEqual(calls, [])
+
+    def test_resolve_fp8(self):
+        calls = []
+
+        def fake(repo, revision, relpath, dest, progress, check):
+            calls.append((repo, revision, relpath))
+            Path(dest).parent.mkdir(parents=True, exist_ok=True)
+            Path(dest).write_bytes(b"x")
+
+        for name in ("Solstice T5Gemma-2b fp8", "Solstice Prism 60M fp8"):
+            calls.clear()
+            with patch("pixelart.download.download", side_effect=fake):
+                path = prism.resolve(name, [str(self.root)], True)
+            self.assertEqual(path, self.root / prism.SOURCES[name][0].split("/")[1])
+            self.assertEqual([c[2] for c in calls], list(prism.files(name)))
+            self.assertEqual({c[:2] for c in calls}, {prism.SOURCES[name]})
+
+    def test_fp8_entry_through_loader(self):
+        """A named fp8 entry, already downloaded, loads through the Text Encoder Loader node as fp8 modules."""
+        from transformers import BatchEncoding
+
+        name = "Solstice Prism 60M fp8"
+        target = self.root / "solstice-prism-60m-t5gemma2b-fp8"
+        ref = save_tiny_fp8(target)
+        for f in prism.files(name)[:-1]:
+            if not (target / f).exists():
+                (target / f).write_text("x")
+        with patch("folder_paths.get_folder_paths", return_value=[str(self.root)]), patch(
+            "pixelart.clip.Tokenizer", lambda *a, **k: SimpleNamespace(state_dict=lambda: {})
+        ):
+            (clip,) = ClipLoader().load(name)
+        tower = clip.cond_stage_model
+        self.assertTrue(tower.prism)
+        self.assertIn("Fp8Linear", {type(m).__name__ for m in tower.encoder.modules()})
+        ids = torch.zeros(2, 64, dtype=torch.long)
+        mask = torch.zeros(2, 64, dtype=torch.long)
+        ids[0, :4] = torch.tensor([7, 299, 3, 120])
+        mask[0, :4] = 1
+        tokens, pool, _ = tower.encode_token_weights(BatchEncoding({"input_ids": ids, "attention_mask": mask}))
+        want, want_pool = ref(ids, mask)
+        torch.testing.assert_close(tokens.float(), want, rtol=0, atol=1e-5)
+        torch.testing.assert_close(pool.float(), want_pool, rtol=0, atol=1e-5)
 
     def test_dtypes(self):
         cpu, cuda = torch.device("cpu"), torch.device("cuda")

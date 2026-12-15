@@ -74,7 +74,12 @@ class Tower(torch.nn.Module):
 
         self.family = family
         self.prism = family == "Solstice" and prism.is_prism(source)
-        if self.prism:
+        from . import fp8
+
+        if family == "Solstice" and fp8.chosen(source, weight_dtype):
+            # a pre-quantised folder (model_fp8.safetensors): loaded as is, no upstream weights or conversion
+            encoder, weight_dtype = fp8.load_folder(source, dtype), "loaded"
+        elif self.prism:
             encoder = prism.Prism.from_pretrained(source, dtype)
         else:
             cls = T5GemmaEncoderModel if family == "Solstice" else SiglipTextModel
@@ -149,7 +154,9 @@ class ClipLoader:
                         "default": "default",
                         "tooltip": "default: fp32 on CPU; on CUDA bf16 for T5Gemma (fp16 without bf16 support), "
                         "fp16 for SigLIP and fp32 for Solstice Prism. fp8 stores weights as fp8 with one scale "
-                        "per row (CUDA only; ignored on CPU).",
+                        "per row (CUDA only; ignored on CPU). The fp8 entries are already fp8 files: they load as "
+                        "they are, on CUDA or the CPU, and this sets only their compute dtype (default: bf16 on "
+                        "CUDA, fp32 on the CPU).",
                     },
                 ),
                 "allow_download": (
@@ -180,7 +187,13 @@ class ClipLoader:
                 mm.throw_exception_if_processing_interrupted,
             )
         device = mm.text_encoder_device()
-        dtype = compute_dtype(family, prism.is_prism(source), weight_dtype, device)
+        from . import fp8
+
+        # a pre-quantised folder computes like fp8 by default: bf16 on CUDA, fp32 on the CPU
+        quantised = family == "Solstice" and fp8.chosen(source, weight_dtype) is not None
+        dtype = compute_dtype(
+            family, prism.is_prism(source), "fp8" if quantised and weight_dtype == "default" else weight_dtype, device
+        )
         local = not allow_download
         target = SimpleNamespace(
             params={},
