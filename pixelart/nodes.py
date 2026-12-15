@@ -978,50 +978,6 @@ class PaletteSnap:
         return (pal.snap_image(image, palette, mask),)
 
 
-class LospecPalette:
-    CATEGORY = "Pixel Art"
-    FUNCTION = "load"
-    RETURN_TYPES = ("STRING", "IMAGE", "STRING")
-    RETURN_NAMES = ("hex", "swatch", "credit")
-    DESCRIPTION = (
-        "A palette from the Lospec palette list (lospec.com/palette-list), by its author on Lospec. Give the slug "
-        "(pico-8) or the palette's address; connect hex to Pixel Art Palette's custom_hex (source=custom). Fetched "
-        "once when the node first runs with that palette, then cached on disk and refreshed at most every 30 days."
-    )
-
-    @classmethod
-    def INPUT_TYPES(cls):
-        return {
-            "required": {
-                "palette": ("STRING", {"default": "pico-8",
-                                       "tooltip": "Lospec slug or https://lospec.com/palette-list/<slug>"}),
-            }
-        }
-
-    @classmethod
-    def IS_CHANGED(cls, palette):
-        return palette.strip()  # keyed on the palette, never on time: no refetch on every queue
-
-    @classmethod
-    def VALIDATE_INPUTS(cls, palette):
-        from . import lospec
-
-        try:
-            lospec.parse_slug(palette)
-        except ValueError as e:
-            return str(e)
-        return True
-
-    def load(self, palette):
-        from . import lospec
-
-        data = lospec.get(palette)
-        colors = pal.parse_hex(" ".join(data["colors"]))
-        credit = data["name"] or lospec.parse_slug(palette)
-        credit += (f" by {data['author']}" if data["author"] else "") + " (lospec.com)"
-        return pal.to_hex(colors), pal.swatch(colors), credit
-
-
 class Edit:
     CATEGORY = "Pixel Art"
     FUNCTION = "edit"
@@ -1279,7 +1235,6 @@ NODE_CLASS_MAPPINGS.update(
     PixelArtOutpaint=Outpaint,
     PixelArtPalette=PaletteNode,
     PixelArtPaletteSnap=PaletteSnap,
-    PixelArtLospecPalette=LospecPalette,
     PixelArtEdit=Edit,
     PixelArtPromptBlend=PromptBlend,
 )
@@ -1294,7 +1249,6 @@ NODE_DISPLAY_NAME_MAPPINGS.update(
     PixelArtOutpaint="Pixel Art Outpaint",
     PixelArtPalette="Pixel Art Palette",
     PixelArtPaletteSnap="Pixel Art Palette Snap",
-    PixelArtLospecPalette="Pixel Art Lospec Palette",
     PixelArtEdit="Pixel Art Edit",
     PixelArtPromptBlend="Pixel Art Prompt Blend",
 )

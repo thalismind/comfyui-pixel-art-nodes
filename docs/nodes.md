@@ -2,6 +2,10 @@
 
 Options for the loaders and the sampler, weight formats and LoRA files, the guides, item sets, reranking, recolouring and atlas nodes, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit, Doodle to sprite) are in [example_workflows/README.md](../example_workflows/README.md).
 
+## Palettes
+
+Pixel Art Palette (presets, `#rrggbb` lists, reference images) and Palette Snap are described in [example_workflows/README.md#palette](../example_workflows/README.md#palette). The **Pixel Art Lospec Palette** node, which fetches palettes from lospec.com by name, moved to its own pack: install [Pixel Art Lospec Palettes](https://github.com/thalismind/comfyui-pixel-art-lospec). It keeps the node name, so saved workflows that use it load again once that pack is installed.
+
 ## Text encoder loader
 
 - **`encoder`:** a complete HF encoder directory under `models/text_encoders` (config, tokenizer and weights), the matching offline HF cache entry, a Prism by name, or a pre-quantised fp8 encoder by name: `Solstice T5Gemma-2b fp8`, `Solstice Prism 60M fp8` or `Solstice Prism 140M fp8`. A local folder holding a `model_fp8.safetensors` (with its config and tokenizer) works too.

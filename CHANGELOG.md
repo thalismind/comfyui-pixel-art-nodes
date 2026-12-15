@@ -7,6 +7,10 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+### Removed
+
+- **Pixel Art Lospec Palette** moved to its own pack, [Pixel Art Lospec Palettes](https://github.com/thalismind/comfyui-pixel-art-lospec): install it for Lospec palettes by name. It registers the same node (`PixelArtLospecPalette`, outputs `hex`, `swatch`, `credit`), so workflows saved with it load again once that pack is installed, and palettes it cached in ComfyUI's user folder (`pixel_art/lospec/`) are reused. This pack no longer makes any network request of its own for palettes; the Comfy registry's scanner flagged the fetch and hid the version from ComfyUI Manager. The `lospec` example workflow moved with the node. Without that pack, paste a palette's `#rrggbb` list into Pixel Art Palette's `custom_hex` (`source=custom`).
+
 ### Fixed
 
 - The turnaround test compared a view drawn in a batch of two with the same view drawn alone to 1e-5, but the two differ by 0.9e-5 to 1.3e-5 of float32 noise depending on the CPU's kernels, so it failed on some CI runners (3 of 40 runs); the tolerance is 1e-4 (a different seed differs by O(1)). No node code changed.
