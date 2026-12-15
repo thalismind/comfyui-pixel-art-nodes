@@ -9,3 +9,4 @@ verification/
 PLAN.md
 # The registry loads the icon and banner from GitHub (pyproject [tool.comfy]).
 docs/registry/
+RELEASE_NOTES_*.md
