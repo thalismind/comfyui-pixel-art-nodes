@@ -155,6 +155,7 @@ All 18 example workflows, on d62-1211, ran through ComfyUI's HTTP API on one NVI
 - **Formats and LoRA files:** [docs/nodes.md#formats](docs/nodes.md#formats)
 - **Guides** (Structure Guide, Symmetry Guide, Autoguidance), **Item Set Sampler**, **Reranker**, **Edit `flowedit`**, **Recolour** and **Atlas / Atlas Split**: [docs/nodes.md#guides](docs/nodes.md#guides)
 - **Experimental sprite cleanup** (grid and outline-aware downsampling, border repair, chroma key, silhouette masks): [docs/nodes.md#experimental-sprite-cleanup](docs/nodes.md#experimental-sprite-cleanup)
+- **9-Patch Border** and **Border Preset** (a 9-slice border inside the canvas or around it, tiled or stretched with nearest sampling): [docs/nodes.md#9-patch-border](docs/nodes.md#9-patch-border)
 
 ## Tests and CI
 

@@ -10,6 +10,7 @@ releases may change node inputs and outputs.
 ### Added
 
 - Example workflow **LoRA strength** (`lora-gold`): one prompt and seed with no LoRA and with the Gold LoRA at strength 0.5 and 1.0.
+- **Pixel Art 9-Patch Border**: draws a 9-slice border on a sprite or a batch, `inside` the canvas (sprite kept, clipped or shrunk to the inner area) or with the canvas `expand`ed around it (optional padding). Corners are copied 1:1; edges and the centre are tiled or stretched with nearest sampling. Options: draw order, centre fill, whole-number border scale. **Pixel Art Border Preset** outputs the four built-in borders (outline, bevel, rounded, panel) with their insets; the 9-patch node uses a preset when no border image is connected.
 
 ### Changed
 

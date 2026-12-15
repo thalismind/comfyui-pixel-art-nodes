@@ -1290,7 +1290,7 @@ from .guide_nodes import (  # noqa: E402
     StructureGuide,
     SymmetryGuide,
 )
-from .sprite_tools import Atlas, AtlasSplit, Recolour  # noqa: E402
+from .sprite_tools import Atlas, AtlasSplit, BorderPreset, NinePatch, Recolour  # noqa: E402
 
 NODE_CLASS_MAPPINGS.update(
     PixelArtStructureGuide=StructureGuide,
@@ -1301,6 +1301,8 @@ NODE_CLASS_MAPPINGS.update(
     PixelArtRecolour=Recolour,
     PixelArtAtlas=Atlas,
     PixelArtAtlasSplit=AtlasSplit,
+    PixelArtNinePatch=NinePatch,
+    PixelArtBorderPreset=BorderPreset,
 )
 NODE_DISPLAY_NAME_MAPPINGS.update(
     PixelArtStructureGuide="Pixel Art Structure Guide",
@@ -1311,4 +1313,6 @@ NODE_DISPLAY_NAME_MAPPINGS.update(
     PixelArtRecolour="Pixel Art Recolour",
     PixelArtAtlas="Pixel Art Atlas",
     PixelArtAtlasSplit="Pixel Art Atlas Split",
+    PixelArtNinePatch="Pixel Art 9-Patch Border",
+    PixelArtBorderPreset="Pixel Art Border Preset",
 )

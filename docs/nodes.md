@@ -87,6 +87,18 @@ Guides steer sampling without retraining. Each guide node outputs `PIXEL_GUIDE` 
 - **Pixel Art Atlas** packs a batch into one sheet in reading order: `columns` (0 = a square-ish grid), `padding` transparent pixels around each cell, and `extrude` edge pixels repeated into the padding (against filtering bleed in game engines). `frames` is JSON with the sheet size, grid and each sprite's `x`, `y`, `w`, `h`.
 - **Pixel Art Atlas Split** cuts a sheet back into a batch: `cell_width` × `cell_height` cells with `padding`, `columns` (0 = as many as fit) and `count` (0 = every full cell). With the Atlas settings it returns the batch exactly. An RGB sheet takes its alpha from Load Image's MASK.
 
+## 9-Patch Border
+
+**Pixel Art 9-Patch Border** draws a 9-slice border on a sprite or a batch. The border image is cut by the **`left`**, **`top`**, **`right`** and **`bottom`** insets (in border-image pixels) into four corners, four edges and a centre. Corners are copied 1:1; edges and the centre follow **`fill`**: `tile` (repeated from the top left, cropped at the far end) or `stretch` (nearest sampling). Every output pixel is a pixel of the border or of the sprite: nothing is smoothed.
+
+- **`mode`:** `inside` keeps the canvas size and draws the border within it. `expand` grows the canvas by the border thickness plus **`padding`** on every side, so the sprite keeps every pixel (a 32×32 sprite with the bevel preset becomes 36×36).
+- **`fit`** (`inside` only): `keep` leaves the sprite as it is, `clip` removes its pixels outside the inner area, and `shrink` resizes the whole sprite into the inner area (nearest, aspect kept, centred). The inner area is the canvas less the insets and the padding. `shrink` drops pixel rows and columns: use `expand` to keep the sprite exact.
+- **`order`:** `border over sprite` or `sprite over border`. **`centre`** draws the border's centre patch (off by default, which leaves it transparent); with `sprite over border` it is a panel behind the sprite.
+- **`scale`** draws each border pixel as `scale` × `scale` pixels, insets included.
+- **Border image:** connect **`border`** (RGBA, or RGB with Load Image's MASK in `border_mask`) and set the insets. With nothing connected, **`preset`** and **`colour`** pick a built-in border with its own insets. **Pixel Art Border Preset** outputs the same borders as an image with `left`, `top`, `right` and `bottom`, to save and edit: `outline` (3×3, a 1 px frame), `bevel` (5×5, a 1 px outline and a 1 px inner bevel), `rounded` (7×7, a 1 px frame with rounded corners) and `panel` (the bevel with a filled centre).
+- **Batches:** one border for a batch of sprites, one sprite for a batch of borders, or matching batches. Sprites are RGBA, or RGB with Load Image's MASK in `mask`. The outputs are the RGBA image and its transparency mask.
+- A canvas smaller than the two border corners on an axis (`inside` on a tiny sprite, or a large `scale`) is an error, as are insets larger than the border image.
+
 ## Experimental sprite cleanup
 
 Under **Pixel Art → Experimental**, use either reducer on an existing image, with no generator or encoder loaded. Wire `Load Image`'s IMAGE **and MASK** for transparent PNGs, or pass an RGBA IMAGE directly. All three nodes accept batches and return RGBA plus the inverse-alpha Comfy mask.
