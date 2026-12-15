@@ -90,6 +90,12 @@ With the pack installed, every example is in ComfyUI's Templates browser (Templa
 
 - **Turnaround:** **Pixel Art Turnaround** draws one character in front, side, back and three-quarter views from the same seed, with reference attention to the front sprite late in sampling so every view keeps its colours and details; the left side is the mirrored right side. PyTorch only. Details: [example_workflows/README.md#turnaround](example_workflows/README.md#turnaround)
 
+| Expression sheet: neutral, happy, sad, angry, surprised, scared, laughing, sleepy |
+|:---:|
+| [![Pixel Art Expression Sheet: a red-haired woman's portrait in eight expressions, neutral, happy, sad with tears, angry with furrowed brows, surprised, scared, laughing with closed eyes and sleepy, hair and dress identical in every cell, with embedded workflow](example_workflows/expression-sheet.png)](example_workflows/expression-sheet.png) |
+
+- **Expression sheet:** **Pixel Art Expression Sheet** draws one character in eight facial expressions with the [Portrait LoRA](https://huggingface.co/ThalisAI/solstice-portrait-lora): each expression is drawn from the same seed with reference attention to the neutral sprite and pasted inside a face mask the model finds, so the hair, outfit and colours stay pixel for pixel. Details: [example_workflows/README.md#expression-sheet](example_workflows/README.md#expression-sheet)
+
 | Enemy tiers: green, blue, red, purple, gold, with flames |
 |:---:|
 | [![Pixel Art Enemy Tiers: a green slime with a crown in green, blue, red, purple and gold tiers, each with flames around it, with embedded workflow](example_workflows/enemy-tiers.png)](example_workflows/enemy-tiers.png) |
@@ -203,6 +209,7 @@ All 25 example workflows (d62-1211; Nyx 36M for the Nyx example) ran through Com
 - **9-Patch Border** and **Border Preset** (a 9-slice border inside the canvas or around it, tiled or stretched with nearest sampling): [docs/nodes.md#9-patch-border](docs/nodes.md#9-patch-border)
 - **Idle Animation** (modes, masks, strengths, blink and accent prompts) and **Save GIF**: [docs/nodes.md#idle-animation](docs/nodes.md#idle-animation)
 - **Turnaround** (views, `<view>` prompts, reference window, mirror, rerolls, your own front sprite): [docs/nodes.md#turnaround](docs/nodes.md#turnaround)
+- **Expression Sheet** (expressions, `<expression>` prompts, the word table, face mask, methods, rerolls, your own sprite): [docs/nodes.md#expression-sheet](docs/nodes.md#expression-sheet)
 - **Walk Cycle** (side, front and back walks, hops, shear or redraw legs, stride, repair): [docs/nodes.md#walk-cycle](docs/nodes.md#walk-cycle)
 - **Enemy tiers** (tier presets and custom hues, what is protected, grey sprites, effects, refine): [docs/nodes.md#enemy-tiers](docs/nodes.md#enemy-tiers)
 - **Game-jam kit** (Game Jam Theme, Idle Set, Asset Pack Add and Export, the manifest format): [docs/nodes.md#game-jam-kit](docs/nodes.md#game-jam-kit)

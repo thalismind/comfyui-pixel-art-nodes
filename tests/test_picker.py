@@ -85,12 +85,12 @@ class DownloadTests(TestCase):
                     continue
                 # Examples use d62-1211. The LoRA and tileset examples use the
                 # Regular model, which their LoRAs were trained on, and the seasons,
-                # outpaint, jungle, knight, palette, idle animation, doodle, equipment, turnaround, enemy tiers, game-jam kit and walk cycle examples use it as their
+                # outpaint, jungle, knight, palette, idle animation, doodle, equipment, turnaround, enemy tiers, game-jam kit, walk cycle and expression sheet examples use it as their
                 # research runs did (the kit's turnaround, idle loops and tileset LoRA are all tuned on the Regular model).
                 # shape-first draws 32 sprites with Turbo 10-step for the reranker.
                 self.assertEqual(release, "d62-1211", path.name)
                 self.assertIn(tuple(pick), release_files(), path.name)
-                if path.name.startswith(("tileset.", "tileset-compose.", "lora.", "lora-", "seasons-", "outpaint-", "jungle-", "knight-", "palette.", "lospec.", "edit", "idle-", "doodle-", "equipment-", "turnaround.", "enemy-tiers.", "game-jam-", "walk-cycle.")):
+                if path.name.startswith(("tileset.", "tileset-compose.", "lora.", "lora-", "seasons-", "outpaint-", "jungle-", "knight-", "palette.", "lospec.", "edit", "idle-", "doodle-", "equipment-", "turnaround.", "enemy-tiers.", "game-jam-", "walk-cycle.", "expression-sheet.")):
                     self.assertEqual(student, "teacher", path.name)
                 elif path.name.startswith("shape-first."):  # Turbo 10-step x 32 + rerank, as in the research run
                     self.assertEqual(student, "student-10-step", path.name)

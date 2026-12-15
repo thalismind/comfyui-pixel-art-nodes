@@ -1377,3 +1377,8 @@ from .walk_nodes import WalkCycle  # noqa: E402
 
 NODE_CLASS_MAPPINGS.update(PixelArtWalkCycle=WalkCycle)
 NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtWalkCycle="Pixel Art Walk Cycle")
+
+from .expression_nodes import ExpressionSheet  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(PixelArtExpressionSheet=ExpressionSheet)
+NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtExpressionSheet="Pixel Art Expression Sheet")

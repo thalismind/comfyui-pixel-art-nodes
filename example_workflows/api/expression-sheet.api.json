@@ -1,0 +1,72 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "d62-1211",
+      "weight": "safetensors",
+      "student": "teacher"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtLoRA",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "adapter": "portrait.safetensors",
+      "strength": 1.0
+    }
+  },
+  "3": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
+    }
+  },
+  "4": {
+    "class_type": "PixelArtExpressionSheet",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "clip": [
+        "3",
+        0
+      ],
+      "prompt": "portrait, adult woman, pale skin, long red hair, green dress, <expression>, front view, facing the viewer",
+      "expressions": "neutral, happy, sad, angry, surprised, scared, laughing, sleepy",
+      "expression_words": "neutral: neutral\nhappy: smiling, happy\nsad: sad, frowning, teary eyes\nangry: angry, frowning, furrowed brows, gritted teeth\nsurprised: surprised, wide eyes, open mouth\nscared: scared, wide eyes, worried, open mouth\nlaughing: laughing, eyes closed, wide open mouth\nsleepy: sleepy, eyes closed",
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0,
+      "method": "reference",
+      "threshold": 0.35,
+      "head_fraction": 0.0,
+      "palette_snap": true,
+      "reroll": ""
+    }
+  },
+  "5": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "4",
+        2
+      ],
+      "filename_prefix": "expressions/portrait-sheet"
+    }
+  },
+  "6": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "4",
+        0
+      ],
+      "filename_prefix": "expressions/portrait"
+    }
+  }
+}

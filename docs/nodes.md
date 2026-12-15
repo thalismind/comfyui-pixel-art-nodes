@@ -229,3 +229,37 @@ The motion is drawn the way a pixel artist draws it, and the model only cleans t
 - Outputs: `frames` (an RGBA batch for Pixel Art Save GIF, Save Animated WEBP or Pixel Art Atlas), `transparency`, `sheet` (the frames left to right) and `info` (the view, kind and method used).
 - Research (8 subjects × 2 seeds, by eye): pose words ("left leg forward", "legs together", "mid-stride") with the same seed and reference attention, and leg inpainting with pose words from shared noise, leave the legs where the seed put them; img2img from the sprite at t 0.75 under pose prompts changes shading, not the stride. The shear keeps every pixel above the hips and reads as a walk on knights, archers, robots, skeletons, cats and dogs; on robed figures it swings the hem.
 - Limits: the two contacts differ only in which leg is drawn on top, as in many 32 px games; arms do not swing; a cape or weapon tip that reaches the ground counts as a foot and widens the leg group. Front and back steps want a standing sprite with visible feet: on a cape to the ground or a sitting cat only the hem, a paw or the tail tip moves. With "walking" in a front-view prompt the model often draws a three-quarter view, so draw front and back sprites without it, or connect your own (Pixel Art Turnaround's front and back views work), or reroll the seed if the model draws the wrong view.
+
+## Expression sheet
+
+**Pixel Art Expression Sheet** draws one character in several facial expressions: `neutral`, `happy`, `sad`, `angry`, `surprised`, `scared`, `laughing` and `sleepy` by default. The body, hair, outfit and colours stay pixel for pixel; only the face changes. It works best on head-and-shoulders portraits with the [Portrait LoRA](https://huggingface.co/ThalisAI/solstice-portrait-lora) at strength 1.0 and `portrait, ...` prompts. PyTorch only: native safetensors Solstice models, no ONNX path (reference attention changes the self-attention inputs). The recipe was tuned on the d62-1211 Regular model (30 Heun steps, guidance 4); the Turbo models were not tested.
+
+1. **Neutral sprite.** Drawn first from `seed` with the neutral prompt: exactly the sprite Pixel Art Sampler draws for that prompt and seed. Or connect your own 32×32 sprite to `image` (RGBA, or RGB with Load Image's MASK in `mask`) and give its caption as the prompt.
+2. **Face mask** (DiffEdit, as Pixel Art Item Mask): the neutral sprite is noised to t 0.4, 0.5 and 0.6 (8 draws each), and the model's predictions under the neutral prompt and under each expression prompt are compared. The per-pixel maximum over the expressions, thresholded at `threshold` (0.35), with specks dropped, grown 1 px and cut to the silhouette and the top `head_fraction` of the sprite, is the face: on a bust, the eyes, brows and mouth with a pixel or two of skin around them. Hair, helmets, beard edges, ears and clothing stay out. Connect `face_mask` (1 = may change) to use your own, for example the `face_mask` output touched up by hand.
+3. **Expressions** (`method` `reference`, the default): every expression is drawn from the same seed's noise with its words in the prompt and **reference attention** to the neutral sprite at every t (the Turnaround mechanism with its window at 1.0: here copying the pose is the point), so the face keeps the neutral face's features: eye colour, beard, tusks, a robot's visor.
+4. **Paste and snap:** each drawing is pasted on the neutral sprite inside the face mask, and with `palette_snap` (default on) every pixel is snapped to the neutral sprite's own colours.
+
+- **`prompt`**: the character with `<expression>` where the expression words go, in the Portrait LoRA's caption order: `portrait, <who>, <skin, hair>, <clothing>, <expression>, front view, facing the viewer`. Without `<expression>` the words go before the view tag (`, front view, ...`) or at the end. For your own sprite, put `<expression>` where its caption's expression word was. With `portrait` in the prompt, `head_fraction` auto (0) cuts the mask to the top 75 % of the bust; otherwise to the top 40 % (full-body sprites).
+- **`expressions`**: a comma list in sheet order. Any name works; names missing from the word table go into the prompt as they are (`winking`, `embarrassed`).
+- **`expression_words`**: one `expression: words` line each. The defaults name the face parts that carry each expression at 32 px, which made every method stronger in the research (scared gets a worried open mouth instead of a neutral face, sad tears, angry bared teeth):
+
+  | expression | words |
+  |---|---|
+  | neutral | neutral |
+  | happy | smiling, happy |
+  | sad | sad, frowning, teary eyes |
+  | angry | angry, frowning, furrowed brows, gritted teeth |
+  | surprised | surprised, wide eyes, open mouth |
+  | scared | scared, wide eyes, worried, open mouth |
+  | laughing | laughing, eyes closed, wide open mouth |
+  | sleepy | sleepy, eyes closed |
+
+  The Portrait LoRA learned neutral, smiling, sad, angry, surprised, scared and laughing; sleepy is not in its vocabulary, hence "eyes closed".
+- **`guidance`** (4): 6 is a little stronger, with a few harsher faces.
+- **`method`**: `reference` (default) as above. `inpaint` redraws the face mask from scratch (Pixel Art Inpaint's RePaint at strength 1): the most expressive faces, but each is a newly drawn face, so features drift (eye colour, brow shape, a moustache), the neutral cell included; a second candidate when `reference` is too timid for a cell. `flowedit` edits the face by the difference of the expression and neutral prompts (guidance at least 7, `n_max` 0.9), keeping only clear changes: clean, but weak for sleepy and scared.
+- **`reroll`**: `sad: 1, sleepy: 2` draws sad from seed + 1 and sleepy from seed + 2 and leaves the other cells as they are.
+- Outputs: `frames` (an RGBA batch in sheet order), `transparency`, `sheet` (the frames left to right), `face_mask` (the mask used) and `prompts` (one `expression: prompt` line each).
+- Research (8 subjects × 2 seeds, portrait busts and full-body sprites, by eye): same seed and words alone already give readable faces with the Portrait LoRA but re-dither hair and clothing in every cell (40 % of the pixels outside the face change); reference attention cuts that to 28 %, and pasting inside the face mask makes it 0 by construction. With the default words, nearly every portrait row gave 8 distinguishable faces on the neutral sprite's own head; the weak cells were an orc's sad and sleepy and a wizard's sad.
+- **Full-body sprites** (a 4-6 px face): the same recipe changes only the face, so it never breaks a sprite, but happy, sad and scared are 1-2 px differences and mostly look alike. A realistic set is neutral, angry, surprised and eyes closed (sleepy or laughing), and only when the face is visible (not under a hood, a hat brim or a visor slit). Use the Portrait LoRA bust for dialogue portraits.
+- Limits: tears sometimes come out as a light blob on the cheek; the face mask is the union over the requested expressions, so an expression that needs something outside it (hair standing up for scared) cannot show it. Three-quarter and side-view busts (the LoRA has those views) were not tested.
+- Cost: one DiffEdit pass (8 draws × 3 t, two prompts, every expression in one batch) and one reference-attention batch with one extra row for the neutral sprite. No CUDA graphs: the patched attention runs eagerly.
