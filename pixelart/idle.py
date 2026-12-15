@@ -9,7 +9,9 @@ frame is then snapped to the base sprite's own colours, so nothing flickers. Res
             classic 1 px idle squash), with a light repair of the seam band (re-noise from t = repair). The blink is
             FlowEdit toward the prompt with its eyes closed (n_max 0.8), de-boiled (changes under RGB L1 60 or in
             blobs under 3 px reverted) and kept to the top 60% of the sprite; when that changes nothing, eyes found
-            as small contrasting blobs are closed by hand.
+            as small contrasting blobs are closed by hand. Guidance-distilled (Guidance / Turbo) models run the blink
+            FlowEdit at guidance max(guidance, 8) and close by hand any found eye the FlowEdit left open (fewer than
+            half its pixels changed): at the node's guidance 4 the Turbo students often closed one eye or none.
     float   [base, base, up, up + blink]: the whole sprite 1 px up (ghosts, fairies, anything flying).
     flame   base + 3 frames: only the flame pixels (bright saturated reds, oranges and yellows) are re-noised from
             t = 0.7 with a different noise per frame on a small closed noise loop (spread 0.8 rad); the rest is
@@ -396,11 +398,13 @@ class Context:
     def repair(self, frame, prompt, t, seed, keep=None):
         return self.img2img(frame, prompt, t, seeded_noise(seed, 1, self.device), keep)[0]
 
-    def flowedit(self, base, source, target, seed, n_max=0.8, n_avg=2):
-        """edit.py's FlowEdit from the base toward `target` (source = the sprite's prompt); one uint8 frame."""
+    def flowedit(self, base, source, target, seed, n_max=0.8, n_avg=2, guidance=None):
+        """edit.py's FlowEdit from the base toward `target` (source = the sprite's prompt); one uint8 frame.
+        guidance None: the context's."""
         src, uncond = self.encode(source)
         tgt, _ = self.encode(target)
-        x = edit.sample(self.backend, to_model(base, self.device), tgt, uncond, self.steps, self.guidance, seed,
+        guidance = self.guidance if guidance is None else guidance
+        x = edit.sample(self.backend, to_model(base, self.device), tgt, uncond, self.steps, guidance, seed,
                         "flowedit", source=src, interrupt=self.interrupt, n_max=n_max, n_avg=n_avg)
         return to_rgba(x)[0]
 
@@ -412,16 +416,41 @@ class Context:
         return out
 
 
-def closed_frame(ctx, base, prompt, seed, closed_prompt, n_max=0.8, head_frac=0.6):
-    """Blink frame: FlowEdit toward the closed-eyes prompt, de-boiled, changes kept in the top head_frac of the
-    sprite; else the eyes closed by hand (find_eyes / close_eyes); None when neither changes anything."""
+BLINK_GUIDANCE = 8.0   # the blink FlowEdit's guidance floor on guidance-distilled models (blink_guidance auto)
+
+
+def blink_settings(backend, guidance, blink_guidance=0.0, blink_check="auto"):
+    """(FlowEdit guidance, check) for the blink. blink_guidance <= 0 is auto: max(guidance, 8) on guidance-distilled
+    (Guidance / Turbo) models, `guidance` on Regular models. blink_check auto is on for guidance-distilled models."""
+    guided = bool(getattr(backend, "guided", False))
+    if blink_guidance <= 0:
+        blink_guidance = max(guidance, BLINK_GUIDANCE) if guided else guidance
+    if blink_check not in ("auto", "on", "off"):
+        raise ValueError("blink_check must be auto, on or off")
+    return float(blink_guidance), blink_check == "on" or (blink_check == "auto" and guided)
+
+
+def open_eyes(frame, base, eyes):
+    """The eyes (find_eyes' blobs) that `frame` left open: fewer than half of the eye's pixels differ from the base."""
+    changed = (frame != base).any(-1)
+    return [e for e in eyes if 2 * int(changed[e[0], e[1]].sum()) < len(e[0])]
+
+
+def closed_frame(ctx, base, prompt, seed, closed_prompt, n_max=0.8, head_frac=0.6, guidance=None, check=False):
+    """Blink frame: FlowEdit (at `guidance`, None = the context's) toward the closed-eyes prompt, de-boiled, changes
+    kept in the top head_frac of the sprite; else the eyes closed by hand (find_eyes / close_eyes); None when
+    neither changes anything. check: also close by hand the found eyes the FlowEdit left open."""
     if closed_prompt and prompt:
-        d = deboil(ctx.flowedit(base, prompt, closed_prompt, seed + 77, n_max), base)
+        d = deboil(ctx.flowedit(base, prompt, closed_prompt, seed + 77, n_max, guidance=guidance), base)
         y0, _, y1, _ = bbox(base)
         head = np.zeros(base.shape[:2] + (1,), bool)
         head[y0:y0 + max(3, int(round((y1 - y0 + 1) * head_frac)))] = True
         out = np.where(head, d, base)
         if (out != base).any():
+            if check:
+                left = open_eyes(out, base, find_eyes(base))
+                if left:
+                    out = close_eyes(out, left)
             return out
     eyes = find_eyes(base)
     return close_eyes(base, eyes) if eyes else None
@@ -435,12 +464,13 @@ def _band_keep(frame, split):
 
 def animate(ctx, base, prompt, mode="auto", seed=0, frames=4, repair=0.2, flame_strength=0.7, liquid_strength=0.6,
             noise_spread=0.8, blink=True, blink_strength=0.8, blink_prompt=None, liquid_prompt=None, accent_prompt=None,
-            motion_mask=None, palette_lock=True):
+            motion_mask=None, palette_lock=True, blink_guidance=None, blink_check=False):
     """base: uint8 RGBA [32, 32, 4]. Returns (list of `frames` uint8 RGBA frames, the mode used).
 
     motion_mask (bool [32, 32], True = moves) replaces the automatic flame / liquid mask. accent_prompt: a whole-sprite
     prompt for a secondary pulse ("... holding a wooden staff with a glowing tip ..."): FlowEdit toward it,
-    de-boiled, laid over frames 2-3 (moved with the bob or squash)."""
+    de-boiled, laid over frames 2-3 (moved with the bob or squash). blink_guidance (None = ctx.guidance) and
+    blink_check: closed_frame's guidance and check (blink_settings picks them per model)."""
     if mode == "auto":
         mode = pick_mode(prompt)
     if mode not in MODES:
@@ -449,7 +479,8 @@ def animate(ctx, base, prompt, mode="auto", seed=0, frames=4, repair=0.2, flame_
         blink_prompt = closed_prompt_for(prompt)
     split = None
     if mode in ("body", "float"):
-        closed = closed_frame(ctx, base, prompt, seed, blink_prompt, blink_strength) if blink else None
+        closed = closed_frame(ctx, base, prompt, seed, blink_prompt, blink_strength, guidance=blink_guidance,
+                              check=blink_check) if blink else None
         if mode == "body":
             split = split_row(base, 0.45)
             moved = shift_rows(base, split, 1)

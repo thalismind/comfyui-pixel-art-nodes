@@ -44,7 +44,8 @@ class IdleAnimation:
         "bubbles; sway: the top of a plant leans 1 px left and right. auto picks the mode from the prompt's words "
         "(anything unknown breathes). Every frame keeps the sprite's own colours. Give the prompt the sprite was "
         "drawn with. Outputs the frames as a batch (for Save Animated WEBP or Pixel Art Save GIF) and a horizontal "
-        "sprite sheet. Solstice native safetensors models; the Regular model is the tested one."
+        "sprite sheet. Solstice native safetensors models (Regular, Guidance and Turbo; on Guidance and Turbo models "
+        "the blink runs at guidance 8 or more and eyes left open are closed by hand)."
     )
 
     @classmethod
@@ -96,6 +97,14 @@ class IdleAnimation:
                 "palette_lock": ("BOOLEAN", {"default": True,
                                              "tooltip": "Snap every frame to the sprite's own colours"}),
                 "core_loops": opt["core_loops"],
+                "blink_guidance": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 20.0, "step": 0.5,
+                                             "tooltip": "Guidance for the blink's FlowEdit only. 0 = auto: the "
+                                             "guidance input on Regular models, at least 8 on Guidance and Turbo "
+                                             "models (at 4 they often leave the eyes open)"}),
+                "blink_check": (["auto", "on", "off"], {
+                    "default": "auto",
+                    "tooltip": "Close by hand the eyes the blink's FlowEdit left open (small contrasting eye blobs). "
+                    "auto: on for Guidance and Turbo models, off for Regular"}),
             },
         }
 
@@ -103,7 +112,7 @@ class IdleAnimation:
     def animate(self, model, clip, image, prompt, mode, seed, frames, steps, guidance, mask=None, motion_mask=None,
                 blink=True, blink_prompt="", liquid_prompt="", accent_prompt="", flame_strength=0.7,
                 liquid_strength=0.6, blink_strength=0.8, repair=0.2, noise_spread=0.8, palette_lock=True,
-                core_loops=0):
+                core_loops=0, blink_guidance=0.0, blink_check="auto"):
         from comfy import model_management as mm
 
         if model.family != "Solstice" or model.path.suffix == ".onnx":
@@ -122,12 +131,13 @@ class IdleAnimation:
                 cache[text] = tuple(tuple(v.to(backend.device) for v in part) for part in c[1:])
             return cache[text]
 
+        blink_g, check = idle.blink_settings(backend, guidance, blink_guidance, blink_check)
         ctx = idle.Context(backend, encode, steps or backend.steps, guidance, backend.sampler,
                            mm.throw_exception_if_processing_interrupted)
         out, used = idle.animate(
             ctx, base, prompt.strip(), mode, seed, frames, repair, flame_strength, liquid_strength, noise_spread,
             blink, blink_strength, blink_prompt.strip() or None, liquid_prompt.strip() or None,
-            accent_prompt.strip() or None, moves, palette_lock,
+            accent_prompt.strip() or None, moves, palette_lock, blink_g, check,
         )
         batch = torch.from_numpy(np.stack(out)).float() / 255
         sheet = torch.cat(list(batch), 1)[None]

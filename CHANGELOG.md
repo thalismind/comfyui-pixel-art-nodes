@@ -27,6 +27,7 @@ releases may change node inputs and outputs.
 
 ### Changed
 
+- **Pixel Art Idle Animation** on Guidance and Turbo models: the blink's FlowEdit runs at guidance 8 (or the node's guidance when higher), and eyes it leaves open are closed by hand, so Turbo 20-, 10- and 5-step close the eyes far more often (Turbo 2-step stays weak). New optional inputs `blink_guidance` (0 = auto) and `blink_check` (auto / on / off). Regular-model output is unchanged at the defaults.
 - Pixel Art Item Set Sampler's description and docs point turnarounds to Pixel Art Turnaround.
 - Pixel Art Palette's `t_max` defaults to 0.5 with a ramped pull (was 0.3 at full strength), from the palette-lock comparison on 16 prompts x 5 palettes: cleaner fills, the prompt's colours kept. Saved workflows keep their own `t_max`; the new `schedule` input defaults to ramp for them too.
 - `weight_dtype` fp8 rounds each row's scale to bf16 before quantising, so the stored scale dequantises exactly.

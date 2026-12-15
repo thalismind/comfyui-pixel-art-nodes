@@ -707,7 +707,7 @@
       ],
       "size": [
         340,
-        648
+        700
       ],
       "flags": {},
       "order": 10,
@@ -791,7 +791,9 @@
         0.2,
         0.8,
         true,
-        0
+        0,
+        0.0,
+        "auto"
       ],
       "title": "Hero idle"
     },
@@ -800,7 +802,7 @@
       "type": "PixelArtIdleSet",
       "pos": [
         820,
-        718
+        770
       ],
       "size": [
         340,
@@ -896,7 +898,7 @@
       "type": "PixelArtEnemyTiers",
       "pos": [
         820,
-        1172
+        1224
       ],
       "size": [
         340,
@@ -979,7 +981,7 @@
       "type": "PixelArtEnemyTiers",
       "pos": [
         820,
-        1794
+        1846
       ],
       "size": [
         340,
@@ -1062,7 +1064,7 @@
       "type": "PixelArtSampler",
       "pos": [
         820,
-        2416
+        2468
       ],
       "size": [
         340,
@@ -1128,7 +1130,7 @@
       "type": "PixelArtTilesetSampler",
       "pos": [
         820,
-        2878
+        2930
       ],
       "size": [
         340,
@@ -1222,7 +1224,7 @@
       "type": "PixelArtNinePatch",
       "pos": [
         820,
-        3514
+        3566
       ],
       "size": [
         340,
@@ -1285,7 +1287,7 @@
       "type": "PixelArtAssetPackAdd",
       "pos": [
         820,
-        4006
+        4058
       ],
       "size": [
         340,
@@ -1339,7 +1341,7 @@
       "type": "SaveImage",
       "pos": [
         820,
-        4420
+        4472
       ],
       "size": [
         340,
@@ -1368,7 +1370,7 @@
       "type": "SaveImage",
       "pos": [
         820,
-        4578
+        4630
       ],
       "size": [
         340,
@@ -1401,7 +1403,7 @@
       ],
       "size": [
         340,
-        648
+        700
       ],
       "flags": {},
       "order": 20,
@@ -1485,7 +1487,9 @@
         0.2,
         0.8,
         true,
-        0
+        0,
+        0.0,
+        "auto"
       ],
       "title": "Torch flame loop"
     },
@@ -1494,7 +1498,7 @@
       "type": "PixelArtAssetPackAdd",
       "pos": [
         1220,
-        718
+        770
       ],
       "size": [
         340,
@@ -1545,7 +1549,7 @@
       "type": "SaveImage",
       "pos": [
         1220,
-        1132
+        1184
       ],
       "size": [
         340,
@@ -1574,7 +1578,7 @@
       "type": "SaveImage",
       "pos": [
         1220,
-        1290
+        1342
       ],
       "size": [
         340,
@@ -1603,7 +1607,7 @@
       "type": "PixelArtSaveGif",
       "pos": [
         1220,
-        1448
+        1500
       ],
       "size": [
         340,
@@ -1634,7 +1638,7 @@
       "type": "PixelArtIdleSet",
       "pos": [
         1220,
-        1658
+        1710
       ],
       "size": [
         340,
@@ -1728,7 +1732,7 @@
       "type": "PixelArtIdleSet",
       "pos": [
         1220,
-        2112
+        2164
       ],
       "size": [
         340,

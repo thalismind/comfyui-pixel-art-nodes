@@ -154,6 +154,61 @@ class SpriteTests(unittest.TestCase):
         self.assertAlmostEqual(float(loop.std()), 1.0, delta=0.1)
 
 
+class StubContext:
+    """closed_frame's context: flowedit returns a fixed frame and records the guidance it was given."""
+
+    guidance = 4.0
+
+    def __init__(self, result):
+        self.result, self.calls = result, []
+
+    def flowedit(self, base, source, target, seed, n_max=0.8, n_avg=2, guidance=None):
+        self.calls.append(guidance)
+        return self.result.copy()
+
+
+class BlinkTests(unittest.TestCase):
+    def test_settings(self):
+        regular, turbo = Oracle(None), Oracle(None)
+        turbo.guided = True
+        self.assertEqual(idle.blink_settings(regular, 4.0), (4.0, False))
+        self.assertEqual(idle.blink_settings(regular, 5.5, 0.0, "auto"), (5.5, False))
+        self.assertEqual(idle.blink_settings(turbo, 4.0), (8.0, True))
+        self.assertEqual(idle.blink_settings(turbo, 10.0), (10.0, True))       # never lower than the guidance
+        self.assertEqual(idle.blink_settings(turbo, 4.0, 6.0, "off"), (6.0, False))
+        self.assertEqual(idle.blink_settings(regular, 4.0, 7.0, "on"), (7.0, True))
+        self.assertRaises(ValueError, idle.blink_settings, regular, 4.0, 0.0, "maybe")
+
+    def test_check_closes_eyes_left_open(self):
+        """FlowEdit changed the head (a mouth) but left the eyes open: off keeps that frame, on closes the eyes."""
+        s = face()
+        smear = s.copy()
+        smear[16:18, 14:18] = (150, 40, 40, 255)            # a 2x4 mouth, kept by deboil
+        ctx = StubContext(smear)
+        out = idle.closed_frame(ctx, s, "face with black eyes", 0, "face with closed eyes", guidance=8.0)
+        np.testing.assert_array_equal(out, smear)
+        self.assertEqual(ctx.calls, [8.0])
+        out = idle.closed_frame(ctx, s, "face with black eyes", 0, "face with closed eyes", check=True)
+        self.assertEqual(ctx.calls[-1], None)                # None: the context's guidance
+        np.testing.assert_array_equal(out[16:18, 14:18], smear[16:18, 14:18])
+        np.testing.assert_array_equal(out, idle.close_eyes(smear, idle.find_eyes(s)))
+        self.assertFalse((out[11, 12:14, :3] == 20).all(-1).any())
+
+    def test_check_keeps_flowedit_closed_eyes(self):
+        """Eyes FlowEdit already closed (one of them here) are not touched; only the open one is closed by hand."""
+        s = face()
+        lid = (150, 110, 80, 255)                            # a 4 px lid stroke (deboil drops blobs under 3 px)
+        one = s.copy()
+        one[11, 11:15] = lid                                # left eye closed by the "model"
+        out = idle.closed_frame(StubContext(one), s, "face", 0, "face, eyes closed", check=True)
+        np.testing.assert_array_equal(out[11, 11:15], one[11, 11:15])
+        self.assertFalse((out[11, 18:20, :3] == 20).all(-1).any())
+        both = s.copy()
+        both[11, 11:15] = both[11, 17:21] = lid
+        out = idle.closed_frame(StubContext(both), s, "face", 0, "face, eyes closed", check=True)
+        np.testing.assert_array_equal(out, both)
+
+
 class SamplerTests(unittest.TestCase):
     def test_keep_mask(self):
         target = torch.full((2, 4, 32, 32), 0.25)
@@ -217,6 +272,27 @@ class NodeTests(unittest.TestCase):
         torch.testing.assert_close(frames, img.expand(4, -1, -1, -1))  # the oracle redraws the same pixels
         frames, _, _, mode = self.run_node(img[..., :3], mode="liquid", mask=1 - img[..., 3])
         torch.testing.assert_close(frames[..., 3], img[..., 3].expand(4, -1, -1))
+
+    def test_blink_settings_per_model(self):
+        """The node hands closed_frame guidance 4 / no check on a Regular model and 8 / check on a Turbo model."""
+        s = face()
+        img = torch.from_numpy(s).float()[None] / 255
+        seen = []
+
+        def spy(ctx, base, prompt, seed, closed_prompt, n_max=0.8, head_frac=0.6, guidance=None, check=False):
+            seen.append((ctx.guidance, guidance, check))
+            return None
+
+        with patch("pixelart.idle.closed_frame", spy):
+            self.run_node(img, prompt="face with black eyes")
+            self.run_node(img, prompt="face with black eyes", blink_guidance=6.0, blink_check="on")
+            Oracle.guided = True
+            try:
+                self.run_node(img, prompt="face with black eyes")
+                self.run_node(img, prompt="face with black eyes", guidance=9.0, blink_check="off")
+            finally:
+                Oracle.guided = False
+        self.assertEqual(seen, [(4.0, 4.0, False), (4.0, 6.0, True), (4.0, 8.0, True), (9.0, 9.0, False)])
 
     def test_inputs(self):
         self.assertRaisesRegex(ValueError, "32x32", self.run_node, torch.zeros(1, 48, 32, 4))
