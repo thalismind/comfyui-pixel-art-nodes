@@ -1,0 +1,24 @@
+# Game-jam kit theme: one hero, 3-4 enemies, 8-12 items, a terrain tileset, a torch and a UI colour.
+theme: haunted forest
+seed: 7
+palette: none
+hero: young ranger in a green hooded cloak, holding a wooden bow
+enemies:
+  - ghost: pale floating ghost with glowing blue eyes
+  - goblin: green goblin with a crooked dagger
+  - mushroom: purple poison mushroom monster with angry eyes
+  - bat: black bat with red eyes and spread wings
+items:
+  - red health potion
+  - blue mana potion
+  - gold coin
+  - silver key
+  - glowing green crystal
+  - old spell book
+  - wooden shield
+  - iron dagger
+  - red apple
+  - lit candle
+tiles: dark green grass / brown dirt
+torch: wooden torch with a bright orange flame
+ui: #4a3426

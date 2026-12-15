@@ -47,6 +47,11 @@ def _grey_error(rgb):
     return ValueError("source colour #%02x%02x%02x is grey (no hue to rotate); pick a coloured pixel" % tuple(rgb))
 
 
+def _has_colour(rgb, opaque):
+    lab = oklab(rgb.float() / 255)
+    return bool((opaque & (torch.hypot(lab[..., 1], lab[..., 2]) > MIN_CHROMA)).any())
+
+
 def source_hue(rgb, opaque, source, colour=0, k=1):
     """The source hue in degrees for one image. rgb [H, W, 3] uint8 tensor, opaque [H, W] bool."""
     if source == "colour":
@@ -71,9 +76,10 @@ def source_hue(rgb, opaque, source, colour=0, k=1):
 
 
 def recolour(image, source="dominant hue", colour=0, k=1, tolerance=40.0, hue_shift=120.0, chroma_scale=1.0,
-             mask=None):
+             mask=None, skip_grey=False):
     """image [B, H, W, 3|4] floats in [0, 1]; mask: Load Image's MASK (1 = transparent) for RGB images.
-    Returns (recoloured image, selected [B, H, W] float: 1 where recoloured)."""
+    skip_grey: with source most common / dominant hue, return sprites with no coloured pixels unchanged instead of
+    raising. Returns (recoloured image, selected [B, H, W] float: 1 where recoloured)."""
     x = image.float()
     out, sel_all = x.clone(), torch.zeros(x.shape[:3])
     for i in range(x.shape[0]):
@@ -85,6 +91,8 @@ def recolour(image, source="dominant hue", colour=0, k=1, tolerance=40.0, hue_sh
             opaque = m[min(i, len(m) - 1)] < 0.5
         else:
             opaque = torch.ones(x.shape[1:3], dtype=torch.bool)
+        if skip_grey and source != "colour" and not _has_colour(u8, opaque):
+            continue
         hue0 = source_hue(u8, opaque, source, colour, k)
         lab = oklab(u8.float() / 255)
         chroma = torch.hypot(lab[..., 1], lab[..., 2])

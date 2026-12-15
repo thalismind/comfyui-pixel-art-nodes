@@ -90,6 +90,12 @@ With the pack installed, every example is in ComfyUI's Templates browser (Templa
 
 - **Enemy tiers:** **Pixel Art Enemy Tiers** recolours one monster into colour tiers (green / blue / red / purple / gold, or normal / elite / boss) by turning its main hue in OKLab: the shape, outline, eyes and accents stay exactly as drawn. An effect (aura, flames, frost, poison, shadow) can be drawn around it, and with a model the ring around the body is redrawn so the effect looks drawn rather than stamped. Details: [example_workflows/README.md#enemy-tiers](example_workflows/README.md#enemy-tiers)
 
+| Game-jam kit: one theme, one asset pack |
+|:---:|
+| [![Game-jam kit: a haunted forest set, a ranger in four views, a torch, four enemies, ten items, the enemies recoloured as tiers 2 and 3, a panel and a frame 9-patch, and a row of grass and dirt tiles, with embedded workflow](example_workflows/game-jam-kit.png)](example_workflows/game-jam-kit.png) |
+
+- **Game-jam kit:** **Pixel Art Game Jam Theme** turns a short theme into every prompt of a coherent set: a hero turnaround and idle loop, 3-4 enemies with idle loops and recoloured tiers, 8-12 items with inventory slots, a torch loop, a terrain tileset and UI 9-patches. **Pixel Art Asset Pack Export** writes them as one atlas PNG and a manifest JSON; [scripts/game_jam_kit.py](scripts/game_jam_kit.py) runs the same graph headless from a theme file, and a small [playable demo](example_workflows/game-jam-kit/demo/) (static HTML and JS) loads two generated sets. Details: [example_workflows/README.md#game-jam-kit](example_workflows/README.md#game-jam-kit)
+
 VRAM is each workflow's measured peak GPU memory as shipped, rounded up to the next GB; how to lower it: [example_workflows/README.md#vram](example_workflows/README.md#vram). Canvas JSON and API-format prompts for every example: [example_workflows/README.md#canvas-and-api-json](example_workflows/README.md#canvas-and-api-json).
 
 ## Setup
@@ -178,7 +184,7 @@ See [NOTICE](NOTICE) for pinned sources and licenses. To check local weights, ru
 
 Offline CPU validation before d62-1211: all 19 Solstice native files and all 36 CPU-compatible ONNX files produced finite 32×32 tensors. Twelve BF16-compute files require CUDA; CUDA execution was not verified here. The loader leaves them visible and reports the limitation before inference. The l62-1204 teacher, guidance model and 20-step student reproduced upstream `generate.py` trajectories exactly. The Solstice, ONNX, Nyx, LoRA, both tileset, all three region grid, the outpaint and the prompt blend example graphs saved RGBA images ([log](verification/comfy-cpu.txt)), both text encoders matched upstream exactly, both Solstice Prism sizes matched their repos' own `AutoModel` output exactly on the CPU (fp32), and LoRA checks covered six published Solstice styles and a synthetic adapter for native Nyx.
 
-All 18 example workflows, on d62-1211, ran through ComfyUI's HTTP API on one NVIDIA RTX A6000 and saved RGBA images ([log](verification/comfy-cuda-d62.txt)). The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](verification/). The turnaround example was added after that run: its image is the node's output on an NVIDIA RTX PRO 5000 (CUDA), from the same release files. The enemy tiers example was added later still: its image is the output of the workflow's own node classes (Clip Encode, Sampler, Enemy Tiers) run outside the ComfyUI server on an NVIDIA RTX PRO 5000 Blackwell, from the same release files.
+All 18 example workflows, on d62-1211, ran through ComfyUI's HTTP API on one NVIDIA RTX A6000 and saved RGBA images ([log](verification/comfy-cuda-d62.txt)). The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](verification/). The turnaround example was added after that run: its image is the node's output on an NVIDIA RTX PRO 5000 (CUDA), from the same release files. The enemy tiers example was added later still: its image is the output of the workflow's own node classes (Clip Encode, Sampler, Enemy Tiers) run outside the ComfyUI server on an NVIDIA RTX PRO 5000 Blackwell, from the same release files. The game-jam kit example ran through ComfyUI's HTTP API (the pinned revision) on the same RTX PRO 5000 and saved its asset pack; `scripts/game_jam_kit.py` run in one process wrote the same atlas and manifest, byte for byte.
 
 ## More nodes
 
@@ -192,6 +198,7 @@ All 18 example workflows, on d62-1211, ran through ComfyUI's HTTP API on one NVI
 - **Idle Animation** (modes, masks, strengths, blink and accent prompts) and **Save GIF**: [docs/nodes.md#idle-animation](docs/nodes.md#idle-animation)
 - **Turnaround** (views, `<view>` prompts, reference window, mirror, rerolls, your own front sprite): [docs/nodes.md#turnaround](docs/nodes.md#turnaround)
 - **Enemy tiers** (tier presets and custom hues, what is protected, grey sprites, effects, refine): [docs/nodes.md#enemy-tiers](docs/nodes.md#enemy-tiers)
+- **Game-jam kit** (Game Jam Theme, Idle Set, Asset Pack Add and Export, the manifest format): [docs/nodes.md#game-jam-kit](docs/nodes.md#game-jam-kit)
 
 ## Tests and CI
 

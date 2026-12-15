@@ -37,11 +37,17 @@ class Recolour:
                 "chroma_scale": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 3.0, "step": 0.05,
                                            "tooltip": "1 keeps the saturation; 0 turns the cluster grey"}),
             },
-            "optional": {"mask": ("MASK", {"tooltip": "Load Image's MASK for RGB images (1 = transparent)"})},
+            "optional": {
+                "mask": ("MASK", {"tooltip": "Load Image's MASK for RGB images (1 = transparent)"}),
+                "skip_grey": ("BOOLEAN", {"default": False,
+                                          "tooltip": "most common / dominant hue: leave sprites with no coloured "
+                                          "pixels unchanged instead of stopping with an error (batches of mixed "
+                                          "sprites)"}),
+            },
         }
 
-    def apply(self, image, source, colour, k, tolerance, hue_shift, chroma_scale, mask=None):
-        out, sel = rc.recolour(image, source, colour, k, tolerance, hue_shift, chroma_scale, mask)
+    def apply(self, image, source, colour, k, tolerance, hue_shift, chroma_scale, mask=None, skip_grey=False):
+        out, sel = rc.recolour(image, source, colour, k, tolerance, hue_shift, chroma_scale, mask, skip_grey)
         return out, sel
 
 

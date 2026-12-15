@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Jam Kit Demo</title>
+<style>
+  :root { --bg: #1b1b22; --fg: #e8e4da; --muted: #9a968c; }
+  @media (prefers-color-scheme: light) { :root { --bg: #e9e6df; --fg: #24221e; --muted: #5d5a52; } }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.4 system-ui, sans-serif; }
+  main { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; max-width: 100%; outline: none; }
+  p { margin: 0; color: var(--muted); text-align: center; }
+  kbd { border: 1px solid var(--muted); border-radius: 3px; padding: 0 4px; font: 12px monospace; }
+</style>
+</head>
+<body>
+<main>
+  <canvas id="game" tabindex="0" aria-label="Game jam kit demo: a hero walks a tile map collecting items"></canvas>
+  <p><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> (or WASD) walk &nbsp; <kbd>T</kbd> next theme &nbsp; <kbd>R</kbd> new map
+     &nbsp; <kbd>P</kbd> auto-walk. Every sprite, loop, tile and frame comes from one generated atlas and its manifest.</p>
+</main>
+<!-- Manifests as scripts, so the page also works opened straight from disk (file:// cannot fetch JSON). -->
+<script src="assets/haunted-forest/manifest.js"></script>
+<script src="assets/desert-ruins/manifest.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

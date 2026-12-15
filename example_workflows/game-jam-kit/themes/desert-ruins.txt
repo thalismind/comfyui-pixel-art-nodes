@@ -1,0 +1,22 @@
+# Game-jam kit theme: one hero, 3-4 enemies, 8-12 items, a terrain tileset, a torch and a UI colour.
+theme: desert ruins
+seed: 11
+palette: Endesga 32
+hero: desert explorer in a tan coat and a wide-brimmed hat, holding a curved sword
+enemies:
+  - scorpion: giant red scorpion with raised pincers
+  - mummy: mummy wrapped in pale bandages with glowing eyes
+  - cobra: yellow cobra snake with a spread hood
+items:
+  - water flask
+  - gold scarab amulet
+  - ancient gold coin
+  - blue gemstone
+  - clay pot
+  - rolled papyrus scroll
+  - bronze key
+  - golden ankh
+  - red ruby ring
+tiles: golden sand / sandstone bricks
+torch: bronze wall torch with a bright orange flame
+ui: #8a5a2b

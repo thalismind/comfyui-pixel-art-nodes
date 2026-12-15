@@ -1364,3 +1364,9 @@ from .tiers_nodes import EnemyTiers  # noqa: E402
 
 NODE_CLASS_MAPPINGS.update(PixelArtEnemyTiers=EnemyTiers)
 NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtEnemyTiers="Pixel Art Enemy Tiers")
+
+from .gamejam_nodes import NODE_CLASS_MAPPINGS as _JAM_NODES  # noqa: E402
+from .gamejam_nodes import NODE_DISPLAY_NAME_MAPPINGS as _JAM_NAMES  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(_JAM_NODES)
+NODE_DISPLAY_NAME_MAPPINGS.update(_JAM_NAMES)

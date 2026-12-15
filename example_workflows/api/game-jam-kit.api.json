@@ -1,0 +1,710 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "d62-1211",
+      "weight": "safetensors",
+      "student": "teacher"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
+    }
+  },
+  "3": {
+    "class_type": "PixelArtLoRA",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "adapter": "tileset.safetensors",
+      "strength": 1.0
+    }
+  },
+  "4": {
+    "class_type": "PixelArtGameJamTheme",
+    "inputs": {
+      "theme": "# Game-jam kit theme: one hero, 3-4 enemies, 8-12 items, a terrain tileset, a torch and a UI colour.\ntheme: haunted forest\nseed: 7\npalette: none\nhero: young ranger in a green hooded cloak, holding a wooden bow\nenemies:\n  - ghost: pale floating ghost with glowing blue eyes\n  - goblin: green goblin with a crooked dagger\n  - mushroom: purple poison mushroom monster with angry eyes\n  - bat: black bat with red eyes and spread wings\nitems:\n  - red health potion\n  - blue mana potion\n  - gold coin\n  - silver key\n  - glowing green crystal\n  - old spell book\n  - wooden shield\n  - iron dagger\n  - red apple\n  - lit candle\ntiles: dark green grass / brown dirt\ntorch: wooden torch with a bright orange flame\nui: #4a3426\n"
+    }
+  },
+  "6": {
+    "class_type": "PixelArtTurnaround",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": [
+        "4",
+        0
+      ],
+      "views": "front, left, right, back",
+      "seed": [
+        "4",
+        9
+      ],
+      "steps": 0,
+      "guidance": 4.0,
+      "window_end": 0.6,
+      "mirror": true
+    }
+  },
+  "7": {
+    "class_type": "PixelArtIdleAnimation",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "image": [
+        "6",
+        0
+      ],
+      "prompt": [
+        "4",
+        1
+      ],
+      "mode": "auto",
+      "seed": [
+        "4",
+        9
+      ],
+      "frames": 4,
+      "steps": 0,
+      "guidance": 4.0
+    }
+  },
+  "8": {
+    "class_type": "PixelArtItemSetSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompts": [
+        "4",
+        2
+      ],
+      "share_blocks": "off",
+      "share_weight": 1.0,
+      "seed": [
+        "4",
+        9
+      ],
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2
+    }
+  },
+  "9": {
+    "class_type": "PixelArtIdleSet",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "images": [
+        "8",
+        0
+      ],
+      "prompts": [
+        "4",
+        2
+      ],
+      "mode": "auto",
+      "seed": [
+        "4",
+        9
+      ],
+      "frames": 4,
+      "steps": 0,
+      "guidance": 4.0
+    }
+  },
+  "10": {
+    "class_type": "PixelArtRecolour",
+    "inputs": {
+      "image": [
+        "9",
+        0
+      ],
+      "source": "dominant hue",
+      "colour": 0,
+      "k": 1,
+      "tolerance": 50.0,
+      "hue_shift": 120.0,
+      "chroma_scale": 1.0,
+      "skip_grey": true
+    }
+  },
+  "11": {
+    "class_type": "PixelArtRecolour",
+    "inputs": {
+      "image": [
+        "9",
+        0
+      ],
+      "source": "dominant hue",
+      "colour": 0,
+      "k": 1,
+      "tolerance": 50.0,
+      "hue_shift": -120.0,
+      "chroma_scale": 1.2,
+      "skip_grey": true
+    }
+  },
+  "12": {
+    "class_type": "PixelArtItemSetSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompts": [
+        "4",
+        4
+      ],
+      "share_blocks": "core",
+      "share_weight": 0.5,
+      "seed": [
+        "4",
+        9
+      ],
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2
+    }
+  },
+  "13": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": [
+        "4",
+        6
+      ]
+    }
+  },
+  "14": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "13",
+        0
+      ],
+      "seed": [
+        "4",
+        9
+      ],
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2
+    }
+  },
+  "15": {
+    "class_type": "PixelArtIdleAnimation",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "image": [
+        "14",
+        0
+      ],
+      "prompt": [
+        "4",
+        6
+      ],
+      "mode": "flame",
+      "seed": [
+        "4",
+        9
+      ],
+      "frames": 4,
+      "steps": 0,
+      "guidance": 4.0
+    }
+  },
+  "16": {
+    "class_type": "PixelArtTilesetSampler",
+    "inputs": {
+      "model": [
+        "3",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "first_material": [
+        "4",
+        7
+      ],
+      "second_material": [
+        "4",
+        8
+      ],
+      "mode": "sheet",
+      "seed": [
+        "4",
+        9
+      ],
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2,
+      "seam_px": 4,
+      "tries": 3
+    }
+  },
+  "17": {
+    "class_type": "PixelArtBorderPreset",
+    "inputs": {
+      "preset": "panel",
+      "colour": [
+        "4",
+        10
+      ]
+    }
+  },
+  "18": {
+    "class_type": "PixelArtBorderPreset",
+    "inputs": {
+      "preset": "bevel",
+      "colour": [
+        "4",
+        10
+      ]
+    }
+  },
+  "19": {
+    "class_type": "PixelArtNinePatch",
+    "inputs": {
+      "image": [
+        "12",
+        0
+      ],
+      "mode": "expand",
+      "fill": "tile",
+      "order": "sprite over border",
+      "centre": true,
+      "scale": 1,
+      "padding": 1,
+      "fit": "keep",
+      "preset": "panel",
+      "colour": [
+        "4",
+        10
+      ],
+      "left": 1,
+      "top": 1,
+      "right": 1,
+      "bottom": 1
+    }
+  },
+  "20": {
+    "class_type": "PixelArtAssetPackAdd",
+    "inputs": {
+      "images": [
+        "6",
+        0
+      ],
+      "kind": "views",
+      "group": "hero",
+      "names": [
+        "6",
+        3
+      ],
+      "frame_count": 0,
+      "fps": 6.0,
+      "suffix": ""
+    }
+  },
+  "21": {
+    "class_type": "PixelArtAssetPackAdd",
+    "inputs": {
+      "images": [
+        "7",
+        0
+      ],
+      "kind": "animation",
+      "group": "hero",
+      "names": "hero",
+      "frame_count": 0,
+      "fps": 6.0,
+      "suffix": "_idle",
+      "pack": [
+        "20",
+        0
+      ]
+    }
+  },
+  "22": {
+    "class_type": "PixelArtAssetPackAdd",
+    "inputs": {
+      "images": [
+        "8",
+        0
+      ],
+      "kind": "sprites",
+      "group": "enemies",
+      "names": [
+        "4",
+        3
+      ],
+      "frame_count": 0,
+      "fps": 6.0,
+      "suffix": "",
+      "pack": [
+        "21",
+        0
+      ]
+    }
+  },
+  "23": {
+    "class_type": "PixelArtAssetPackAdd",
+    "inputs": {
+      "images": [
+        "9",
+        0
+      ],
+      "kind": "animation",
+      "group": "enemies",
+      "names": [
+        "4",
+        3
+      ],
+      "frame_count": [
+        "9",
+        3
+      ],
+      "fps": 6.0,
+      "suffix": "_idle",
+      "pack": [
+        "22",
+        0
+      ]
+    }
+  },
+  "24": {
+    "class_type": "PixelArtAssetPackAdd",
+    "inputs": {
+      "images": [
+        "10",
+        0
+      ],
+      "kind": "animation",
+      "group": "enemies",
+      "names": [
+        "4",
+        3
+      ],
+      "frame_count": [
+        "9",
+        3
+      ],
+      "fps": 6.0,
+      "suffix": "_t2",
+      "pack": [
+        "23",
+        0
+      ]
+    }
+  },
+  "25": {
+    "class_type": "PixelArtAssetPackAdd",
+    "inputs": {
+      "images": [
+        "11",
+        0
+      ],
+      "kind": "animation",
+      "group": "enemies",
+      "names": [
+        "4",
+        3
+      ],
+      "frame_count": [
+        "9",
+        3
+      ],
+      "fps": 6.0,
+      "suffix": "_t3",
+      "pack": [
+        "24",
+        0
+      ]
+    }
+  },
+  "26": {
+    "class_type": "PixelArtAssetPackAdd",
+    "inputs": {
+      "images": [
+        "12",
+        0
+      ],
+      "kind": "sprites",
+      "group": "items",
+      "names": [
+        "4",
+        5
+      ],
+      "frame_count": 0,
+      "fps": 6.0,
+      "suffix": "",
+      "pack": [
+        "25",
+        0
+      ]
+    }
+  },
+  "27": {
+    "class_type": "PixelArtAssetPackAdd",
+    "inputs": {
+      "images": [
+        "19",
+        0
+      ],
+      "kind": "sprites",
+      "group": "ui",
+      "names": [
+        "4",
+        5
+      ],
+      "frame_count": 0,
+      "fps": 6.0,
+      "suffix": "_slot",
+      "pack": [
+        "26",
+        0
+      ]
+    }
+  },
+  "28": {
+    "class_type": "PixelArtAssetPackAdd",
+    "inputs": {
+      "images": [
+        "15",
+        0
+      ],
+      "kind": "animation",
+      "group": "fx",
+      "names": "torch",
+      "frame_count": 0,
+      "fps": 8.0,
+      "suffix": "",
+      "pack": [
+        "27",
+        0
+      ]
+    }
+  },
+  "29": {
+    "class_type": "PixelArtAssetPackAdd",
+    "inputs": {
+      "images": [
+        "16",
+        0
+      ],
+      "kind": "tileset",
+      "group": "tiles",
+      "names": "terrain",
+      "frame_count": 0,
+      "fps": 6.0,
+      "suffix": "",
+      "pack": [
+        "28",
+        0
+      ]
+    }
+  },
+  "30": {
+    "class_type": "PixelArtAssetPackAdd",
+    "inputs": {
+      "images": [
+        "17",
+        0
+      ],
+      "kind": "ninepatch",
+      "group": "ui",
+      "names": "panel",
+      "frame_count": 0,
+      "fps": 6.0,
+      "suffix": "",
+      "pack": [
+        "29",
+        0
+      ],
+      "left": [
+        "17",
+        2
+      ],
+      "top": [
+        "17",
+        3
+      ],
+      "right": [
+        "17",
+        4
+      ],
+      "bottom": [
+        "17",
+        5
+      ]
+    }
+  },
+  "31": {
+    "class_type": "PixelArtAssetPackAdd",
+    "inputs": {
+      "images": [
+        "18",
+        0
+      ],
+      "kind": "ninepatch",
+      "group": "ui",
+      "names": "frame",
+      "frame_count": 0,
+      "fps": 6.0,
+      "suffix": "",
+      "pack": [
+        "30",
+        0
+      ],
+      "left": [
+        "18",
+        2
+      ],
+      "top": [
+        "18",
+        3
+      ],
+      "right": [
+        "18",
+        4
+      ],
+      "bottom": [
+        "18",
+        5
+      ]
+    }
+  },
+  "32": {
+    "class_type": "PixelArtAssetPackExport",
+    "inputs": {
+      "pack": [
+        "31",
+        0
+      ],
+      "folder": "game-jam/haunted-forest",
+      "padding": 1,
+      "extrude": 0,
+      "title": [
+        "4",
+        11
+      ]
+    }
+  },
+  "33": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "6",
+        2
+      ],
+      "filename_prefix": "game-jam/haunted-forest/hero-views"
+    }
+  },
+  "34": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "9",
+        2
+      ],
+      "filename_prefix": "game-jam/haunted-forest/enemy-idle"
+    }
+  },
+  "35": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "12",
+        0
+      ],
+      "filename_prefix": "game-jam/haunted-forest/items"
+    }
+  },
+  "36": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "16",
+        1
+      ],
+      "filename_prefix": "game-jam/haunted-forest/tileset-sheet"
+    }
+  },
+  "38": {
+    "class_type": "PixelArtSaveGif",
+    "inputs": {
+      "images": [
+        "7",
+        0
+      ],
+      "filename_prefix": "game-jam/haunted-forest/hero-idle",
+      "fps": 6.0,
+      "scale": 4
+    }
+  },
+  "39": {
+    "class_type": "PixelArtSaveGif",
+    "inputs": {
+      "images": [
+        "15",
+        0
+      ],
+      "filename_prefix": "game-jam/haunted-forest/torch",
+      "fps": 6.0,
+      "scale": 4
+    }
+  }
+}
