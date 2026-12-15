@@ -867,9 +867,11 @@ class PaletteNode:
     RETURN_NAMES = ("palette", "swatch", "hex")
     DESCRIPTION = (
         "A colour palette for Pixel Art Sampler, Region Grid Sampler and Outpaint (their optional palette input), or "
-        "Pixel Art Palette Snap. Source: a preset, a custom hex list, or colours picked from a reference image. guide "
-        "pulls the sampler's estimate toward the palette for t <= t_max; snap sets every opaque pixel of the result to "
-        "its nearest colour; guide+snap does both. swatch is an IMAGE of the colours for Preview Image; hex lists them."
+        "Pixel Art Palette Snap. Source: a preset, a custom hex list, or colours picked from a reference image. "
+        "guide+snap (palette lock) pulls the sampler's estimate toward the palette from t_max on, then snaps every "
+        "opaque pixel to it; guide pulls without the snap; snap only snaps the result; scheme leans the sprite's hues "
+        "toward the palette's 2-4 colours (no exact colours). swatch is an IMAGE of the colours for Preview Image; hex "
+        "lists them."
     )
 
     @classmethod
@@ -884,10 +886,11 @@ class PaletteNode:
                 ),
                 "mode": (list(pal.MODES), {"default": "guide+snap"}),
                 "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.05,
-                                       "tooltip": "guide: how far the estimate moves toward the palette each step"}),
-                "t_max": ("FLOAT", {"default": 0.3, "min": 0.0, "max": 1.0, "step": 0.05,
-                                    "tooltip": "guide only for t <= t_max (1 = noise, 0 = done); later starts redesign "
-                                    "the sprite rather than recolour it"}),
+                                       "tooltip": "guide: how far the estimate moves toward the palette (at t = 0 with "
+                                       "schedule=ramp); scheme: how far hues turn while sampling (0.6 works)"}),
+                "t_max": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.05,
+                                    "tooltip": "the pull starts at t = t_max (1 = noise, 0 = done). 0.5 with "
+                                    "schedule=ramp keeps the drawing; earlier starts recolour or redraw the subject"}),
                 "distance": (list(pal.DISTANCES), {"default": "oklab",
                              "tooltip": "nearest colour in OKLab with the colour axes counted twice (keeps reds red), "
                              "or plain RGB"}),
@@ -919,11 +922,28 @@ class PaletteNode:
             "optional": {
                 "image": ("IMAGE", {"tooltip": "The reference image (Load Image's IMAGE)"}),
                 "mask": ("MASK", {"tooltip": "Load Image's MASK (1 = transparent), for RGB references"}),
+                "schedule": (list(pal.SCHEDULES), {"default": "ramp",
+                             "tooltip": "ramp: the pull rises from 0 at t_max to strength at the end (keeps the "
+                             "prompt's colours); flat: strength from t_max on"}),
+                "match": (list(pal.MATCHES), {"default": "auto",
+                          "tooltip": "colour: nearest colour; tone: each sprite's light-to-dark range spread over "
+                          "the palette's (Game Boy greens, two-colour sets); auto: tone for two-colour and "
+                          "single-hue palettes"}),
+                "sprite_colors": ("INT", {"default": 0, "min": 0, "max": 256,
+                                  "tooltip": "keep only this many palette entries per sprite, the ones it uses most "
+                                  "(cleaner, fewer stray pixels with big palettes; 6 works); 0 = all"}),
+                "outline": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 0.5, "step": 0.01,
+                            "tooltip": "opaque pixels darker than this OKLab lightness become black (keeps black "
+                            "outlines in palettes without black; 0.2 works); 0 = off"}),
+                "dither": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 0.5, "step": 0.01,
+                           "tooltip": "snap mode and Palette Snap: ordered (Bayer) dithering amount, e.g. 0.08; "
+                           "0 = off"}),
             },
         }
 
     def build(self, source, custom_hex, mode, strength, t_max, distance, max_colors, method, bits, merge, min_share,
-              sort, keep_darkest, ignore_background, alpha_threshold, fit_to_image, image=None, mask=None):
+              sort, keep_darkest, ignore_background, alpha_threshold, fit_to_image, image=None, mask=None,
+              schedule="ramp", match="auto", sprite_colors=0, outline=0.0, dither=0.0):
         px = None
         if image is not None and (source == "reference image" or fit_to_image):
             px = pal.pixels(image, mask, alpha_threshold, ignore_background)
@@ -937,7 +957,8 @@ class PaletteNode:
                 if px is None:
                     raise ValueError("fit_to_image needs the image input")
                 colors = pal.fit(colors, px, max_colors, distance)
-        palette = pal.Palette(tuple(colors), mode, strength, t_max, distance)
+        palette = pal.Palette(tuple(colors), mode, strength, t_max, distance, schedule, match, sprite_colors, outline,
+                              dither)
         return palette, pal.swatch(colors), pal.to_hex(colors)
 
 

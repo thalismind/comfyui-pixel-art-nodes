@@ -1,11 +1,23 @@
 """Palettes: sprites drawn in a fixed set of colours.
 
-A palette is a list of RGB colours plus how to apply it. snap: every opaque pixel of the finished sprite takes its
-nearest palette colour. guide: during sampling the model's x0 estimate (x - t v) is pulled toward its nearest palette
-colours with weight `strength` for t <= `t_max`, and the velocity is recomputed from the pulled estimate, so the
-remaining steps draw in the palette's colours (flat fills, fewer stray off-palette pixels than a snap alone).
-guide+snap (the default, as in the research runs): both. Alpha is never changed. Nearest colour is measured in OKLab with the two colour axes counted twice (the
-default: reds stay red, greens stay green) or in plain RGB.
+A palette is a list of RGB colours plus how to apply it. Alpha is never changed.
+
+- guide+snap (default, palette lock): during sampling the model's x0 estimate (x - t v) is pulled toward each pixel's
+  nearest palette colour and the velocity is recomputed from the pulled estimate, so the remaining steps draw in the
+  palette (flat fills, fewer stray pixels than a snap alone); then every opaque pixel is snapped exactly. The pull
+  starts at t = t_max and, with schedule=ramp (default), rises linearly to `strength` at t = 0; schedule=flat pulls
+  with `strength` throughout. t_max 0.5 + ramp keeps the drawing and the prompt's colours (palette-lock research,
+  2026-12-15); earlier or flat pulls from 0.5 recolour the subject (red dragons turn brown) or redraw it.
+- guide: the same pull, no snap.
+- snap: the finished sprite's opaque pixels take their nearest colour (optionally with ordered dithering).
+- scheme: the palette's colours give 2-4 hues; while sampling each coloured pixel's OKLab hue is turned toward the
+  nearest scheme hue (lightness and chroma kept, greys untouched), then turned the whole way at the end. No snap.
+
+Nearest colour: match=colour uses OKLab with the two colour axes counted twice (reds stay red, greens stay green) or
+plain RGB (distance=rgb); match=tone stretches each sprite's lightness over the palette's lightness range and matches
+on lightness alone (Game Boy greens, two-colour sets); match=auto picks tone for two-colour and single-hue palettes.
+sprite_colors > 0 keeps only the entries each sprite uses most; outline > 0 makes opaque pixels darker than that OKLab
+lightness black (outlines in palettes with no black).
 """
 
 from dataclasses import dataclass
@@ -21,9 +33,16 @@ PRESETS = {
     "9878F8 F878F8 F85898 F87858 FCA044 F8B800 B8F818 58D854 58F898 00E8D8 787878 A4E4FC B8B8F8 D8B8F8 F8B8F8 "
     "F8A4C0 F0D0B0 FCE0A8 F8D878 D8F878 B8F8B8 B8F8D8 00FCFC",
     "Game Boy": "0F380F 306230 8BAC0F 9BBC0F",
+    "Endesga 32": "BE4A2F D77643 EAD4AA E4A672 B86F50 733E39 3E2731 A22633 E43B44 F77622 FEAE34 FEE761 63C74D 3E8948 "
+    "265C42 193C3E 124E89 0099DB 2CE8F5 FFFFFF C0CBDC 8B9BB4 5A6988 3A4466 262B44 181425 FF0044 68386C B55088 "
+    "F6757A E8B796 C28569",
 }
-MODES = ("guide+snap", "guide", "snap")
+MODES = ("guide+snap", "guide", "snap", "scheme")
 DISTANCES = ("oklab", "rgb")
+MATCHES = ("auto", "colour", "tone")
+SCHEDULES = ("ramp", "flat")
+NEUTRAL_CHROMA = 0.04   # pixels (and scheme colours) under this OKLab chroma count as greys
+BAYER4 = torch.tensor([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], dtype=torch.float32) / 16 - 15 / 32
 
 
 @dataclass(frozen=True)
@@ -31,8 +50,13 @@ class Palette:
     colors: tuple  # ((r, g, b), ...) in 0-255
     mode: str = "guide+snap"
     strength: float = 1.0
-    t_max: float = 0.3
+    t_max: float = 0.5
     distance: str = "oklab"
+    schedule: str = "ramp"
+    match: str = "auto"
+    sprite_colors: int = 0
+    outline: float = 0.0
+    dither: float = 0.0
 
 
 def parse_hex(text):
@@ -222,29 +246,137 @@ def oklab(rgb):
     return ((c @ m1.T).clamp(min=0) ** (1 / 3)) @ m2.T
 
 
-def nearest(x, palette):
-    """x [B, 4, H, W] in model space -> x with each pixel's RGB replaced by its nearest palette colour (alpha kept)."""
-    pal = torch.tensor(palette.colors, dtype=torch.float32, device=x.device) / 255  # [K, 3] in [0, 1]
-    rgb = ((x[:, :3].float().permute(0, 2, 3, 1) + 1) / 2).clamp(0, 1)  # [B, H, W, 3]
-    if palette.distance == "oklab":
+def from_oklab(lab):
+    """OKLab [..., 3] -> sRGB [..., 3] in [0, 1] (clipped)."""
+    m2 = lab.new_tensor([[1.0, 0.3963377774, 0.2158037573], [1.0, -0.1055613458, -0.0638541728],
+                         [1.0, -0.0894841775, -1.2914855480]])
+    m1 = lab.new_tensor([[4.0767416621, -3.3077115913, 0.2309699292], [-1.2684380046, 2.6097574011, -0.3413193965],
+                         [-0.0041960863, -0.7034186147, 1.7076147010]])
+    lin = (((lab @ m2.T) ** 3) @ m1.T).clamp(0, 1)
+    return torch.where(lin <= 0.0031308, lin * 12.92, 1.055 * lin.clamp(min=0.0031308) ** (1 / 2.4) - 0.055).clamp(0, 1)
+
+
+def _rgb(x):
+    """Model space x [B, 4, H, W] -> sRGB [B, H, W, 3] in [0, 1]."""
+    return ((x[:, :3].float().permute(0, 2, 3, 1) + 1) / 2).clamp(0, 1)
+
+
+def _model(rgb, x):
+    return torch.cat([(rgb * 2 - 1).permute(0, 3, 1, 2).to(x.dtype), x[:, 3:]], 1)
+
+
+def _colours(palette, device):
+    return torch.tensor(palette.colors, dtype=torch.float32, device=device) / 255  # [K, 3] in [0, 1]
+
+
+def tone_palette(colors):
+    """True for palettes better matched by tone than by colour: two colours, or every coloured entry within 50
+    degrees of hue (Game Boy greens, sepia ramps)."""
+    if len(colors) <= 2:
+        return True
+    lab = oklab(torch.tensor(colors, dtype=torch.float32) / 255)
+    hue = torch.atan2(lab[:, 2], lab[:, 1])[lab[:, 1:].norm(dim=-1) > NEUTRAL_CHROMA]
+    if len(hue) < 2:
+        return True
+    diff = torch.remainder(hue[:, None] - hue[None] + torch.pi, 2 * torch.pi) - torch.pi
+    return bool(diff.abs().max() < torch.pi * 50 / 180)
+
+
+def _match(palette):
+    if palette.match == "auto":
+        return "tone" if tone_palette(palette.colors) else "colour"
+    return palette.match
+
+
+def assign(x, palette, allowed=None, dither=0.0):
+    """x [B, 4, H, W] -> long [B, H, W]: each pixel's nearest palette entry (see the module docstring for match and
+    distance). allowed: bool [B, K] limiting each sprite to some entries. dither: ordered 4x4 Bayer offsets of this
+    size in OKLab lightness added before matching."""
+    pal = _colours(palette, x.device)
+    rgb = _rgb(x)
+    if _match(palette) == "tone":
+        q, p = oklab(rgb)[..., 0], oklab(pal)[:, 0]
+        for i in range(len(q)):   # each sprite's opaque 2nd-98th percentile lightness -> the palette's range
+            m = x[i, 3] > 0
+            vals = q[i][m] if m.any() else q[i].reshape(-1)
+            lo, hi = torch.quantile(vals, 0.02), torch.quantile(vals, 0.98)
+            q[i] = (q[i] - lo) / (hi - lo).clamp(min=1e-3) * (p.max() - p.min()) + p.min()
+        q, p = q[..., None], p[:, None]
+    elif palette.distance == "oklab":
         w = rgb.new_tensor([1.0, 2.0, 2.0])
-        d = (((oklab(rgb)[..., None, :] - oklab(pal)) * w) ** 2).sum(-1)
+        q, p = oklab(rgb) * w, oklab(pal) * w
     else:
-        d = ((rgb[..., None, :] - pal) ** 2).sum(-1)
-    snapped = (pal[d.argmin(-1)] * 2 - 1).permute(0, 3, 1, 2).to(x.dtype)
-    return torch.cat([snapped, x[:, 3:]], 1)
+        q, p = rgb, pal
+    if dither:
+        h, w_ = q.shape[1:3]
+        bayer = BAYER4.to(q.device).repeat((h + 3) // 4, (w_ + 3) // 4)[:h, :w_]
+        q = q.clone()
+        if _match(palette) == "colour" and palette.distance == "rgb":
+            q += bayer[..., None] * dither
+        else:
+            q[..., 0] += bayer * dither   # OKLab lightness
+    d = ((q[..., None, :] - p) ** 2).sum(-1)    # [B, H, W, K]
+    if allowed is not None:
+        d = d + (~allowed.to(d.device))[:, None, None, :] * 1e4
+    return d.argmin(-1)
 
 
-def quantize(x, palette):
-    """Opaque pixels of x [B, 4, H, W] (model space) take their nearest colour; transparent ones are unchanged."""
-    return torch.where(x[:, 3:] > 0, nearest(x, palette), x)
+def nearest(x, palette, allowed=None, dither=0.0):
+    """x [B, 4, H, W] in model space -> x with each pixel's RGB replaced by its nearest palette colour (alpha kept)."""
+    return _model(_colours(palette, x.device)[assign(x, palette, allowed, dither)], x)
+
+
+def limit(x, palette, k):
+    """bool [B, K]: for each sprite the k palette entries its opaque pixels use most."""
+    n = len(palette.colors)
+    idx = assign(x, palette)
+    counts = torch.stack([torch.bincount(i[m], minlength=n) for i, m in zip(idx, x[:, 3] > 0)])
+    top = torch.sort(counts, dim=1, descending=True, stable=True).indices[:, :k]
+    return torch.zeros(len(x), n, dtype=torch.bool, device=x.device).scatter_(1, top, True)
+
+
+def _dark(x, threshold):
+    return (oklab(_rgb(x))[..., 0] < threshold)[:, None] & (x[:, 3:] > 0)
+
+
+def quantize(x, palette, allowed=None, dither=0.0):
+    """Opaque pixels of x [B, 4, H, W] (model space) take their nearest colour; transparent ones are unchanged.
+    sprite_colors and outline of the palette apply (allowed: precomputed sprite_colors entries)."""
+    if allowed is None and 0 < palette.sprite_colors < len(palette.colors):
+        allowed = limit(x, palette, palette.sprite_colors)
+    out = torch.where(x[:, 3:] > 0, nearest(x, palette, allowed, dither), x)
+    if palette.outline:
+        out = torch.where(_dark(x, palette.outline), torch.cat([-torch.ones_like(x[:, :3]), x[:, 3:]], 1), out)
+    return out
+
+
+def scheme_shift(x, palette, amount):
+    """Turn each coloured pixel's OKLab hue toward the nearest scheme hue (the palette's coloured entries) by `amount`
+    (0-1), keeping lightness and chroma; greys stay grey."""
+    lab = oklab(_rgb(x))
+    target = oklab(_colours(palette, x.device))
+    target = target[target[:, 1:].norm(dim=-1) > NEUTRAL_CHROMA]
+    if not len(target):
+        return x
+    hue = torch.atan2(lab[..., 2], lab[..., 1])
+    chroma = lab[..., 1:].norm(dim=-1)
+    diff = torch.remainder(torch.atan2(target[:, 2], target[:, 1]) - hue[..., None] + torch.pi, 2 * torch.pi) - torch.pi
+    turn = diff.gather(-1, diff.abs().argmin(-1, keepdim=True))[..., 0] * amount * (chroma > NEUTRAL_CHROMA)
+    new = hue + turn
+    out = _model(from_oklab(torch.stack([lab[..., 0], chroma * torch.cos(new), chroma * torch.sin(new)], -1)), x)
+    return torch.where(x[:, 3:] > 0, out, x)
 
 
 def snap(x, palette):
-    """The finished sprite: quantized when the palette's mode snaps (snap, guide+snap), else unchanged."""
-    if palette is None or "snap" not in palette.mode:
+    """The finished sprite: quantized when the palette's mode snaps (snap, guide+snap), hues turned all the way for
+    scheme, else unchanged."""
+    if palette is None:
         return x
-    return quantize(x, palette)
+    if palette.mode == "scheme":
+        return scheme_shift(x, palette, 1.0)
+    if "snap" not in palette.mode:
+        return x
+    return quantize(x, palette, dither=palette.dither if palette.mode == "snap" else 0.0)
 
 
 def snap_image(image, palette, mask=None):
@@ -258,18 +390,34 @@ def snap_image(image, palette, mask=None):
     else:
         alpha = torch.ones_like(x[..., :1])
     model = torch.cat([x[..., :3] * 2 - 1, (alpha >= 0.5).float() * 2 - 1], -1).permute(0, 3, 1, 2)
-    rgb = ((quantize(model, palette)[:, :3].permute(0, 2, 3, 1) + 1) / 2).clamp(0, 1)
+    rgb = ((quantize(model, palette, dither=palette.dither)[:, :3].permute(0, 2, 3, 1) + 1) / 2).clamp(0, 1)
     return torch.cat([rgb, x[..., 3:]], -1) if x.shape[-1] == 4 else rgb
 
 
+def weight(palette, t):
+    """The pull's weight at t: 0 above t_max; ramp rises linearly to strength at t = 0, flat is strength."""
+    if t > palette.t_max + 1e-6:
+        return 0.0
+    if palette.schedule == "ramp" and palette.mode != "scheme":
+        return palette.strength * min(1.0, (palette.t_max - t) / max(palette.t_max, 1e-6))
+    return palette.strength
+
+
 def guide(palette):
-    """An x0 hook for sampling.sample: x0 -> x0 + strength (quantize(x0) - x0) for t <= t_max (guide modes)."""
-    if palette is None or "guide" not in palette.mode or palette.strength == 0:
+    """An x0 hook for sampling.sample: x0 -> x0 + w(t) (quantize(x0) - x0) (guide modes), or the hue turn (scheme)."""
+    if palette is None or palette.mode == "snap" or palette.strength == 0:
         return None
+    state = {}
 
     def hook(x0, t):
-        if t > palette.t_max + 1e-6:
+        w = weight(palette, t)
+        if not w:
             return x0
-        return x0 + palette.strength * (quantize(x0.clamp(-1, 1), palette) - x0)
+        x0 = x0.clamp(-1, 1)
+        if palette.mode == "scheme":
+            return scheme_shift(x0, palette, w)
+        if 0 < palette.sprite_colors < len(palette.colors) and "allowed" not in state:
+            state["allowed"] = limit(x0, palette, palette.sprite_colors)
+        return x0 + w * (quantize(x0, palette, state.get("allowed")) - x0)
 
     return hook

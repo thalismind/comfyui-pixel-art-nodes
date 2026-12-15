@@ -142,6 +142,76 @@ class SnapTests(unittest.TestCase):
         self.assertEqual(rgb.shape[-1], 3)
 
 
+class LockTests(unittest.TestCase):
+    def sprite(self, seed=0, b=2):
+        x = torch.rand((b, 4, 16, 16), generator=torch.Generator().manual_seed(seed)) * 2 - 1
+        x[:, 3] = torch.where(x[:, 3] > -0.5, 1.0, -1.0)
+        return x
+
+    def test_weight_schedules(self):
+        ramp = P.Palette((RED, BLUE), t_max=0.5)
+        self.assertEqual((P.weight(ramp, 0.6), P.weight(ramp, 0.5)), (0.0, 0.0))
+        self.assertAlmostEqual(P.weight(ramp, 0.25), 0.5)
+        self.assertAlmostEqual(P.weight(ramp, 0.0), 1.0)
+        flat = P.Palette((RED, BLUE), t_max=0.5, schedule="flat", strength=0.7)
+        self.assertEqual((P.weight(flat, 0.6), P.weight(flat, 0.4)), (0.0, 0.7))
+
+    def test_tone_match(self):
+        gb = P.parse_hex(P.PRESETS["Game Boy"])
+        self.assertTrue(P.tone_palette(gb))
+        self.assertTrue(P.tone_palette((BLACK, (255, 255, 255))))
+        self.assertFalse(P.tone_palette(P.parse_hex(P.PRESETS["PICO-8"])))
+        # all-dark greys: colour match puts every pixel on the dark entry, tone match spreads them over both
+        x = torch.cat([torch.linspace(-0.8, -0.2, 16).view(1, 1, 1, 16).expand(1, 3, 16, 16),
+                       torch.ones(1, 1, 16, 16)], 1)
+        duo = ((27, 31, 59), (232, 227, 211))
+        self.assertTrue((P.assign(x, P.Palette(duo, match="colour")) == 0).all())
+        share = P.assign(x, P.Palette(duo)).float().mean()   # auto: tone for two colours
+        self.assertTrue(0.3 < share < 0.7)
+
+    def test_sprite_colors_outline_dither(self):
+        x = self.sprite()
+        pal = P.Palette(P.parse_hex(P.PRESETS["PICO-8"]), sprite_colors=3)
+        q = P.quantize(x, pal)
+        for row in q:
+            px = row[:3].permute(1, 2, 0)[row[3] > 0]
+            self.assertLessEqual(len(torch.unique(px, dim=0)), 3)
+        torch.testing.assert_close(q[:, 3], x[:, 3])
+        light = P.Palette(((200, 200, 200), (255, 240, 220)), outline=0.3, match="colour")
+        out = P.quantize(x, light)
+        dark = P._dark(x, 0.3)
+        self.assertTrue(dark.any())
+        self.assertTrue((out[:, :3][dark.expand(-1, 3, -1, -1)] == -1).all())   # black, not in the palette
+        dith = P.quantize(x, P.Palette((BLACK, (255, 255, 255))), dither=0.2)
+        torch.testing.assert_close(dith[:, 3], x[:, 3])
+        self.assertFalse(torch.equal(dith, P.quantize(x, P.Palette((BLACK, (255, 255, 255))))))
+
+    def test_scheme(self):
+        x = torch.ones(1, 4, 1, 3)
+        x[0, :3, 0, 0] = torch.tensor([0.35, 0.6, 0.35]) * 2 - 1   # green -> turned red
+        x[0, :3, 0, 1] = 0.0                                     # grey stays
+        x[0, 3, 0, 2] = -1.0                                     # transparent stays
+        pal = P.Palette((RED, (0, 0, 0)), mode="scheme", strength=0.6, t_max=0.6)
+        out = P.snap(x, pal)
+        r, g, b = ((out[0, :3, 0, 0] + 1) / 2).tolist()
+        self.assertTrue(r > g and r > b)
+        torch.testing.assert_close(out[0, :, 0, 1:], x[0, :, 0, 1:], atol=1e-3, rtol=0)
+        hook = P.guide(pal)
+        self.assertTrue(torch.equal(hook(x, 0.9), x))
+        half = hook(x, 0.3)
+        self.assertFalse(torch.allclose(half, x))
+        self.assertIsNone(P.guide(P.Palette((RED,), mode="snap")))
+
+    def test_guide_hook_keeps_alpha_and_transparent_pixels(self):
+        x = self.sprite(3)
+        hook = P.guide(P.Palette(P.parse_hex(P.PRESETS["NES"]), sprite_colors=4))
+        y = hook(x, 0.1)
+        torch.testing.assert_close(y[:, 3], x.clamp(-1, 1)[:, 3])
+        clear = (x[:, 3:] <= 0).expand(-1, 3, -1, -1)
+        torch.testing.assert_close(y[:, :3][clear], x[:, :3][clear])
+        self.assertTrue(torch.equal(hook(x, 0.9), x))
+
+
 class NodeTests(unittest.TestCase):
     def test_palette_node(self):
         palette, swatch, hex_ = build(source="Game Boy")
@@ -157,6 +227,22 @@ class NodeTests(unittest.TestCase):
         self.assertRaisesRegex(ValueError, "image input", build, source="reference image")
         defaults = {k: v[1].get("default") for k, v in PaletteNode.INPUT_TYPES()["required"].items()}
         self.assertEqual((defaults["method"], defaults["max_colors"], defaults["bits"]), ("most_common", 8, 5))
+
+    def test_lock_defaults_and_options(self):
+        opt = PaletteNode.INPUT_TYPES()["optional"]
+        req = PaletteNode.INPUT_TYPES()["required"]
+        self.assertEqual((req["t_max"][1]["default"], opt["schedule"][1]["default"], opt["match"][1]["default"]),
+                         (0.5, "ramp", "auto"))
+        self.assertIn("Endesga 32", req["source"][0])
+        self.assertIn("scheme", req["mode"][0])
+        # new inputs are optional (after every saved widget), so older workflows keep their widget order
+        self.assertEqual(list(req)[-1], "fit_to_image")
+        palette, _, _ = build(source="Endesga 32", schedule="flat", match="colour", sprite_colors=6, outline=0.2,
+                              dither=0.1)
+        self.assertEqual(len(palette.colors), 32)
+        self.assertEqual((palette.schedule, palette.match, palette.sprite_colors, palette.outline, palette.dither),
+                         ("flat", "colour", 6, 0.2, 0.1))
+        self.assertEqual(build()[0].schedule, "ramp")   # old workflows without the optional inputs get the defaults
 
     def test_optional_palette_input(self):
         for cls in (Sampler, GridSampler, Outpaint):
