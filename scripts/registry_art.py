@@ -53,7 +53,7 @@ def grid(tiles, cols, gap=0):
 
 # Upscale factor of each example PNG (the rest are 8x).
 BLOCKS = {"jungle-trees": 4, "seasons-village": 4, "knight-tall": 4, "outpaint-cottage": 4, "seasons-gradient": 4,
-          "game-jam-kit": 4}
+          "game-jam-kit": 4, "npc-crowd": 4}
 
 
 def thumb_content(name):
@@ -69,6 +69,8 @@ def thumb_content(name):
         return grid(panels(image, 5), 3)
     if name == "game-jam-kit":
         return image.crop((0, 0, 160, 128))  # the first five cells of each row: hero, items, tiers, terrain
+    if name == "npc-crowd":
+        return image.crop((0, 0, 160, 160))  # the first five NPCs of the first five rows
     return image
 
 

@@ -15,10 +15,16 @@ scripts/game_jam_kit.py:
     tiles: dark green grass / brown dirt path
     torch: wooden torch with a bright orange flame
     ui: #5a3a22
+    npcs: 24
+    npc_theme: market town
 
 `key: value` lines, `key:` followed by `- item` lines, and comments: a `#` followed by a space, at the start of a
 line or after a space (`#5a3a22` is a colour, `# note` a comment). A list item `name: prompt` names its asset;
 otherwise the name is the prompt up to its first comma, "with", "holding", "in", "on" or "of the", as snake_case.
+
+`npcs: N` (default 0, none) adds a crowd of N townsfolk from Pixel Art NPC Crowd: `npc_theme:` names its preset
+(market town, harbour town, castle, desert caravan), or `npc_professions:` lists its own professions as
+`- profession: outfit piece | prop; prop` lines (crowd.py's theme format).
 
 The asset pack is a list of entries (one per hero, enemy, item, animation, tileset or 9-patch frame) that Pixel Art
 Asset Pack Add appends to; Pixel Art Asset Pack Export packs every frame into one atlas (shelf packing, mixed sizes,
@@ -43,8 +49,13 @@ DEFAULTS = {
     "tiles": "green grass / brown dirt",
     "torch": "wooden torch with a bright orange flame",
     "ui": "#3b2a1e",
+    "npcs": "0",
+    "npc_theme": "market town",
+    "npc_professions": [],
 }
 LISTS = ("enemies", "items")
+RAW_LISTS = ("npc_professions",)  # kept as written: Pixel Art NPC Crowd's own theme lines
+MAX_NPCS = 256
 KINDS = ("sprites", "views", "animation", "tileset", "ninepatch")
 FRONT = "front view, facing the viewer"
 _COMMENT = re.compile(r"(^|\s)#(\s.*)?$")
@@ -64,8 +75,9 @@ def parse_theme(text):
             continue
         body = line.strip()
         if body.startswith("- "):
-            if key not in LISTS:
-                raise ValueError(f"theme line {n}: a '- item' line belongs under enemies: or items:")
+            if key not in LISTS + RAW_LISTS:
+                raise ValueError(f"theme line {n}: a '- item' line belongs under enemies:, items: or "
+                                 "npc_professions:")
             out.setdefault(key, []).append(body[2:].strip())
             continue
         if ":" not in body:
@@ -76,6 +88,8 @@ def parse_theme(text):
             raise ValueError(f"theme line {n}: unknown key {key!r}; keys: {', '.join(DEFAULTS)}")
         if key in LISTS:
             out[key] = [v.strip() for v in value.split(";") if v.strip()] if value else []
+        elif key in RAW_LISTS:
+            out[key] = [value] if value else []
         else:
             out[key] = value
     theme = {k: out.get(k, v) for k, v in DEFAULTS.items()}
@@ -84,6 +98,13 @@ def parse_theme(text):
             raise ValueError(f"theme: {k} needs at least one entry")
         theme[k] = [named(item) for item in theme[k]]
     theme["seed"] = int(theme["seed"])
+    try:
+        theme["npcs"] = int(theme["npcs"])
+    except ValueError:
+        raise ValueError(f"theme: npcs must be a whole number, got {theme['npcs']!r}") from None
+    if not 0 <= theme["npcs"] <= MAX_NPCS:
+        raise ValueError(f"theme: npcs must be 0 to {MAX_NPCS}, got {theme['npcs']}")
+    theme["npc_professions"] = list(theme["npc_professions"])
     theme["ui"] = colour(theme["ui"])
     return theme
 
@@ -143,6 +164,8 @@ def prompts(theme):
         "seed": theme["seed"],
         "ui_colour": theme["ui"],
         "title": theme["theme"],
+        "npc_theme": "\n".join(theme["npc_professions"]) or theme["npc_theme"],
+        "npc_count": theme["npcs"],
     }
 
 

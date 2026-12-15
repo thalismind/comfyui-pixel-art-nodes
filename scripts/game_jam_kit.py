@@ -15,8 +15,9 @@ process (the pack and a ComfyUI checkout on PYTHONPATH, no server) or on a runni
     python scripts/game_jam_kit.py api my-theme.txt
     python scripts/game_jam_kit.py example example_workflows/game-jam-kit/themes/haunted-forest.txt --pack kits/haunted-forest
 
-Theme files: see pixelart/gamejam.py (theme, seed, palette, hero, enemies, items, tiles, torch, ui). `palette:` names
-a Pixel Art Palette preset (PICO-8, NES, Game Boy, Endesga 32) for a palette lock on the whole set, or none.
+Theme files: see pixelart/gamejam.py (theme, seed, palette, hero, enemies, items, tiles, torch, ui, npcs, npc_theme,
+npc_professions). `palette:` names a Pixel Art Palette preset (PICO-8, NES, Game Boy, Endesga 32) for a palette lock on
+the whole set, or none. `npcs: N` adds a Pixel Art NPC Crowd of N townsfolk (the `npcs` group of the pack).
 The tileset needs tileset.safetensors (d62-1211) from ThalisAI/solstice-tileset-lora in the LoRA folder.
 """
 
@@ -38,7 +39,7 @@ T = "4"  # the theme node's id
 TIERS = ("purple", "gold")  # tiers 2 and 3 (Enemy Tiers' normal / elite / boss set; the base sprites are tier 1)
 THEME_OUT = {name: i for i, name in enumerate(
     ("hero_prompt", "hero_idle_prompt", "enemy_prompts", "enemy_names", "item_prompts", "item_names", "torch_prompt",
-     "first_material", "second_material", "seed", "ui_colour", "title"))}
+     "first_material", "second_material", "seed", "ui_colour", "title", "npc_theme", "npc_count"))}
 
 
 def th(name):
@@ -132,6 +133,13 @@ def build_api(theme_text, folder=None, release=RELEASE, tileset_lora="tileset.sa
     p = add("29", ["16", 0], "tileset", "tiles", "terrain", p)
     p = add("30", ["17", 0], "ninepatch", "ui", "panel", p, insets=[["17", 2], ["17", 3], ["17", 4], ["17", 5]])
     p = add("31", ["18", 0], "ninepatch", "ui", "frame", p, insets=[["18", 2], ["18", 3], ["18", 4], ["18", 5]])
+    if theme["npcs"]:
+        # townsfolk: one NPC crowd (2x oversampled, unclean and near-duplicates dropped), named baker_01...
+        api["44"] = {"class_type": "PixelArtNPCCrowd", "inputs": {
+            "model": ["1", 0], "clip": ["2", 0], "theme": th("npc_theme"), "count": th("npc_count"), "seed": seed,
+            "oversample": 2.0, **common}}
+        p = add("45", ["44", 0], "sprites", "npcs", ["44", 3], p)
+        api["46"] = {"class_type": "SaveImage", "inputs": {"images": ["44", 0], "filename_prefix": f"{folder}/npcs"}}
     api["32"] = {"class_type": "PixelArtAssetPackExport", "inputs": {
         "pack": [p, 0], "folder": folder, "padding": 1, "extrude": 0, "title": th("title")}}
     # previews of each part, as files next to the pack
@@ -159,8 +167,9 @@ def add_palette(api, preset):
         "distance": "oklab", "max_colors": 8, "method": "most_common", "bits": 5, "merge": 0.03, "min_share": 0.0,
         "sort": "frequency", "keep_darkest": False, "ignore_background": False, "alpha_threshold": 0.5,
         "fit_to_image": False, "sprite_colors": 6, "outline": 0.2}}
-    for nid in ("8", "12", "14"):
-        api[nid]["inputs"]["palette"] = ["5", 0]
+    for nid in ("8", "12", "14", "44"):
+        if nid in api:
+            api[nid]["inputs"]["palette"] = ["5", 0]
     api["40"] = {"class_type": "PixelArtPaletteSnap", "inputs": {"image": ["6", 0], "palette": ["5", 0]}}
     api["41"] = {"class_type": "PixelArtPaletteSnap", "inputs": {"image": ["16", 0], "palette": ["5", 0]}}
     for node in api.values():
@@ -177,7 +186,8 @@ WIDGET_TYPES = ("INT", "FLOAT", "STRING", "BOOLEAN")
 TITLES = {"6": "Hero turnaround", "7": "Hero idle", "8": "Enemies", "9": "Enemy idle loops",
           "10": "Tier 2 (Enemy Tiers)", "11": "Tier 3 (Enemy Tiers)", "42": "Tier 2 idle loops",
           "43": "Tier 3 idle loops", "12": "Items", "14": "Torch", "15": "Torch flame loop", "16": "Terrain tileset",
-          "17": "UI panel 9-patch", "18": "UI frame 9-patch", "19": "Inventory slots", "32": "Asset pack export"}
+          "17": "UI panel 9-patch", "18": "UI frame 9-patch", "19": "Inventory slots", "32": "Asset pack export",
+          "44": "NPC crowd"}
 
 
 def _types(cls):
@@ -393,6 +403,8 @@ def showcase(folder, scale=4):
     tiles = next(a for a in m["assets"] if a["kind"] == "tileset")["frames"]
     top, bottom = [1] * 11, [1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1]
     rows.append([cut(tiles[top[c] + 2 * top[c + 1] + 4 * bottom[c + 1] + 8 * bottom[c]]) for c in range(10)])
+    npcs = [cut(a["frames"][0]) for a in m["assets"] if a["group"] == "npcs"]
+    rows += [npcs[k:k + 12] for k in range(0, len(npcs), 12)]
     cols = max(len(r) for r in rows)
     sheet = Image.new("RGBA", (cols * 32, len(rows) * 32))
     for y, row in enumerate(rows):

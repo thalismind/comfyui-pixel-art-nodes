@@ -1,0 +1,87 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "d62-1211",
+      "weight": "safetensors",
+      "student": "teacher"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
+    }
+  },
+  "3": {
+    "class_type": "PixelArtNPCCrowd",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "theme": "market town",
+      "count": 48,
+      "seed": 1000,
+      "oversample": 2.0,
+      "steps": 0,
+      "guidance": 4.0
+    }
+  },
+  "4": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        0
+      ],
+      "filename_prefix": "npc-crowd/market-town"
+    }
+  },
+  "5": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        5
+      ],
+      "filename_prefix": "npc-crowd/rejected"
+    }
+  },
+  "6": {
+    "class_type": "PixelArtAssetPackAdd",
+    "inputs": {
+      "images": [
+        "3",
+        0
+      ],
+      "kind": "sprites",
+      "group": "npcs",
+      "names": [
+        "3",
+        3
+      ],
+      "frame_count": 0,
+      "fps": 6.0,
+      "suffix": ""
+    }
+  },
+  "7": {
+    "class_type": "PixelArtAssetPackExport",
+    "inputs": {
+      "pack": [
+        "6",
+        0
+      ],
+      "folder": "npc-crowd/market-town",
+      "padding": 1,
+      "extrude": 0,
+      "title": "market town"
+    }
+  }
+}
