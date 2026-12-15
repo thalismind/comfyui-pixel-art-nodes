@@ -1,0 +1,66 @@
+"""Saved canvas workflows store widget values by position, so every example's widgets_values must line up with the
+node's current inputs. The Sampler's shift was once added mid-list and the older examples loaded with shift=False and
+cuda_graph=0 (and shape-first's batch_size of 32 landed on core_loops)."""
+
+import json
+import unittest
+from pathlib import Path
+
+from comfy.cli_args import args
+
+args.cpu = True
+from pixelart.nodes import NODE_CLASS_MAPPINGS  # noqa: E402
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "example_workflows"
+WIDGET_TYPES = ("INT", "FLOAT", "BOOLEAN", "STRING")
+CONTROL = ("fixed", "increment", "decrement", "randomize")
+
+
+def widgets(cls):
+    """(name, kind) for each widget in the order the frontend saves them; a COMBO's kind is its choice list."""
+    types = cls.INPUT_TYPES()
+    out = []
+    for section in ("required", "optional"):
+        for name, spec in types.get(section, {}).items():
+            kind, opts = spec[0], (spec[1] if len(spec) > 1 else {})
+            if isinstance(kind, (list, tuple)) or kind == "COMBO":
+                out.append((name, kind if isinstance(kind, (list, tuple)) else "COMBO"))
+            elif kind in WIDGET_TYPES:
+                out.append((name, kind))
+                # the frontend adds a control widget after any INT named seed, flagged or not
+                if opts.get("control_after_generate") or (kind == "INT" and name in ("seed", "noise_seed")):
+                    out.append((name + " control", "CONTROL"))
+    return out
+
+
+def fits(kind, value):
+    if kind == "INT":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if kind == "FLOAT":
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if kind == "BOOLEAN":
+        return isinstance(value, bool)
+    if kind == "CONTROL":
+        return value in CONTROL
+    if isinstance(kind, (list, tuple)) and any(not isinstance(c, str) for c in kind):
+        return value in kind  # fixed non-text choices (layout_block's 2/4/8)
+    return isinstance(value, str)  # STRING and text COMBOs (installed files and encoders vary by machine)
+
+
+class WorkflowWidgetTests(unittest.TestCase):
+    def test_canvas_widgets_match_inputs(self):
+        for path in sorted(EXAMPLES.glob("*.json")):
+            for node in json.loads(path.read_text())["nodes"]:
+                cls = NODE_CLASS_MAPPINGS.get(node["type"])
+                values = node.get("widgets_values")
+                if cls is None or not isinstance(values, list):
+                    continue
+                with self.subTest(workflow=path.name, node=node["id"], type=node["type"]):
+                    expected = widgets(cls)
+                    self.assertLessEqual(len(values), len(expected))
+                    for (name, kind), value in zip(expected, values):
+                        self.assertTrue(fits(kind, value), f"{name} ({kind}) holds {value!r}")
+
+
+if __name__ == "__main__":
+    unittest.main()
