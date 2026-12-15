@@ -169,6 +169,7 @@
         3,
         "checkpoint",
         "pixel_art_uniform",
+        1.0,
         false,
         0
       ]
