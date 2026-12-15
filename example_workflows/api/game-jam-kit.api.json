@@ -142,35 +142,91 @@
     }
   },
   "10": {
-    "class_type": "PixelArtRecolour",
+    "class_type": "PixelArtEnemyTiers",
     "inputs": {
       "image": [
-        "9",
+        "8",
         0
       ],
-      "source": "dominant hue",
-      "colour": 0,
-      "k": 1,
-      "tolerance": 50.0,
-      "hue_shift": 120.0,
-      "chroma_scale": 1.0,
-      "skip_grey": true
+      "tiers": "purple",
+      "effect": "none",
+      "seed": [
+        "4",
+        9
+      ]
     }
   },
   "11": {
-    "class_type": "PixelArtRecolour",
+    "class_type": "PixelArtEnemyTiers",
     "inputs": {
       "image": [
-        "9",
+        "8",
         0
       ],
-      "source": "dominant hue",
-      "colour": 0,
-      "k": 1,
-      "tolerance": 50.0,
-      "hue_shift": -120.0,
-      "chroma_scale": 1.2,
-      "skip_grey": true
+      "tiers": "gold",
+      "effect": "none",
+      "seed": [
+        "4",
+        9
+      ]
+    }
+  },
+  "42": {
+    "class_type": "PixelArtIdleSet",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "images": [
+        "10",
+        0
+      ],
+      "prompts": [
+        "4",
+        2
+      ],
+      "mode": "auto",
+      "seed": [
+        "4",
+        9
+      ],
+      "frames": 4,
+      "steps": 0,
+      "guidance": 4.0
+    }
+  },
+  "43": {
+    "class_type": "PixelArtIdleSet",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "images": [
+        "11",
+        0
+      ],
+      "prompts": [
+        "4",
+        2
+      ],
+      "mode": "auto",
+      "seed": [
+        "4",
+        9
+      ],
+      "frames": 4,
+      "steps": 0,
+      "guidance": 4.0
     }
   },
   "12": {
@@ -429,7 +485,7 @@
     "class_type": "PixelArtAssetPackAdd",
     "inputs": {
       "images": [
-        "10",
+        "42",
         0
       ],
       "kind": "animation",
@@ -439,7 +495,7 @@
         3
       ],
       "frame_count": [
-        "9",
+        "42",
         3
       ],
       "fps": 6.0,
@@ -454,7 +510,7 @@
     "class_type": "PixelArtAssetPackAdd",
     "inputs": {
       "images": [
-        "11",
+        "43",
         0
       ],
       "kind": "animation",
@@ -464,7 +520,7 @@
         3
       ],
       "frame_count": [
-        "9",
+        "43",
         3
       ],
       "fps": 6.0,

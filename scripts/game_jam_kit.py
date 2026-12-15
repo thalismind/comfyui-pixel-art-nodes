@@ -35,6 +35,7 @@ from pixelart import gamejam as gj  # noqa: E402
 RELEASE = ("Solstice", "d62-1211", "safetensors", "teacher")
 VIEWS = "front, left, right, back"
 T = "4"  # the theme node's id
+TIERS = ("purple", "gold")  # tiers 2 and 3 (Enemy Tiers' normal / elite / boss set; the base sprites are tier 1)
 THEME_OUT = {name: i for i, name in enumerate(
     ("hero_prompt", "hero_idle_prompt", "enemy_prompts", "enemy_names", "item_prompts", "item_names", "torch_prompt",
      "first_material", "second_material", "seed", "ui_colour", "title"))}
@@ -65,19 +66,24 @@ def build_api(theme_text, folder=None, release=RELEASE, tileset_lora="tileset.sa
         "7": {"class_type": "PixelArtIdleAnimation", "inputs": {
             "model": ["1", 0], "clip": ["2", 0], "image": ["6", 0], "prompt": th("hero_idle_prompt"), "mode": "auto",
             "seed": seed, "frames": 4, **common}},
-        # enemies: one batch from the same seed, idle loops, two recoloured tiers
+        # enemies: one batch from the same seed, idle loops; tiers 2 and 3 (Enemy Tiers on the base sprites, then
+        # their own idle loops, so every loop keeps one set of colours)
         "8": {"class_type": "PixelArtItemSetSampler", "inputs": {
             "model": ["1", 0], "clip": ["2", 0], "prompts": th("enemy_prompts"), "share_blocks": "off",
             "share_weight": 1.0, "seed": seed, **common, "preview_every": 2}},
         "9": {"class_type": "PixelArtIdleSet", "inputs": {
             "model": ["1", 0], "clip": ["2", 0], "images": ["8", 0], "prompts": th("enemy_prompts"), "mode": "auto",
             "seed": seed, "frames": 4, **common}},
-        "10": {"class_type": "PixelArtRecolour", "inputs": {
-            "image": ["9", 0], "source": "dominant hue", "colour": 0, "k": 1, "tolerance": 50.0, "hue_shift": 120.0,
-            "chroma_scale": 1.0, "skip_grey": True}},
-        "11": {"class_type": "PixelArtRecolour", "inputs": {
-            "image": ["9", 0], "source": "dominant hue", "colour": 0, "k": 1, "tolerance": 50.0, "hue_shift": -120.0,
-            "chroma_scale": 1.2, "skip_grey": True}},
+        "10": {"class_type": "PixelArtEnemyTiers", "inputs": {"image": ["8", 0], "tiers": TIERS[0], "effect": "none",
+                                                             "seed": seed}},
+        "11": {"class_type": "PixelArtEnemyTiers", "inputs": {"image": ["8", 0], "tiers": TIERS[1], "effect": "none",
+                                                             "seed": seed}},
+        "42": {"class_type": "PixelArtIdleSet", "inputs": {
+            "model": ["1", 0], "clip": ["2", 0], "images": ["10", 0], "prompts": th("enemy_prompts"), "mode": "auto",
+            "seed": seed, "frames": 4, **common}},
+        "43": {"class_type": "PixelArtIdleSet", "inputs": {
+            "model": ["1", 0], "clip": ["2", 0], "images": ["11", 0], "prompts": th("enemy_prompts"), "mode": "auto",
+            "seed": seed, "frames": 4, **common}},
         # items: one matched set
         "12": {"class_type": "PixelArtItemSetSampler", "inputs": {
             "model": ["1", 0], "clip": ["2", 0], "prompts": th("item_prompts"), "share_blocks": "core",
@@ -118,8 +124,8 @@ def build_api(theme_text, folder=None, release=RELEASE, tileset_lora="tileset.sa
     p = add("21", ["7", 0], "animation", "hero", "hero", p, "_idle")
     p = add("22", ["8", 0], "sprites", "enemies", th("enemy_names"), p)
     p = add("23", ["9", 0], "animation", "enemies", th("enemy_names"), p, "_idle", ["9", 3])
-    p = add("24", ["10", 0], "animation", "enemies", th("enemy_names"), p, "_t2", ["9", 3])
-    p = add("25", ["11", 0], "animation", "enemies", th("enemy_names"), p, "_t3", ["9", 3])
+    p = add("24", ["42", 0], "animation", "enemies", th("enemy_names"), p, "_t2", ["42", 3])
+    p = add("25", ["43", 0], "animation", "enemies", th("enemy_names"), p, "_t3", ["43", 3])
     p = add("26", ["12", 0], "sprites", "items", th("item_names"), p)
     p = add("27", ["19", 0], "sprites", "ui", th("item_names"), p, "_slot")
     p = add("28", ["15", 0], "animation", "fx", "torch", p, "", 0, 8.0)
@@ -143,7 +149,7 @@ def build_api(theme_text, folder=None, release=RELEASE, tileset_lora="tileset.sa
 
 def add_palette(api, preset):
     """Palette lock on the whole set: the samplers draw in the palette, Turnaround's views and the tiles are snapped
-    (they take no palette input). Idle frames and recolours keep the sprites' own colours."""
+    (they take no palette input). Idle frames and enemy tiers keep the sprites' own colours."""
     from pixelart.palette import PRESETS
 
     if preset not in PRESETS:
@@ -168,8 +174,9 @@ def add_palette(api, preset):
 # ---------------------------------------------------------------- canvas JSON (the ComfyUI workflow format)
 
 WIDGET_TYPES = ("INT", "FLOAT", "STRING", "BOOLEAN")
-TITLES = {"6": "Hero turnaround", "7": "Hero idle", "8": "Enemies", "9": "Enemy idle loops", "10": "Tier 2 recolour",
-          "11": "Tier 3 recolour", "12": "Items", "14": "Torch", "15": "Torch flame loop", "16": "Terrain tileset",
+TITLES = {"6": "Hero turnaround", "7": "Hero idle", "8": "Enemies", "9": "Enemy idle loops",
+          "10": "Tier 2 (Enemy Tiers)", "11": "Tier 3 (Enemy Tiers)", "42": "Tier 2 idle loops",
+          "43": "Tier 3 idle loops", "12": "Items", "14": "Torch", "15": "Torch flame loop", "16": "Terrain tileset",
           "17": "UI panel 9-patch", "18": "UI frame 9-patch", "19": "Inventory slots", "32": "Asset pack export"}
 
 
@@ -222,7 +229,10 @@ def canvas(api, mappings):
             if _is_widget(spec):
                 default = spec[1].get("default") if len(spec) > 1 else None
                 if default is None:
-                    default = spec[0][0] if isinstance(spec[0], list) else {"STRING": ""}.get(spec[0])
+                    if isinstance(spec[0], list):  # a combo; an empty list (no LoRA files installed) has no default
+                        default = spec[0][0] if spec[0] else None
+                    else:
+                        default = {"STRING": ""}.get(spec[0])
                 if _is_link(v) and v[0] == T:  # a theme output: show the theme's value under the link
                     default = theme_values[v[1]]
                 widgets.append(default if v is None or _is_link(v) else v)

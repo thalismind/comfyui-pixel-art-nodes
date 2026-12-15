@@ -1,6 +1,6 @@
 {
-  "last_node_id": 39,
-  "last_link_id": 94,
+  "last_node_id": 43,
+  "last_link_id": 106,
   "nodes": [
     {
       "id": 1,
@@ -29,8 +29,10 @@
             14,
             19,
             24,
-            29,
-            45
+            33,
+            47,
+            57,
+            62
           ]
         }
       ],
@@ -70,8 +72,10 @@
             15,
             20,
             25,
-            33,
-            46
+            37,
+            48,
+            58,
+            63
           ]
         }
       ],
@@ -119,17 +123,19 @@
           "type": "STRING",
           "links": [
             8,
-            27
+            27,
+            60,
+            65
           ]
         },
         {
           "name": "enemy_names",
           "type": "STRING",
           "links": [
-            56,
-            60,
-            64,
-            68
+            68,
+            72,
+            76,
+            80
           ]
         },
         {
@@ -143,8 +149,8 @@
           "name": "item_names",
           "type": "STRING",
           "links": [
-            72,
-            75
+            84,
+            87
           ]
         },
         {
@@ -152,21 +158,21 @@
           "type": "STRING",
           "links": [
             16,
-            48
+            50
           ]
         },
         {
           "name": "first_material",
           "type": "STRING",
           "links": [
-            34
+            38
           ]
         },
         {
           "name": "second_material",
           "type": "STRING",
           "links": [
-            35
+            39
           ]
         },
         {
@@ -178,9 +184,13 @@
             13,
             23,
             28,
-            31,
-            36,
-            49
+            30,
+            32,
+            35,
+            40,
+            51,
+            61,
+            66
           ]
         },
         {
@@ -189,14 +199,14 @@
           "links": [
             17,
             18,
-            38
+            42
           ]
         },
         {
           "name": "title",
           "type": "STRING",
           "links": [
-            94
+            106
           ]
         }
       ],
@@ -233,7 +243,7 @@
           "name": "PIXEL_MODEL",
           "type": "PIXEL_MODEL",
           "links": [
-            32
+            36
           ]
         }
       ],
@@ -293,7 +303,7 @@
           "type": "IMAGE",
           "links": [
             21,
-            39
+            43
           ]
         },
         {
@@ -305,14 +315,14 @@
           "name": "sheet",
           "type": "IMAGE",
           "links": [
-            41
+            45
           ]
         },
         {
           "name": "labels",
           "type": "STRING",
           "links": [
-            40
+            44
           ]
         }
       ],
@@ -383,7 +393,9 @@
           "type": "IMAGE",
           "links": [
             26,
-            55
+            29,
+            31,
+            67
           ]
         },
         {
@@ -457,9 +469,9 @@
           "name": "rgba",
           "type": "IMAGE",
           "links": [
-            37,
-            42,
-            71
+            41,
+            46,
+            83
           ]
         },
         {
@@ -525,7 +537,7 @@
           "name": "PIXEL_CONDITION",
           "type": "PIXEL_CONDITION",
           "links": [
-            30
+            34
           ]
         }
       ],
@@ -565,7 +577,7 @@
           "name": "border",
           "type": "IMAGE",
           "links": [
-            81
+            93
           ]
         },
         {
@@ -577,28 +589,28 @@
           "name": "left",
           "type": "INT",
           "links": [
-            83
+            95
           ]
         },
         {
           "name": "top",
           "type": "INT",
           "links": [
-            84
+            96
           ]
         },
         {
           "name": "right",
           "type": "INT",
           "links": [
-            85
+            97
           ]
         },
         {
           "name": "bottom",
           "type": "INT",
           "links": [
-            86
+            98
           ]
         }
       ],
@@ -640,7 +652,7 @@
           "name": "border",
           "type": "IMAGE",
           "links": [
-            87
+            99
           ]
         },
         {
@@ -652,28 +664,28 @@
           "name": "left",
           "type": "INT",
           "links": [
-            89
+            101
           ]
         },
         {
           "name": "top",
           "type": "INT",
           "links": [
-            90
+            102
           ]
         },
         {
           "name": "right",
           "type": "INT",
           "links": [
-            91
+            103
           ]
         },
         {
           "name": "bottom",
           "type": "INT",
           "links": [
-            92
+            104
           ]
         }
       ],
@@ -738,8 +750,8 @@
           "name": "frames",
           "type": "IMAGE",
           "links": [
-            50,
-            54
+            52,
+            56
           ]
         },
         {
@@ -835,9 +847,7 @@
           "name": "frames",
           "type": "IMAGE",
           "links": [
-            43,
-            44,
-            59
+            71
           ]
         },
         {
@@ -849,16 +859,14 @@
           "name": "sheet",
           "type": "IMAGE",
           "links": [
-            52
+            54
           ]
         },
         {
           "name": "frame_count",
           "type": "INT",
           "links": [
-            61,
-            65,
-            69
+            73
           ]
         },
         {
@@ -884,29 +892,24 @@
       "title": "Enemy idle loops"
     },
     {
-      "id": 14,
-      "type": "PixelArtSampler",
+      "id": 10,
+      "type": "PixelArtEnemyTiers",
       "pos": [
         820,
         1172
       ],
       "size": [
         340,
-        422
+        582
       ],
       "flags": {},
       "order": 12,
       "mode": 0,
       "inputs": [
         {
-          "name": "model",
-          "type": "PIXEL_MODEL",
+          "name": "image",
+          "type": "IMAGE",
           "link": 29
-        },
-        {
-          "name": "conditioning",
-          "type": "PIXEL_CONDITION",
-          "link": 30
         },
         {
           "name": "seed",
@@ -914,7 +917,178 @@
           "widget": {
             "name": "seed"
           },
+          "link": 30
+        }
+      ],
+      "outputs": [
+        {
+          "name": "tiers",
+          "type": "IMAGE",
+          "links": [
+            59
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        },
+        {
+          "name": "sheet",
+          "type": "IMAGE",
+          "links": []
+        },
+        {
+          "name": "labels",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "name": "recoloured",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtEnemyTiers"
+      },
+      "widgets_values": [
+        "purple",
+        "none",
+        7,
+        "fixed",
+        "body",
+        45.0,
+        "auto",
+        true,
+        true,
+        -1.0,
+        2,
+        false,
+        4,
+        true,
+        "",
+        0.5,
+        0,
+        4.0
+      ],
+      "title": "Tier 2 (Enemy Tiers)"
+    },
+    {
+      "id": 11,
+      "type": "PixelArtEnemyTiers",
+      "pos": [
+        820,
+        1794
+      ],
+      "size": [
+        340,
+        582
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
           "link": 31
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": 32
+        }
+      ],
+      "outputs": [
+        {
+          "name": "tiers",
+          "type": "IMAGE",
+          "links": [
+            64
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        },
+        {
+          "name": "sheet",
+          "type": "IMAGE",
+          "links": []
+        },
+        {
+          "name": "labels",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "name": "recoloured",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtEnemyTiers"
+      },
+      "widgets_values": [
+        "gold",
+        "none",
+        7,
+        "fixed",
+        "body",
+        45.0,
+        "auto",
+        true,
+        true,
+        -1.0,
+        2,
+        false,
+        4,
+        true,
+        "",
+        0.5,
+        0,
+        4.0
+      ],
+      "title": "Tier 3 (Enemy Tiers)"
+    },
+    {
+      "id": 14,
+      "type": "PixelArtSampler",
+      "pos": [
+        820,
+        2416
+      ],
+      "size": [
+        340,
+        422
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 33
+        },
+        {
+          "name": "conditioning",
+          "type": "PIXEL_CONDITION",
+          "link": 34
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": 35
         }
       ],
       "outputs": [
@@ -922,7 +1096,7 @@
           "name": "rgba",
           "type": "IMAGE",
           "links": [
-            47
+            49
           ]
         },
         {
@@ -954,25 +1128,25 @@
       "type": "PixelArtTilesetSampler",
       "pos": [
         820,
-        1634
+        2878
       ],
       "size": [
         340,
         596
       ],
       "flags": {},
-      "order": 13,
+      "order": 15,
       "mode": 0,
       "inputs": [
         {
           "name": "model",
           "type": "PIXEL_MODEL",
-          "link": 32
+          "link": 36
         },
         {
           "name": "clip",
           "type": "CLIP",
-          "link": 33
+          "link": 37
         },
         {
           "name": "first_material",
@@ -980,7 +1154,7 @@
           "widget": {
             "name": "first_material"
           },
-          "link": 34
+          "link": 38
         },
         {
           "name": "second_material",
@@ -988,7 +1162,7 @@
           "widget": {
             "name": "second_material"
           },
-          "link": 35
+          "link": 39
         },
         {
           "name": "seed",
@@ -996,7 +1170,7 @@
           "widget": {
             "name": "seed"
           },
-          "link": 36
+          "link": 40
         }
       ],
       "outputs": [
@@ -1004,14 +1178,14 @@
           "name": "tiles",
           "type": "IMAGE",
           "links": [
-            79
+            91
           ]
         },
         {
           "name": "sheet",
           "type": "IMAGE",
           "links": [
-            53
+            55
           ]
         },
         {
@@ -1048,20 +1222,20 @@
       "type": "PixelArtNinePatch",
       "pos": [
         820,
-        2270
+        3514
       ],
       "size": [
         340,
         452
       ],
       "flags": {},
-      "order": 14,
+      "order": 16,
       "mode": 0,
       "inputs": [
         {
           "name": "image",
           "type": "IMAGE",
-          "link": 37
+          "link": 41
         },
         {
           "name": "colour",
@@ -1069,7 +1243,7 @@
           "widget": {
             "name": "colour"
           },
-          "link": 38
+          "link": 42
         }
       ],
       "outputs": [
@@ -1077,7 +1251,7 @@
           "name": "image",
           "type": "IMAGE",
           "links": [
-            74
+            86
           ]
         },
         {
@@ -1111,20 +1285,20 @@
       "type": "PixelArtAssetPackAdd",
       "pos": [
         820,
-        2762
+        4006
       ],
       "size": [
         340,
         374
       ],
       "flags": {},
-      "order": 15,
+      "order": 17,
       "mode": 0,
       "inputs": [
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 39
+          "link": 43
         },
         {
           "name": "names",
@@ -1132,7 +1306,7 @@
           "widget": {
             "name": "names"
           },
-          "link": 40
+          "link": 44
         }
       ],
       "outputs": [
@@ -1140,7 +1314,7 @@
           "name": "pack",
           "type": "ASSET_PACK",
           "links": [
-            51
+            53
           ]
         }
       ],
@@ -1165,20 +1339,20 @@
       "type": "SaveImage",
       "pos": [
         820,
-        3176
+        4420
       ],
       "size": [
         340,
         118
       ],
       "flags": {},
-      "order": 16,
+      "order": 18,
       "mode": 0,
       "inputs": [
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 41
+          "link": 45
         }
       ],
       "outputs": [],
@@ -1194,20 +1368,20 @@
       "type": "SaveImage",
       "pos": [
         820,
-        3334
+        4578
       ],
       "size": [
         340,
         118
       ],
       "flags": {},
-      "order": 17,
+      "order": 19,
       "mode": 0,
       "inputs": [
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 42
+          "link": 46
         }
       ],
       "outputs": [],
@@ -1219,109 +1393,11 @@
       ]
     },
     {
-      "id": 10,
-      "type": "PixelArtRecolour",
-      "pos": [
-        1220,
-        30
-      ],
-      "size": [
-        340,
-        274
-      ],
-      "flags": {},
-      "order": 18,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "image",
-          "type": "IMAGE",
-          "link": 43
-        }
-      ],
-      "outputs": [
-        {
-          "name": "image",
-          "type": "IMAGE",
-          "links": [
-            63
-          ]
-        },
-        {
-          "name": "recoloured",
-          "type": "MASK",
-          "links": []
-        }
-      ],
-      "properties": {
-        "Node name for S&R": "PixelArtRecolour"
-      },
-      "widgets_values": [
-        "dominant hue",
-        0,
-        1,
-        50.0,
-        120.0,
-        1.0,
-        true
-      ],
-      "title": "Tier 2 recolour"
-    },
-    {
-      "id": 11,
-      "type": "PixelArtRecolour",
-      "pos": [
-        1220,
-        344
-      ],
-      "size": [
-        340,
-        274
-      ],
-      "flags": {},
-      "order": 19,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "image",
-          "type": "IMAGE",
-          "link": 44
-        }
-      ],
-      "outputs": [
-        {
-          "name": "image",
-          "type": "IMAGE",
-          "links": [
-            67
-          ]
-        },
-        {
-          "name": "recoloured",
-          "type": "MASK",
-          "links": []
-        }
-      ],
-      "properties": {
-        "Node name for S&R": "PixelArtRecolour"
-      },
-      "widgets_values": [
-        "dominant hue",
-        0,
-        1,
-        50.0,
-        -120.0,
-        1.2,
-        true
-      ],
-      "title": "Tier 3 recolour"
-    },
-    {
       "id": 15,
       "type": "PixelArtIdleAnimation",
       "pos": [
         1220,
-        658
+        30
       ],
       "size": [
         340,
@@ -1334,17 +1410,17 @@
         {
           "name": "model",
           "type": "PIXEL_MODEL",
-          "link": 45
+          "link": 47
         },
         {
           "name": "clip",
           "type": "CLIP",
-          "link": 46
+          "link": 48
         },
         {
           "name": "image",
           "type": "IMAGE",
-          "link": 47
+          "link": 49
         },
         {
           "name": "prompt",
@@ -1352,7 +1428,7 @@
           "widget": {
             "name": "prompt"
           },
-          "link": 48
+          "link": 50
         },
         {
           "name": "seed",
@@ -1360,7 +1436,7 @@
           "widget": {
             "name": "seed"
           },
-          "link": 49
+          "link": 51
         }
       ],
       "outputs": [
@@ -1368,8 +1444,8 @@
           "name": "frames",
           "type": "IMAGE",
           "links": [
-            58,
-            77
+            70,
+            89
           ]
         },
         {
@@ -1418,7 +1494,7 @@
       "type": "PixelArtAssetPackAdd",
       "pos": [
         1220,
-        1346
+        718
       ],
       "size": [
         340,
@@ -1431,12 +1507,12 @@
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 50
+          "link": 52
         },
         {
           "name": "pack",
           "type": "ASSET_PACK",
-          "link": 51
+          "link": 53
         }
       ],
       "outputs": [
@@ -1444,7 +1520,7 @@
           "name": "pack",
           "type": "ASSET_PACK",
           "links": [
-            57
+            69
           ]
         }
       ],
@@ -1469,7 +1545,7 @@
       "type": "SaveImage",
       "pos": [
         1220,
-        1760
+        1132
       ],
       "size": [
         340,
@@ -1482,7 +1558,7 @@
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 52
+          "link": 54
         }
       ],
       "outputs": [],
@@ -1498,7 +1574,7 @@
       "type": "SaveImage",
       "pos": [
         1220,
-        1918
+        1290
       ],
       "size": [
         340,
@@ -1511,7 +1587,7 @@
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 53
+          "link": 55
         }
       ],
       "outputs": [],
@@ -1527,7 +1603,7 @@
       "type": "PixelArtSaveGif",
       "pos": [
         1220,
-        2076
+        1448
       ],
       "size": [
         340,
@@ -1540,7 +1616,7 @@
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 54
+          "link": 56
         }
       ],
       "outputs": [],
@@ -1554,6 +1630,194 @@
       ]
     },
     {
+      "id": 42,
+      "type": "PixelArtIdleSet",
+      "pos": [
+        1220,
+        1658
+      ],
+      "size": [
+        340,
+        414
+      ],
+      "flags": {},
+      "order": 25,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 57
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 58
+        },
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 59
+        },
+        {
+          "name": "prompts",
+          "type": "STRING",
+          "widget": {
+            "name": "prompts"
+          },
+          "link": 60
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": 61
+        }
+      ],
+      "outputs": [
+        {
+          "name": "frames",
+          "type": "IMAGE",
+          "links": [
+            75
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        },
+        {
+          "name": "sheet",
+          "type": "IMAGE",
+          "links": []
+        },
+        {
+          "name": "frame_count",
+          "type": "INT",
+          "links": [
+            77
+          ]
+        },
+        {
+          "name": "modes",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtIdleSet"
+      },
+      "widgets_values": [
+        "pale floating ghost with glowing blue eyes, front view, facing the viewer\ngreen goblin with a crooked dagger, front view, facing the viewer\npurple poison mushroom monster with angry eyes, front view, facing the viewer\nblack bat with red eyes and spread wings, front view, facing the viewer",
+        "auto",
+        7,
+        "fixed",
+        4,
+        0,
+        4.0,
+        true,
+        0
+      ],
+      "title": "Tier 2 idle loops"
+    },
+    {
+      "id": 43,
+      "type": "PixelArtIdleSet",
+      "pos": [
+        1220,
+        2112
+      ],
+      "size": [
+        340,
+        414
+      ],
+      "flags": {},
+      "order": 26,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 62
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 63
+        },
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 64
+        },
+        {
+          "name": "prompts",
+          "type": "STRING",
+          "widget": {
+            "name": "prompts"
+          },
+          "link": 65
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": 66
+        }
+      ],
+      "outputs": [
+        {
+          "name": "frames",
+          "type": "IMAGE",
+          "links": [
+            79
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        },
+        {
+          "name": "sheet",
+          "type": "IMAGE",
+          "links": []
+        },
+        {
+          "name": "frame_count",
+          "type": "INT",
+          "links": [
+            81
+          ]
+        },
+        {
+          "name": "modes",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtIdleSet"
+      },
+      "widgets_values": [
+        "pale floating ghost with glowing blue eyes, front view, facing the viewer\ngreen goblin with a crooked dagger, front view, facing the viewer\npurple poison mushroom monster with angry eyes, front view, facing the viewer\nblack bat with red eyes and spread wings, front view, facing the viewer",
+        "auto",
+        7,
+        "fixed",
+        4,
+        0,
+        4.0,
+        true,
+        0
+      ],
+      "title": "Tier 3 idle loops"
+    },
+    {
       "id": 22,
       "type": "PixelArtAssetPackAdd",
       "pos": [
@@ -1565,13 +1829,13 @@
         396
       ],
       "flags": {},
-      "order": 25,
+      "order": 27,
       "mode": 0,
       "inputs": [
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 55
+          "link": 67
         },
         {
           "name": "names",
@@ -1579,12 +1843,12 @@
           "widget": {
             "name": "names"
           },
-          "link": 56
+          "link": 68
         },
         {
           "name": "pack",
           "type": "ASSET_PACK",
-          "link": 57
+          "link": 69
         }
       ],
       "outputs": [
@@ -1592,7 +1856,7 @@
           "name": "pack",
           "type": "ASSET_PACK",
           "links": [
-            62
+            74
           ]
         }
       ],
@@ -1624,13 +1888,13 @@
         170
       ],
       "flags": {},
-      "order": 26,
+      "order": 28,
       "mode": 0,
       "inputs": [
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 58
+          "link": 70
         }
       ],
       "outputs": [],
@@ -1655,13 +1919,13 @@
         418
       ],
       "flags": {},
-      "order": 27,
+      "order": 29,
       "mode": 0,
       "inputs": [
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 59
+          "link": 71
         },
         {
           "name": "names",
@@ -1669,7 +1933,7 @@
           "widget": {
             "name": "names"
           },
-          "link": 60
+          "link": 72
         },
         {
           "name": "frame_count",
@@ -1677,12 +1941,12 @@
           "widget": {
             "name": "frame_count"
           },
-          "link": 61
+          "link": 73
         },
         {
           "name": "pack",
           "type": "ASSET_PACK",
-          "link": 62
+          "link": 74
         }
       ],
       "outputs": [
@@ -1690,7 +1954,7 @@
           "name": "pack",
           "type": "ASSET_PACK",
           "links": [
-            66
+            78
           ]
         }
       ],
@@ -1722,13 +1986,13 @@
         418
       ],
       "flags": {},
-      "order": 28,
+      "order": 30,
       "mode": 0,
       "inputs": [
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 63
+          "link": 75
         },
         {
           "name": "names",
@@ -1736,7 +2000,7 @@
           "widget": {
             "name": "names"
           },
-          "link": 64
+          "link": 76
         },
         {
           "name": "frame_count",
@@ -1744,12 +2008,12 @@
           "widget": {
             "name": "frame_count"
           },
-          "link": 65
+          "link": 77
         },
         {
           "name": "pack",
           "type": "ASSET_PACK",
-          "link": 66
+          "link": 78
         }
       ],
       "outputs": [
@@ -1757,7 +2021,7 @@
           "name": "pack",
           "type": "ASSET_PACK",
           "links": [
-            70
+            82
           ]
         }
       ],
@@ -1789,13 +2053,13 @@
         418
       ],
       "flags": {},
-      "order": 29,
+      "order": 31,
       "mode": 0,
       "inputs": [
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 67
+          "link": 79
         },
         {
           "name": "names",
@@ -1803,7 +2067,7 @@
           "widget": {
             "name": "names"
           },
-          "link": 68
+          "link": 80
         },
         {
           "name": "frame_count",
@@ -1811,12 +2075,12 @@
           "widget": {
             "name": "frame_count"
           },
-          "link": 69
+          "link": 81
         },
         {
           "name": "pack",
           "type": "ASSET_PACK",
-          "link": 70
+          "link": 82
         }
       ],
       "outputs": [
@@ -1824,7 +2088,7 @@
           "name": "pack",
           "type": "ASSET_PACK",
           "links": [
-            73
+            85
           ]
         }
       ],
@@ -1856,13 +2120,13 @@
         396
       ],
       "flags": {},
-      "order": 30,
+      "order": 32,
       "mode": 0,
       "inputs": [
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 71
+          "link": 83
         },
         {
           "name": "names",
@@ -1870,12 +2134,12 @@
           "widget": {
             "name": "names"
           },
-          "link": 72
+          "link": 84
         },
         {
           "name": "pack",
           "type": "ASSET_PACK",
-          "link": 73
+          "link": 85
         }
       ],
       "outputs": [
@@ -1883,7 +2147,7 @@
           "name": "pack",
           "type": "ASSET_PACK",
           "links": [
-            76
+            88
           ]
         }
       ],
@@ -1915,13 +2179,13 @@
         396
       ],
       "flags": {},
-      "order": 31,
+      "order": 33,
       "mode": 0,
       "inputs": [
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 74
+          "link": 86
         },
         {
           "name": "names",
@@ -1929,12 +2193,12 @@
           "widget": {
             "name": "names"
           },
-          "link": 75
+          "link": 87
         },
         {
           "name": "pack",
           "type": "ASSET_PACK",
-          "link": 76
+          "link": 88
         }
       ],
       "outputs": [
@@ -1942,7 +2206,7 @@
           "name": "pack",
           "type": "ASSET_PACK",
           "links": [
-            78
+            90
           ]
         }
       ],
@@ -1974,18 +2238,18 @@
         374
       ],
       "flags": {},
-      "order": 32,
+      "order": 34,
       "mode": 0,
       "inputs": [
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 77
+          "link": 89
         },
         {
           "name": "pack",
           "type": "ASSET_PACK",
-          "link": 78
+          "link": 90
         }
       ],
       "outputs": [
@@ -1993,7 +2257,7 @@
           "name": "pack",
           "type": "ASSET_PACK",
           "links": [
-            80
+            92
           ]
         }
       ],
@@ -2025,18 +2289,18 @@
         374
       ],
       "flags": {},
-      "order": 33,
+      "order": 35,
       "mode": 0,
       "inputs": [
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 79
+          "link": 91
         },
         {
           "name": "pack",
           "type": "ASSET_PACK",
-          "link": 80
+          "link": 92
         }
       ],
       "outputs": [
@@ -2044,7 +2308,7 @@
           "name": "pack",
           "type": "ASSET_PACK",
           "links": [
-            82
+            94
           ]
         }
       ],
@@ -2076,18 +2340,18 @@
         462
       ],
       "flags": {},
-      "order": 34,
+      "order": 36,
       "mode": 0,
       "inputs": [
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 81
+          "link": 93
         },
         {
           "name": "pack",
           "type": "ASSET_PACK",
-          "link": 82
+          "link": 94
         },
         {
           "name": "left",
@@ -2095,7 +2359,7 @@
           "widget": {
             "name": "left"
           },
-          "link": 83
+          "link": 95
         },
         {
           "name": "top",
@@ -2103,7 +2367,7 @@
           "widget": {
             "name": "top"
           },
-          "link": 84
+          "link": 96
         },
         {
           "name": "right",
@@ -2111,7 +2375,7 @@
           "widget": {
             "name": "right"
           },
-          "link": 85
+          "link": 97
         },
         {
           "name": "bottom",
@@ -2119,7 +2383,7 @@
           "widget": {
             "name": "bottom"
           },
-          "link": 86
+          "link": 98
         }
       ],
       "outputs": [
@@ -2127,7 +2391,7 @@
           "name": "pack",
           "type": "ASSET_PACK",
           "links": [
-            88
+            100
           ]
         }
       ],
@@ -2159,18 +2423,18 @@
         462
       ],
       "flags": {},
-      "order": 35,
+      "order": 37,
       "mode": 0,
       "inputs": [
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 87
+          "link": 99
         },
         {
           "name": "pack",
           "type": "ASSET_PACK",
-          "link": 88
+          "link": 100
         },
         {
           "name": "left",
@@ -2178,7 +2442,7 @@
           "widget": {
             "name": "left"
           },
-          "link": 89
+          "link": 101
         },
         {
           "name": "top",
@@ -2186,7 +2450,7 @@
           "widget": {
             "name": "top"
           },
-          "link": 90
+          "link": 102
         },
         {
           "name": "right",
@@ -2194,7 +2458,7 @@
           "widget": {
             "name": "right"
           },
-          "link": 91
+          "link": 103
         },
         {
           "name": "bottom",
@@ -2202,7 +2466,7 @@
           "widget": {
             "name": "bottom"
           },
-          "link": 92
+          "link": 104
         }
       ],
       "outputs": [
@@ -2210,7 +2474,7 @@
           "name": "pack",
           "type": "ASSET_PACK",
           "links": [
-            93
+            105
           ]
         }
       ],
@@ -2242,13 +2506,13 @@
         218
       ],
       "flags": {},
-      "order": 36,
+      "order": 38,
       "mode": 0,
       "inputs": [
         {
           "name": "pack",
           "type": "ASSET_PACK",
-          "link": 93
+          "link": 105
         },
         {
           "name": "title",
@@ -2256,7 +2520,7 @@
           "widget": {
             "name": "title"
           },
-          "link": 94
+          "link": 106
         }
       ],
       "outputs": [
@@ -2515,6 +2779,38 @@
     ],
     [
       29,
+      8,
+      0,
+      10,
+      0,
+      "IMAGE"
+    ],
+    [
+      30,
+      4,
+      9,
+      10,
+      1,
+      "INT"
+    ],
+    [
+      31,
+      8,
+      0,
+      11,
+      0,
+      "IMAGE"
+    ],
+    [
+      32,
+      4,
+      9,
+      11,
+      1,
+      "INT"
+    ],
+    [
+      33,
       1,
       0,
       14,
@@ -2522,7 +2818,7 @@
       "PIXEL_MODEL"
     ],
     [
-      30,
+      34,
       13,
       0,
       14,
@@ -2530,7 +2826,7 @@
       "PIXEL_CONDITION"
     ],
     [
-      31,
+      35,
       4,
       9,
       14,
@@ -2538,7 +2834,7 @@
       "INT"
     ],
     [
-      32,
+      36,
       3,
       0,
       16,
@@ -2546,7 +2842,7 @@
       "PIXEL_MODEL"
     ],
     [
-      33,
+      37,
       2,
       0,
       16,
@@ -2554,7 +2850,7 @@
       "CLIP"
     ],
     [
-      34,
+      38,
       4,
       7,
       16,
@@ -2562,7 +2858,7 @@
       "STRING"
     ],
     [
-      35,
+      39,
       4,
       8,
       16,
@@ -2570,7 +2866,7 @@
       "STRING"
     ],
     [
-      36,
+      40,
       4,
       9,
       16,
@@ -2578,47 +2874,47 @@
       "INT"
     ],
     [
-      37,
+      41,
       12,
       0,
       19,
-      0,
-      "IMAGE"
-    ],
-    [
-      38,
-      4,
-      10,
-      19,
-      1,
-      "INT"
-    ],
-    [
-      39,
-      6,
-      0,
-      20,
-      0,
-      "IMAGE"
-    ],
-    [
-      40,
-      6,
-      3,
-      20,
-      1,
-      "STRING"
-    ],
-    [
-      41,
-      6,
-      2,
-      33,
       0,
       "IMAGE"
     ],
     [
       42,
+      4,
+      10,
+      19,
+      1,
+      "INT"
+    ],
+    [
+      43,
+      6,
+      0,
+      20,
+      0,
+      "IMAGE"
+    ],
+    [
+      44,
+      6,
+      3,
+      20,
+      1,
+      "STRING"
+    ],
+    [
+      45,
+      6,
+      2,
+      33,
+      0,
+      "IMAGE"
+    ],
+    [
+      46,
       12,
       0,
       35,
@@ -2626,23 +2922,7 @@
       "IMAGE"
     ],
     [
-      43,
-      9,
-      0,
-      10,
-      0,
-      "IMAGE"
-    ],
-    [
-      44,
-      9,
-      0,
-      11,
-      0,
-      "IMAGE"
-    ],
-    [
-      45,
+      47,
       1,
       0,
       15,
@@ -2650,7 +2930,7 @@
       "PIXEL_MODEL"
     ],
     [
-      46,
+      48,
       2,
       0,
       15,
@@ -2658,7 +2938,7 @@
       "CLIP"
     ],
     [
-      47,
+      49,
       14,
       0,
       15,
@@ -2666,7 +2946,7 @@
       "IMAGE"
     ],
     [
-      48,
+      50,
       4,
       6,
       15,
@@ -2674,7 +2954,7 @@
       "STRING"
     ],
     [
-      49,
+      51,
       4,
       9,
       15,
@@ -2682,7 +2962,7 @@
       "INT"
     ],
     [
-      50,
+      52,
       7,
       0,
       21,
@@ -2690,7 +2970,7 @@
       "IMAGE"
     ],
     [
-      51,
+      53,
       20,
       0,
       21,
@@ -2698,7 +2978,7 @@
       "ASSET_PACK"
     ],
     [
-      52,
+      54,
       9,
       2,
       34,
@@ -2706,7 +2986,7 @@
       "IMAGE"
     ],
     [
-      53,
+      55,
       16,
       1,
       36,
@@ -2714,7 +2994,7 @@
       "IMAGE"
     ],
     [
-      54,
+      56,
       7,
       0,
       38,
@@ -2722,106 +3002,90 @@
       "IMAGE"
     ],
     [
-      55,
-      8,
-      0,
-      22,
-      0,
-      "IMAGE"
-    ],
-    [
-      56,
-      4,
-      3,
-      22,
-      1,
-      "STRING"
-    ],
-    [
       57,
-      21,
+      1,
       0,
-      22,
-      2,
-      "ASSET_PACK"
+      42,
+      0,
+      "PIXEL_MODEL"
     ],
     [
       58,
-      15,
+      2,
       0,
-      39,
-      0,
-      "IMAGE"
+      42,
+      1,
+      "CLIP"
     ],
     [
       59,
-      9,
+      10,
       0,
-      23,
-      0,
+      42,
+      2,
       "IMAGE"
     ],
     [
       60,
       4,
+      2,
+      42,
       3,
-      23,
-      1,
       "STRING"
     ],
     [
       61,
+      4,
       9,
-      3,
-      23,
-      2,
+      42,
+      4,
       "INT"
     ],
     [
       62,
-      22,
+      1,
       0,
-      23,
-      3,
-      "ASSET_PACK"
+      43,
+      0,
+      "PIXEL_MODEL"
     ],
     [
       63,
-      10,
+      2,
       0,
-      24,
-      0,
-      "IMAGE"
+      43,
+      1,
+      "CLIP"
     ],
     [
       64,
-      4,
-      3,
-      24,
-      1,
-      "STRING"
+      11,
+      0,
+      43,
+      2,
+      "IMAGE"
     ],
     [
       65,
-      9,
-      3,
-      24,
+      4,
       2,
-      "INT"
+      43,
+      3,
+      "STRING"
     ],
     [
       66,
-      23,
-      0,
-      24,
-      3,
-      "ASSET_PACK"
+      4,
+      9,
+      43,
+      4,
+      "INT"
     ],
     [
       67,
-      11,
+      8,
       0,
-      25,
+      22,
       0,
       "IMAGE"
     ],
@@ -2829,20 +3093,116 @@
       68,
       4,
       3,
-      25,
+      22,
       1,
       "STRING"
     ],
     [
       69,
+      21,
+      0,
+      22,
+      2,
+      "ASSET_PACK"
+    ],
+    [
+      70,
+      15,
+      0,
+      39,
+      0,
+      "IMAGE"
+    ],
+    [
+      71,
       9,
+      0,
+      23,
+      0,
+      "IMAGE"
+    ],
+    [
+      72,
+      4,
+      3,
+      23,
+      1,
+      "STRING"
+    ],
+    [
+      73,
+      9,
+      3,
+      23,
+      2,
+      "INT"
+    ],
+    [
+      74,
+      22,
+      0,
+      23,
+      3,
+      "ASSET_PACK"
+    ],
+    [
+      75,
+      42,
+      0,
+      24,
+      0,
+      "IMAGE"
+    ],
+    [
+      76,
+      4,
+      3,
+      24,
+      1,
+      "STRING"
+    ],
+    [
+      77,
+      42,
+      3,
+      24,
+      2,
+      "INT"
+    ],
+    [
+      78,
+      23,
+      0,
+      24,
+      3,
+      "ASSET_PACK"
+    ],
+    [
+      79,
+      43,
+      0,
+      25,
+      0,
+      "IMAGE"
+    ],
+    [
+      80,
+      4,
+      3,
+      25,
+      1,
+      "STRING"
+    ],
+    [
+      81,
+      43,
       3,
       25,
       2,
       "INT"
     ],
     [
-      70,
+      82,
       24,
       0,
       25,
@@ -2850,7 +3210,7 @@
       "ASSET_PACK"
     ],
     [
-      71,
+      83,
       12,
       0,
       26,
@@ -2858,7 +3218,7 @@
       "IMAGE"
     ],
     [
-      72,
+      84,
       4,
       5,
       26,
@@ -2866,7 +3226,7 @@
       "STRING"
     ],
     [
-      73,
+      85,
       25,
       0,
       26,
@@ -2874,7 +3234,7 @@
       "ASSET_PACK"
     ],
     [
-      74,
+      86,
       19,
       0,
       27,
@@ -2882,7 +3242,7 @@
       "IMAGE"
     ],
     [
-      75,
+      87,
       4,
       5,
       27,
@@ -2890,7 +3250,7 @@
       "STRING"
     ],
     [
-      76,
+      88,
       26,
       0,
       27,
@@ -2898,7 +3258,7 @@
       "ASSET_PACK"
     ],
     [
-      77,
+      89,
       15,
       0,
       28,
@@ -2906,7 +3266,7 @@
       "IMAGE"
     ],
     [
-      78,
+      90,
       27,
       0,
       28,
@@ -2914,7 +3274,7 @@
       "ASSET_PACK"
     ],
     [
-      79,
+      91,
       16,
       0,
       29,
@@ -2922,7 +3282,7 @@
       "IMAGE"
     ],
     [
-      80,
+      92,
       28,
       0,
       29,
@@ -2930,7 +3290,7 @@
       "ASSET_PACK"
     ],
     [
-      81,
+      93,
       17,
       0,
       30,
@@ -2938,7 +3298,7 @@
       "IMAGE"
     ],
     [
-      82,
+      94,
       29,
       0,
       30,
@@ -2946,7 +3306,7 @@
       "ASSET_PACK"
     ],
     [
-      83,
+      95,
       17,
       2,
       30,
@@ -2954,7 +3314,7 @@
       "INT"
     ],
     [
-      84,
+      96,
       17,
       3,
       30,
@@ -2962,7 +3322,7 @@
       "INT"
     ],
     [
-      85,
+      97,
       17,
       4,
       30,
@@ -2970,7 +3330,7 @@
       "INT"
     ],
     [
-      86,
+      98,
       17,
       5,
       30,
@@ -2978,7 +3338,7 @@
       "INT"
     ],
     [
-      87,
+      99,
       18,
       0,
       31,
@@ -2986,7 +3346,7 @@
       "IMAGE"
     ],
     [
-      88,
+      100,
       30,
       0,
       31,
@@ -2994,7 +3354,7 @@
       "ASSET_PACK"
     ],
     [
-      89,
+      101,
       18,
       2,
       31,
@@ -3002,7 +3362,7 @@
       "INT"
     ],
     [
-      90,
+      102,
       18,
       3,
       31,
@@ -3010,7 +3370,7 @@
       "INT"
     ],
     [
-      91,
+      103,
       18,
       4,
       31,
@@ -3018,7 +3378,7 @@
       "INT"
     ],
     [
-      92,
+      104,
       18,
       5,
       31,
@@ -3026,7 +3386,7 @@
       "INT"
     ],
     [
-      93,
+      105,
       31,
       0,
       32,
@@ -3034,7 +3394,7 @@
       "ASSET_PACK"
     ],
     [
-      94,
+      106,
       4,
       11,
       32,

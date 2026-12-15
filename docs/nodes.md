@@ -83,7 +83,7 @@ Guides steer sampling without retraining. Each guide node outputs `PIXEL_GUIDE` 
 
 - **`source`:** `colour` (the `colour` widget: a colour of the cluster), `most common` (the `k`-th most common coloured colour; greys are not counted), or `dominant hue` (the fullest of 36 hue bins). Greys (black outlines, white, steel) have no hue to rotate: a grey source colour is an error. On a house the dominant hue may be the door, not the roof: pick the colour then.
 - Works on any image: RGBA, or RGB with Load Image's MASK in `mask`.
-- **`skip_grey`** (default off): with `most common` or `dominant hue`, a sprite with no coloured pixels is returned unchanged instead of stopping with an error, so one Recolour can swap a batch of mixed sprites (the game-jam kit's enemy tiers).
+- **`skip_grey`** (default off): with `most common` or `dominant hue`, a sprite with no coloured pixels is returned unchanged instead of stopping with an error, so one Recolour can swap a batch of mixed sprites.
 
 ## Equipment: Item Mask, Inpaint, Item Extract, Paper Doll
 

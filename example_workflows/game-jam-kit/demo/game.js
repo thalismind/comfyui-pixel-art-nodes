@@ -1,6 +1,6 @@
 // Game-jam kit demo: one atlas + manifest from Pixel Art Asset Pack Export drives the whole game.
 // Hero: the turnaround views (walking) and the idle loop (standing). Enemies: idle loops, tiers 2 and 3 are the
-// recoloured loops. Torches: the flame loop. Pickups: the item set; the inventory bar uses the item slots.
+// Enemy Tiers loops. Torches: the flame loop. Pickups: the item set; the inventory bar uses the item slots.
 // Map: the 16 corner Wang tiles, chosen per cell from the material at its four corners. HUD: the 9-patch panel and
 // frame, sliced at runtime with the manifest's insets. No build step, no external hosts.
 "use strict";

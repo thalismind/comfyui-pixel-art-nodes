@@ -1,5 +1,5 @@
 """Game-jam kit: theme parsing, asset pack entries, the atlas packer and manifest, the export node, Idle Set with a
-stand-in Idle Animation, Recolour's skip_grey, the headless script's graph and the example workflow."""
+stand-in Idle Animation, Recolour's skip_grey, the headless script's graph (enemy tiers) and the example workflow."""
 
 import importlib.util
 import json
@@ -220,6 +220,21 @@ class ScriptTests(unittest.TestCase):
                         self.assertLess(v[1], len(NODE_CLASS_MAPPINGS[api[v[0]]["class_type"]].RETURN_TYPES))
         self.assertEqual(api["6"]["inputs"]["prompt"], ["4", 0])
         self.assertNotIn("5", api)
+
+    def test_tiers_come_from_enemy_tiers_then_idle(self):
+        # tiers 2 and 3: Enemy Tiers on the base sprites, then their own idle loops (one set of colours per loop)
+        api = script().build_api(EXAMPLE_THEME)
+        for tier_id, idle_id, add_id, tier in (("10", "42", "24", "purple"), ("11", "43", "25", "gold")):
+            with self.subTest(tier=tier):
+                self.assertEqual(api[tier_id]["class_type"], "PixelArtEnemyTiers")
+                self.assertEqual(api[tier_id]["inputs"]["image"], ["8", 0])
+                self.assertEqual((api[tier_id]["inputs"]["tiers"], api[tier_id]["inputs"]["effect"]), (tier, "none"))
+                self.assertEqual(api[idle_id]["class_type"], "PixelArtIdleSet")
+                self.assertEqual(api[idle_id]["inputs"]["images"], [tier_id, 0])
+                self.assertEqual(api[idle_id]["inputs"]["prompts"], api["9"]["inputs"]["prompts"])
+                self.assertEqual(api[add_id]["inputs"]["images"], [idle_id, 0])
+                self.assertEqual(api[add_id]["inputs"]["frame_count"], [idle_id, 3])
+        self.assertNotIn("PixelArtRecolour", {n["class_type"] for n in api.values()})
 
     def test_palette_theme_adds_lock_and_snaps(self):
         kit = script()
