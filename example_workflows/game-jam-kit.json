@@ -208,6 +208,16 @@
           "links": [
             106
           ]
+        },
+        {
+          "name": "npc_theme",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "name": "npc_count",
+          "type": "INT",
+          "links": []
         }
       ],
       "properties": {

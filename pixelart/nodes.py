@@ -186,9 +186,11 @@ def free_loaded():
     for spec in list(_LOADED):
         spec.loaded.clear()
     _LOADED.clear()
+    from .crowd import free_siglip as free_crowd_siglip
     from .rerank import free_siglip
 
     free_siglip()
+    free_crowd_siglip()
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
 
@@ -1377,3 +1379,8 @@ from .walk_nodes import WalkCycle  # noqa: E402
 
 NODE_CLASS_MAPPINGS.update(PixelArtWalkCycle=WalkCycle)
 NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtWalkCycle="Pixel Art Walk Cycle")
+
+from .crowd_nodes import NPCCrowd  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(PixelArtNPCCrowd=NPCCrowd)
+NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtNPCCrowd="Pixel Art NPC Crowd")

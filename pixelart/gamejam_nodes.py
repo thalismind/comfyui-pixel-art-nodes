@@ -39,13 +39,16 @@ class GameJamTheme:
     CATEGORY = "Pixel Art"
     FUNCTION = "build"
     RETURN_TYPES = ("STRING", "STRING", "STRING", "STRING", "STRING", "STRING", "STRING", "STRING", "STRING", "INT",
-                    "INT", "STRING")
+                    "INT", "STRING", "STRING", "INT")
     RETURN_NAMES = ("hero_prompt", "hero_idle_prompt", "enemy_prompts", "enemy_names", "item_prompts", "item_names",
-                    "torch_prompt", "first_material", "second_material", "seed", "ui_colour", "title")
+                    "torch_prompt", "first_material", "second_material", "seed", "ui_colour", "title", "npc_theme",
+                    "npc_count")
     DESCRIPTION = (
         "The game-jam kit's prompts from one short theme: the hero (with <view> for Pixel Art Turnaround, and its "
         "front prompt for the idle loop), enemy and item prompts one per line (Item Set Sampler, Idle Set), their "
-        "asset names, the torch, the two tileset materials ('upper / lower'), the seed and the UI border colour. "
+        "asset names, the torch, the two tileset materials ('upper / lower'), the seed and the UI border colour, and "
+        "for Pixel Art NPC Crowd the crowd's theme and size (npcs: N; npc_theme: a preset, or npc_professions: "
+        "'- profession: outfit | prop; prop' lines; 0 = no crowd). "
         "Lines are 'key: value'; enemies and items take '- item' lines, optionally '- name: prompt'. "
         "scripts/game_jam_kit.py reads the same theme files."
     )
@@ -53,7 +56,8 @@ class GameJamTheme:
     @classmethod
     def INPUT_TYPES(cls):
         return {"required": {"theme": ("STRING", {"multiline": True, "default": EXAMPLE_THEME,
-                                                  "tooltip": "theme, seed, hero, enemies, items, tiles, torch, ui"})}}
+                                                  "tooltip": "theme, seed, hero, enemies, items, tiles, torch, ui, "
+                                                  "npcs, npc_theme, npc_professions"})}}
 
     def build(self, theme):
         p = gj.prompts(gj.parse_theme(theme))

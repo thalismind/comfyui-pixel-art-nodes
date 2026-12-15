@@ -102,6 +102,12 @@ With the pack installed, every example is in ComfyUI's Templates browser (Templa
 
 - **Game-jam kit:** **Pixel Art Game Jam Theme** turns a short theme into every prompt of a coherent set: a hero turnaround and idle loop, 3-4 enemies with idle loops and Enemy Tiers loops, 8-12 items with inventory slots, a torch loop, a terrain tileset and UI 9-patches. **Pixel Art Asset Pack Export** writes them as one atlas PNG and a manifest JSON; [scripts/game_jam_kit.py](scripts/game_jam_kit.py) runs the same graph headless from a theme file, and a small [playable demo](example_workflows/game-jam-kit/demo/) (static HTML and JS) loads two generated sets. Details: [example_workflows/README.md#game-jam-kit](example_workflows/README.md#game-jam-kit)
 
+| NPC crowd: 48 townsfolk from one theme |
+|:---:|
+| [![Pixel Art NPC Crowd: 48 different market-town NPCs in one drawing style, bakers, guards, farmers, scholars, nobles and more, of every build, age and skin tone, each holding a prop, with embedded workflow](example_workflows/npc-crowd.png)](example_workflows/npc-crowd.png) |
+
+- **NPC crowd:** **Pixel Art NPC Crowd** turns a theme (a preset such as market town, or `profession: outfit | props` lines) into a crowd of distinct adult townsfolk: each prompt shuffles gender, age, build, skin tone, hair, garment colour and accessory independently of the profession, the node draws twice the count, drops cut-off sprites, legless busts and near-duplicates, and keeps the most different. Outputs the sprites, their names (`baker_03`) and a JSON manifest of every NPC's attributes and seed; `npcs: N` adds a crowd to the game-jam kit. Details: [example_workflows/README.md#npc-crowd](example_workflows/README.md#npc-crowd)
+
 VRAM is each workflow's measured peak GPU memory as shipped, rounded up to the next GB; how to lower it: [example_workflows/README.md#vram](example_workflows/README.md#vram). Canvas JSON and API-format prompts for every example: [example_workflows/README.md#canvas-and-api-json](example_workflows/README.md#canvas-and-api-json).
 
 ## Setup
@@ -206,6 +212,7 @@ All 18 example workflows, on d62-1211, ran through ComfyUI's HTTP API on one NVI
 - **Walk Cycle** (side, front and back walks, hops, shear or redraw legs, stride, repair): [docs/nodes.md#walk-cycle](docs/nodes.md#walk-cycle)
 - **Enemy tiers** (tier presets and custom hues, what is protected, grey sprites, effects, refine): [docs/nodes.md#enemy-tiers](docs/nodes.md#enemy-tiers)
 - **Game-jam kit** (Game Jam Theme, Idle Set, Asset Pack Add and Export, the manifest format): [docs/nodes.md#game-jam-kit](docs/nodes.md#game-jam-kit)
+- **NPC Crowd** (theme presets and lines, attribute lists, clean and near-duplicate checks, palette and skin ramp, the manifest, `npcs:` in the game-jam kit): [docs/nodes.md#npc-crowd](docs/nodes.md#npc-crowd)
 
 ## Tests and CI
 
