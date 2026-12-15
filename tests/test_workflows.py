@@ -62,6 +62,18 @@ class WorkflowWidgetTests(unittest.TestCase):
                         self.assertTrue(fits(kind, value), f"{name} ({kind}) holds {value!r}")
 
 
+    def test_shift_migration_slots(self):
+        """web/migrate.js inserts shift at a fixed widget index; it must be where shift is now."""
+        import re
+
+        source = (EXAMPLES.parent / "web" / "migrate.js").read_text()
+        slots = dict(re.findall(r"^\s+(PixelArt\w+): (\d+),$", source, re.M))
+        self.assertEqual(set(slots), {"PixelArtSampler", "PixelArtGridSampler", "PixelArtTilesetSampler"})
+        for name, slot in slots.items():
+            names = [w for w, _ in widgets(NODE_CLASS_MAPPINGS[name])]
+            self.assertEqual(names.index("shift"), int(slot), name)
+            self.assertEqual(names[int(slot) - 1], "scheduler", name)
+
     def test_png_embeds_the_canvas(self):
         """Dragging an example PNG onto the canvas loads its embedded workflow, so it must be the shipped JSON."""
         from PIL import Image
