@@ -72,6 +72,12 @@ With the pack installed, every example is in ComfyUI's Templates browser (Templa
 
 - **Idle animation:** **Pixel Art Idle Animation** turns one sprite into a 4-frame idle loop (breathing and a blink, a bob, a flickering flame, a bubbling potion or a swaying plant) that keeps the sprite's pixels and colours, and **Pixel Art Save GIF** writes it as a transparent GIF. Details: [example_workflows/README.md#idle-animation](example_workflows/README.md#idle-animation)
 
+| Walk cycle: frames | Walk cycle: GIF |
+|:---:|:---:|
+| [![Pixel Art Walk Cycle: a small grey robot walking to the right, four frames: legs apart, legs together with the body 1 px up, legs apart with the other leg in front, legs together, with embedded workflow](example_workflows/walk-cycle.png)](example_workflows/walk-cycle.png) | ![Pixel Art Walk Cycle: the robot's walk as an animated GIF at 8 fps](example_workflows/walk-cycle.gif) |
+
+- **Walk cycle:** **Pixel Art Walk Cycle** turns one sprite (or a prompt) into a 4, 6 or 8 frame walk: side view strides with a body bob, the front and back views' step, or a slime's hop. Everything above the hips keeps its pixels; only the legs are redrawn lightly. Details: [example_workflows/README.md#walk-cycle](example_workflows/README.md#walk-cycle)
+
 | Doodle to sprite: grid, sprite |
 |:---:|
 | [![Doodle to sprite: a marker doodle of a red mushroom on the 32x32 grid, then the sprite drawn from it with the Doodle LoRA, with embedded workflow](example_workflows/doodle-to-sprite.png)](example_workflows/doodle-to-sprite.png) |
@@ -197,6 +203,7 @@ All 18 example workflows, on d62-1211, ran through ComfyUI's HTTP API on one NVI
 - **9-Patch Border** and **Border Preset** (a 9-slice border inside the canvas or around it, tiled or stretched with nearest sampling): [docs/nodes.md#9-patch-border](docs/nodes.md#9-patch-border)
 - **Idle Animation** (modes, masks, strengths, blink and accent prompts) and **Save GIF**: [docs/nodes.md#idle-animation](docs/nodes.md#idle-animation)
 - **Turnaround** (views, `<view>` prompts, reference window, mirror, rerolls, your own front sprite): [docs/nodes.md#turnaround](docs/nodes.md#turnaround)
+- **Walk Cycle** (side, front and back walks, hops, shear or redraw legs, stride, repair): [docs/nodes.md#walk-cycle](docs/nodes.md#walk-cycle)
 - **Enemy tiers** (tier presets and custom hues, what is protected, grey sprites, effects, refine): [docs/nodes.md#enemy-tiers](docs/nodes.md#enemy-tiers)
 - **Game-jam kit** (Game Jam Theme, Idle Set, Asset Pack Add and Export, the manifest format): [docs/nodes.md#game-jam-kit](docs/nodes.md#game-jam-kit)
 

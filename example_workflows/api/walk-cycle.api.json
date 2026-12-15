@@ -1,0 +1,59 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "d62-1211",
+      "weight": "safetensors",
+      "student": "teacher"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
+    }
+  },
+  "3": {
+    "class_type": "PixelArtWalkCycle",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "small grey robot with glowing blue eyes and metal legs, walking, side view, facing right",
+      "view": "auto",
+      "kind": "auto",
+      "frames": 4,
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0
+    }
+  },
+  "4": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        2
+      ],
+      "filename_prefix": "walk/robot-sheet"
+    }
+  },
+  "5": {
+    "class_type": "PixelArtSaveGif",
+    "inputs": {
+      "images": [
+        "3",
+        0
+      ],
+      "filename_prefix": "walk/robot",
+      "fps": 8.0,
+      "scale": 8
+    }
+  }
+}

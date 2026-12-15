@@ -123,6 +123,16 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 - **Example:** the d62-1211 Regular model draws "black cat with yellow eyes, sitting, front view, facing the viewer" (seed 42); `auto` picks `body`: the base twice, the upper body 1 px lower, then the same with the eyes closed by FlowEdit toward "black cat with closed eyes, ..." (here one eye closes). **Pixel Art Save GIF** writes the loop at 6 fps, 8×, with transparency; Save Image writes the sheet.
 - Other subjects: torches, candles and campfires (`flame`), potions and bottles (`liquid`), ghosts and fairies (`float`), plants (`sway`). Modes, inputs and limits: [docs/nodes.md#idle-animation](../docs/nodes.md#idle-animation).
 
+## Walk cycle
+
+| Walk cycle: frames | Walk cycle: GIF |
+| :---: | :---: |
+| [![Pixel Art Walk Cycle: a small grey robot walking to the right, four frames: legs apart, legs together with the body 1 px up, legs apart with the other leg in front, legs together, with embedded workflow](walk-cycle.png)](walk-cycle.png) | ![Pixel Art Walk Cycle: the robot's walk as an animated GIF at 8 fps](walk-cycle.gif) |
+
+- **Pixel Art Walk Cycle** makes a 4, 6 or 8 frame walk from one 32×32 sprite, or from its prompt and seed when no image is connected (as here). Side view: the legs are sheared into a stride for the contact poses and closed for the passing poses with the body 1 px up, and the second half of the cycle puts the other leg in front; front and back views: one foot raised, then the other; slimes hop. Only the leg pixels are then redrawn lightly (from t 0.35, with attention to the sprite), so everything above the hips stays exactly, and every frame keeps the sprite's colours. Outputs: `frames`, `transparency`, `sheet` and `info` (the view, kind and method used).
+- **Example:** the d62-1211 Regular model draws "small grey robot with glowing blue eyes and metal legs, walking, side view, facing right" (seed 42), already mid-stride, so the node closes the legs for the passing poses. **Pixel Art Save GIF** writes the loop at 8 fps, 8×; Save Image writes the sheet. The images were rendered on a CUDA GPU with the node's code outside a ComfyUI server.
+- Cats, dogs and horses move both leg pairs (`kind` quadruped); `method` redraw draws the legs 12 times and picks the strides (livelier, changes more between frames). Inputs and limits: [docs/nodes.md#walk-cycle](../docs/nodes.md#walk-cycle).
+
 ## Doodle to sprite
 
 | Doodle to sprite: grid, sprite |
@@ -191,6 +201,6 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 
 ## Canvas and API JSON
 
-Canvas JSON alternatives: [Solstice](solstice.json), [Solstice with Prism 60M](prism.json), [Solstice ONNX](onnx.json), [Nyx](nyx.json), [LoRA](lora.json), [LoRA strength](lora-gold.json), [tileset](tileset.json), [tileset, compose mode](tileset-compose.json), [jungle trees](jungle-trees.json), [seasons village](seasons-village.json), [tall figure](knight-tall.json), [palette](palette.json), [Lospec palette](lospec.json), [edit](edit.json), [edit with the Gradients LoRA](edit-gradients.json), [outpaint](outpaint-cottage.json), [prompt blend](seasons-gradient.json), [shape first](shape-first.json), [idle animation](idle-animation.json), [doodle to sprite](doodle-to-sprite.json), [equipment swap](equipment-swap.json), [turnaround](turnaround.json), [enemy tiers](enemy-tiers.json), [game-jam kit](game-jam-kit.json).
+Canvas JSON alternatives: [Solstice](solstice.json), [Solstice with Prism 60M](prism.json), [Solstice ONNX](onnx.json), [Nyx](nyx.json), [LoRA](lora.json), [LoRA strength](lora-gold.json), [tileset](tileset.json), [tileset, compose mode](tileset-compose.json), [jungle trees](jungle-trees.json), [seasons village](seasons-village.json), [tall figure](knight-tall.json), [palette](palette.json), [Lospec palette](lospec.json), [edit](edit.json), [edit with the Gradients LoRA](edit-gradients.json), [outpaint](outpaint-cottage.json), [prompt blend](seasons-gradient.json), [shape first](shape-first.json), [idle animation](idle-animation.json), [doodle to sprite](doodle-to-sprite.json), [equipment swap](equipment-swap.json), [turnaround](turnaround.json), [enemy tiers](enemy-tiers.json), [game-jam kit](game-jam-kit.json), [walk cycle](walk-cycle.json).
 
 Each example also has a ComfyUI **API-format prompt** in [api/](api/) (`example_workflows/api/<name>.api.json`): submit the JSON as the `prompt` field of a `/prompt` request to your own ComfyUI instance. The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](../verification/).

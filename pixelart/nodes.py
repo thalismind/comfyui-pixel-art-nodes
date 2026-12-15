@@ -1370,3 +1370,8 @@ from .gamejam_nodes import NODE_DISPLAY_NAME_MAPPINGS as _JAM_NAMES  # noqa: E40
 
 NODE_CLASS_MAPPINGS.update(_JAM_NODES)
 NODE_DISPLAY_NAME_MAPPINGS.update(_JAM_NAMES)
+
+from .walk_nodes import WalkCycle  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(PixelArtWalkCycle=WalkCycle)
+NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtWalkCycle="Pixel Art Walk Cycle")
