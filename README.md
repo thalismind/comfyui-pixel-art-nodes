@@ -133,7 +133,7 @@ Loader and sampler options, formats, LoRA files and the cleanup nodes are descri
 
 ## LoRAs
 
-37 LoRAs are published for Solstice d62-1211: 17 styles and materials, 9 characters, 4 holiday LoRAs, 3 tools (Doodle, Portrait, Tileset) and 4 sliders. Download a LoRA's `.safetensors` file into `ComfyUI/models/loras/`, add **Pixel Art LoRA** right after **Pixel Art Model**, and put the trigger at the start of the prompt. A few to start with:
+38 LoRAs are published for Solstice d62-1211: 18 styles and materials, 9 characters, 4 holiday LoRAs, 3 tools (Doodle, Portrait, Tileset) and 4 sliders. Download a LoRA's `.safetensors` file into `ComfyUI/models/loras/`, add **Pixel Art LoRA** right after **Pixel Art Model**, and put the trigger at the start of the prompt. A few to start with:
 
 | LoRA | File | Trigger | What it does |
 |---|---|---|---|
@@ -146,6 +146,7 @@ Loader and sampler options, formats, LoRA files and the cleanup nodes are descri
 | [Cyberpunk](https://huggingface.co/ThalisAI/solstice-cyberpunk-lora) | `cyberpunk.safetensors` | `cyberpunk neon glow style` | a black body traced in cyan and hot-pink neon; 0.5 keeps the subject's colours with neon trim |
 | [Watercolour](https://huggingface.co/ThalisAI/solstice-watercolour-lora) | `watercolour.safetensors` | `watercolour` | loose washes with no black outline |
 | [Alien Vines](https://huggingface.co/ThalisAI/solstice-alien-vines-lora) | `alien-vines.safetensors` | `alien vines and glowing pearls` | teal moss, violet vines and pale glowing pearls growing over the sprite |
+| [Stained Glass](https://huggingface.co/ThalisAI/solstice-stained-glass-lora) | `stained-glass.safetensors` | `stained glass` | the subject as flat, saturated glass panes held by dark lead lines; use 0.75 to 1.0 |
 | [Portrait](https://huggingface.co/ThalisAI/solstice-portrait-lora) | `portrait.safetensors` | `portrait` | head-and-shoulders portraits with an expression and a direction |
 | [Tifa](https://huggingface.co/ThalisAI/solstice-tifa-lora) | `tifa.safetensors` | `Tifa Lockhart` | one of several character LoRAs; `game proportions` or `film proportions` after the name picks the build |
 | [Tileset](https://huggingface.co/ThalisAI/solstice-tileset-lora) | `tileset.safetensors` | two material names | 16-tile terrain sets, with **Pixel Art Tileset Sampler** |
