@@ -1,0 +1,336 @@
+{
+  "last_node_id": 21,
+  "last_link_id": 7,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "PixelArtModelPicker",
+      "pos": [
+        20,
+        30
+      ],
+      "size": [
+        340,
+        174
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "PIXEL_MODEL",
+          "type": "PIXEL_MODEL",
+          "links": [
+            1,
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtModelPicker"
+      },
+      "widgets_values": [
+        "Solstice",
+        "d62-1211",
+        "safetensors",
+        "teacher"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "PixelArtTextEncoderLoader",
+      "pos": [
+        20,
+        244
+      ],
+      "size": [
+        340,
+        148
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtTextEncoderLoader"
+      },
+      "widgets_values": [
+        "Solstice (HF cache)",
+        "default",
+        false
+      ]
+    },
+    {
+      "id": 2,
+      "type": "PixelArtHeadLoader",
+      "pos": [
+        420,
+        30
+      ],
+      "size": [
+        340,
+        170
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "PIXEL_MODEL",
+          "type": "PIXEL_MODEL",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtHeadLoader"
+      },
+      "widgets_values": [
+        "Solstice 62M 64 px head (Hugging Face)",
+        "head64.safetensors",
+        "3164024608ad98008d58870e27a30aefbca15881"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "PixelArtClipEncode",
+      "pos": [
+        420,
+        240
+      ],
+      "size": [
+        340,
+        140
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 2
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "PIXEL_CONDITION",
+          "type": "PIXEL_CONDITION",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtClipEncode"
+      },
+      "widgets_values": [
+        "red potion bottle with a cork, front view"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "PixelArtHeadSampler",
+      "pos": [
+        820,
+        30
+      ],
+      "size": [
+        340,
+        322
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 4
+        },
+        {
+          "name": "conditioning",
+          "type": "PIXEL_CONDITION",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rgba",
+          "type": "IMAGE",
+          "links": [
+            6
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        },
+        {
+          "name": "sprite_32",
+          "type": "IMAGE",
+          "links": [
+            7
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtHeadSampler"
+      },
+      "widgets_values": [
+        11,
+        "fixed",
+        30,
+        3.0,
+        4.0,
+        0.25,
+        true,
+        5
+      ]
+    },
+    {
+      "id": 20,
+      "type": "SaveImage",
+      "pos": [
+        1220,
+        30
+      ],
+      "size": [
+        340,
+        118
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 6
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "PixelArt-head64"
+      ]
+    },
+    {
+      "id": 21,
+      "type": "SaveImage",
+      "pos": [
+        1220,
+        188
+      ],
+      "size": [
+        340,
+        118
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 7
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "PixelArt-head64-32px"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      2,
+      1,
+      0,
+      4,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      1,
+      "CLIP"
+    ],
+    [
+      4,
+      2,
+      0,
+      5,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      5,
+      4,
+      0,
+      5,
+      1,
+      "PIXEL_CONDITION"
+    ],
+    [
+      6,
+      5,
+      0,
+      20,
+      0,
+      "IMAGE"
+    ],
+    [
+      7,
+      5,
+      2,
+      21,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

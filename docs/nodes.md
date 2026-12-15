@@ -1,6 +1,6 @@
 # Node options
 
-Options for the loaders and the sampler, weight formats and LoRA files, the guides, item sets, reranking, recolouring and atlas nodes, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit, Doodle to sprite) are in [example_workflows/README.md](../example_workflows/README.md).
+Options for the loaders and the sampler, weight formats and LoRA files, the 64 px head, the guides, item sets, reranking, recolouring and atlas nodes, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit, Doodle to sprite) are in [example_workflows/README.md](../example_workflows/README.md).
 
 ## Palettes
 
@@ -40,6 +40,35 @@ See [release inventory](../pixelart/catalog.json) for exact paths and default st
 LoRAs are safetensors with exact linear module names and `.A`/`.B` or `.lora_A.weight`/`.lora_B.weight` factors. Scale is `strength × alpha/rank` with global `alpha` metadata (default: actual rank). Match the adapter to the checkpoint release. For d62-1211, use [Ghost G1](https://huggingface.co/ThalisAI/solstice-62m-pixel-art/blob/main/loras/d62-1211/ghost/lora.safetensors) with `spectral style` at strength 1.0 on Regular or Turbo (20, 10, 5 or 2 steps). Keep l62-1204 adapters on l62-1204 weights. Include the adapter's trigger in your prompt. Stack nodes to combine patches; no changes are written back to disk. ONNX graphs are baked and cannot receive native LoRAs.
 
 See [NOTICE](../NOTICE) for pinned sources and licenses. To check local weights, run `python -m scripts.check_matrix /path/to/solstice-62m-pixel-art cpu` (or `cuda`); each exact file gets a two-step real forward smoke test with synthetic conditioning, not an image-quality score.
+
+## Heads: 64 px sprites
+
+A **head** is a small set of new layers on the frozen 32 px Solstice model that draws a larger sprite. The experimental [Solstice 62M 64 px head](https://huggingface.co/ThalisAI/solstice-62m-head64-experimental) (2.5M parameters, for the d62-1211 Regular model) draws 64×64 sprites. It keeps the 32 px design exactly and gives smoother curves and diagonals than a 2× enlargement, but adds little new detail inside the shapes. Chain: **Pixel Art Model** (d62-1211, safetensors, Regular) → optional **Pixel Art LoRA** → **Pixel Art Head Loader** → **Pixel Art Head Sampler**, with the conditioning from **Pixel Art Text Encode**. Example: [64 px head](../example_workflows/README.md#64-px-head).
+
+**Pixel Art Head Loader** (model in, model out, like Pixel Art LoRA):
+
+- **`head`:** `Solstice 62M 64 px head (Hugging Face)` (default) downloads `hub_file` from [ThalisAI/solstice-62m-head64-experimental](https://huggingface.co/ThalisAI/solstice-62m-head64-experimental) at `hub_revision` into `models/solstice_heads/solstice-62m-head64-experimental/<revision>/` on first use, through `huggingface_hub` like the model downloads (progress on the node, size and SHA-256 checked, no network call once the file is there). Any other entry is a head file you put in `models/solstice_heads/` (subfolders are listed too).
+- **`hub_file`** (default `head64.safetensors`) and **`hub_revision`** (default: the pinned commit): the built-in entry only. A newer head published in the same repository under the same file name loads by setting `hub_revision` to its commit; each revision gets its own folder, so an older download is never reused for a newer revision. A branch name such as `main` works too, but downloads once and is then used as it is.
+- **Head kinds** come from the file's metadata (`model_kind`, `head64` for the 64 px head), and the width and block count from its tensors, so a retrained head of a known kind loads with no change to the node. A file with an unknown kind (from a newer pack), with no `model_kind` (a checkpoint or a LoRA) or with tensors that do not fit is refused with an error that says why. A head names the release it was trained on (`modelspec.architecture`, `solstice-d62-1211/head64`), and the loader refuses it on another release.
+- **Models:** native safetensors Solstice Regular models only. Turbo and Guidance models (not trained with the head), Nyx and ONNX graphs are refused. One head per model.
+- **LoRAs** apply to the 32 px model under the head, whether the Pixel Art LoRA node comes before or after the Head Loader: both stages of the cascade draw with the LoRA, and its trigger works as usual. The head itself has no LoRA.
+- The other samplers and sprite nodes refuse a model with a head; connect them to the model from before the Head Loader.
+
+**Pixel Art Head Sampler** draws a cascade, as `cascade64.py` in the head's repository does, and gives the same pixels for the same seed and prompt (checked on the CPU in fp32; see [Tests and CI](../README.md#tests-and-ci)):
+
+1. **32 px sprite:** the Regular model draws the sprite with 30 Heun steps and `guidance_32`, from the 2×2 average of this seed's 64 px noise times 2, so both stages start from the same coarse noise.
+2. **64 px sprite:** the head redraws it from the seed's 64 px noise with `steps` Heun steps and `guidance` (on t ≤ 0.75, like the Regular model). While t ≥ `anchor_until`, the 2×2 average of the head's clean-sprite estimate is replaced by the 32 px sprite, so the design stays exactly the 32 px design and the head only adds the 64 px detail.
+3. **Palette snap:** every pixel moves to the nearest colour of the 32 px sprite's cleaned palette (near-duplicate colours merged, rare fill colours folded into common ones, dark outline colours kept).
+
+- **`steps`** (default 30): Heun steps for each stage.
+- **`guidance`** (default 3): the head stage. 2 is a little smoother, 4 a little busier; none changes the design.
+- **`guidance_32`** (default 4): the 32 px stage, the Regular model's default.
+- **`anchor_until`** (default 0.25): keep the 32 px design while t ≥ this. 0.5 lets small details change (a mouth colour, for example); 0 anchors to the end and looks nearly the same as 0.25. Sampled freely (1), the head changes designs (poses, props, views).
+- **`palette_snap`** (default on): off keeps the raw output, which is speckled and has about 1,500 colours.
+- **`image`** (optional): upscale these 32×32 sprites instead of drawing one (RGBA, or RGB with Load Image's MASK in `mask`), as `cascade64.py --init-32`. Describe the sprite in the prompt. Sprite i of a batch uses seed + i, so the first sprite matches `cascade64.py` with `--seed`.
+- **Outputs:** `rgba` (64×64 RGBA), `transparency` (1 where transparent) and `sprite_32` (the 32 px sprite: the first stage's, or the input).
+- **Prompts:** one prompt per run (no Prompt Blend batches). The empty prompt is encoded as Pixel Art Text Encode encodes it, as the prefixed empty caption, while `cascade64.py` without `--prompt` draws unconditioned; give the sprite's caption. Text Encode adds the `pixel art, 32px, ` prefix itself, as for every sampler in the pack; `cascade64.py` also removes a prefix you typed, so leave it out of the prompt.
+- PyTorch only. There are no `solver`, `scheduler`, `shift`, `core_loops`, `cuda_graph`, `palette` or `guides` inputs: the head was trained and checked with this sampler. A sprite takes about 15 seconds on a CUDA GPU including model loading (the head repository's figure); the example workflow took 30 seconds on a 16-core CPU in fp32, T5Gemma-2b loading included. The loaded model and head are kept between runs like the Sampler's.
 
 ## Guides
 

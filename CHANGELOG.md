@@ -7,6 +7,17 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+Version 0.4.0 in pyproject (not yet tagged).
+
+### New nodes
+
+- **Pixel Art Head Loader**: attaches a head to a Solstice model, model in and model out like Pixel Art LoRA. A head is a small set of layers on the frozen model that draws larger sprites. The built-in entry downloads the experimental 64 px head (`head64.safetensors` from [ThalisAI/solstice-62m-head64-experimental](https://huggingface.co/ThalisAI/solstice-62m-head64-experimental)) through `huggingface_hub` at a pinned revision into `models/solstice_heads/<repo name>/<revision>/`; `hub_file` and `hub_revision` load a newer head published in that repository. Other entries are head files in `models/solstice_heads/`. The head's kind comes from its `model_kind` metadata (`head64`) and its width and block count from its tensors, so a retrained head of the same kind loads as it is; an unknown kind, a checkpoint or a LoRA picked as a head, a head for another release, Turbo and Guidance models, Nyx and ONNX are refused with a clear error. LoRAs before or after the Head Loader apply to the 32 px model under the head.
+- **Pixel Art Head Sampler**: draws with the attached head as a cascade, the same pixels as the head repository's `cascade64.py` for the same seed and prompt: the 32 px Regular model draws the sprite (`guidance_32`, default 4), the head redraws it at 64×64 from the same seed (`guidance`, default 3), anchored to the 32 px design while t ≥ `anchor_until` (0.25), then every pixel snaps to the 32 px sprite's cleaned palette (`palette_snap`). Connect `image` to upscale existing 32×32 sprites instead (`cascade64.py --init-32`); sprite i of a batch uses seed + i. Outputs the 64×64 RGBA sprites, their transparency and the 32 px sprites. Example workflow **64 px head** (`head64`).
+
+### Changed
+
+- The other samplers and sprite nodes refuse a model with a head attached, with a message that points to Pixel Art Head Sampler, instead of drawing 32 px sprites that ignore the head.
+
 ## [0.3.3] - 2026-12-15
 
 ### Changed

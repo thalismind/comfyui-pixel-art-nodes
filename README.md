@@ -108,6 +108,12 @@ With the pack installed, every example is in ComfyUI's Templates browser (Templa
 
 - **Game-jam kit:** **Pixel Art Game Jam Theme** turns a short theme into every prompt of a coherent set: a hero turnaround and idle loop, 3-4 enemies with idle loops and Enemy Tiers loops, 8-12 items with inventory slots, a torch loop, a terrain tileset and UI 9-patches. **Pixel Art Asset Pack Export** writes them as one atlas PNG and a manifest JSON; [scripts/game_jam_kit.py](scripts/game_jam_kit.py) runs the same graph headless from a theme file, and a small [playable demo](example_workflows/game-jam-kit/demo/) (static HTML and JS) loads two generated sets. Details: [example_workflows/README.md#game-jam-kit](example_workflows/README.md#game-jam-kit)
 
+| 64 px head: 32 px sprite, 64 px sprite |
+|:---:|
+| [![Pixel Art Head Sampler: a red potion bottle with a cork, the 32x32 sprite and the 64x64 sprite the 64 px head redrew from it, with embedded workflow](example_workflows/head64.png)](example_workflows/head64.png) |
+
+- **64 px head:** **Pixel Art Head Loader** attaches the experimental [64 px head](https://huggingface.co/ThalisAI/solstice-62m-head64-experimental) to the d62-1211 Regular model, and **Pixel Art Head Sampler** draws the 32 px sprite and redraws it at 64×64 with the same design, or upscales your own 32 px sprites. LoRAs work under the head. Details: [example_workflows/README.md#64-px-head](example_workflows/README.md#64-px-head)
+
 | NPC crowd: 48 townsfolk from one theme |
 |:---:|
 | [![Pixel Art NPC Crowd: 48 different market-town NPCs in one drawing style, bakers, guards, farmers, scholars, nobles and more, of every build, age and skin tone, each holding a prop, with embedded workflow](example_workflows/npc-crowd.png)](example_workflows/npc-crowd.png) |
@@ -235,6 +241,7 @@ All 27 example workflows of 0.3.0 (d62-1211; Nyx 36M for the Nyx example), the 2
 - **Enemy tiers** (tier presets and custom hues, what is protected, grey sprites, effects, refine): [docs/nodes.md#enemy-tiers](docs/nodes.md#enemy-tiers)
 - **Game-jam kit** (Game Jam Theme, Idle Set, Asset Pack Add and Export, the manifest format): [docs/nodes.md#game-jam-kit](docs/nodes.md#game-jam-kit)
 - **NPC Crowd** (theme presets and lines, attribute lists, clean and near-duplicate checks, palette and skin ramp, the manifest, `npcs:` in the game-jam kit): [docs/nodes.md#npc-crowd](docs/nodes.md#npc-crowd)
+- **Head Loader** and **Head Sampler** (64×64 sprites with the experimental 64 px head: head files and versions, LoRAs under the head, the cascade, anchoring, palette snap, upscaling your own 32 px sprites): [docs/nodes.md#heads-64-px-sprites](docs/nodes.md#heads-64-px-sprites)
 
 ## Tests and CI
 
@@ -244,4 +251,4 @@ All 27 example workflows of 0.3.0 (d62-1211; Nyx 36M for the Nyx example), the 2
 HF_HUB_OFFLINE=1 PYTHONPATH=/path/to/ComfyUI python -m unittest discover -s tests -v
 ```
 
-The suite checks node sockets and example graphs, the Solstice Prism conditioning contract, menu and pinned downloads (with a tiny random Prism), solver guidance and self-conditioning, LoRA isolation, mask polarity, repair connectivity, preview pixels and the release inventory. To also check real Prism weights against each repo's own modelling code, set `PIXEL_ART_PRISM_60M` and `PIXEL_ART_PRISM_140M` to full clones of the two Hub repos; without them those two tests report as skipped. The heavyweight `scripts/check_matrix.py`, `scripts/check_reference.py` and `scripts/check_adapters.py` checks are separate: they need locally installed release files and are not silently skipped as CI passes.
+The suite checks node sockets and example graphs, the Solstice Prism conditioning contract, menu and pinned downloads (with a tiny random Prism), solver guidance and self-conditioning, LoRA isolation, mask polarity, repair connectivity, preview pixels and the release inventory. To also check real Prism weights against each repo's own modelling code, set `PIXEL_ART_PRISM_60M` and `PIXEL_ART_PRISM_140M` to full clones of the two Hub repos; without them those two tests report as skipped. The 64 px head's cascade is checked offline against pixels drawn by the head repository's own `cascade64.py` code on a tiny random model (`tests/data/head64_tiny.npz`, from `scripts/head64_fixture.py`); set `SOLSTICE_REPO` to a Solstice 62M clone with the d62-1211 weights and `HEAD64_REPO` to a clone of the [head repository](https://huggingface.co/ThalisAI/solstice-62m-head64-experimental) to compare the nodes with the real model and head, pixel for pixel on the CPU (`HEAD64_PROMPT=1` also runs `cascade64.py` itself with a prompt and T5Gemma-2b). The heavyweight `scripts/check_matrix.py`, `scripts/check_reference.py` and `scripts/check_adapters.py` checks are separate: they need locally installed release files and are not silently skipped as CI passes.
