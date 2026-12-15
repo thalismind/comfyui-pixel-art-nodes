@@ -18,8 +18,8 @@ import torch.nn.functional as F
 
 # Pinned upstream revisions (see NOTICE); downloads never float to a newer commit.
 SOURCES = {
-    "Solstice Prism 60M": ("ThalisAI/solstice-prism-60m-t5gemma2b", "c1ad9921a0ed90121b46286a9a2f3e2146623a1d"),
-    "Solstice Prism 140M": ("ThalisAI/solstice-prism-140m-t5gemma2b", "e8585ad1cb622b4b837fdb24aa766e95830cd69a"),
+    "Solstice Prism 60M": ("ThalisAI/solstice-prism-60m-t5gemma2b", "7ad3eea2abb2c4c181ad48a847303baf5f6181a8"),
+    "Solstice Prism 140M": ("ThalisAI/solstice-prism-140m-t5gemma2b", "c623ba68f105f4e33f95fd26105facf3287e6336"),
     # pre-quantised fp8 encoders (model_fp8.safetensors, loaded by fp8.load_folder)
     "Solstice T5Gemma-2b fp8": ("ThalisAI/solstice-t5gemma-2b-encoder-fp8", "d2dee676834f70f443647ce7444cc81828431115"),
     "Solstice Prism 60M fp8": ("ThalisAI/solstice-prism-60m-t5gemma2b-fp8", "d580c1ec8082eb105eac60960dfbe0cda72e0d57"),

@@ -7,6 +7,12 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-15
+
+### Changed
+
+- Pinned upstream revisions bumped: Solstice 62M to `8cdb82f` (the repository history was squashed; same weights, code and file metadata as before), Solstice Prism 60M to `7ad3eea` and Prism 140M to `c623ba6` (same Safetensors weights; adds bf16 copies and fp16 ONNX files with the norms in fp32). Earlier pins of Solstice 62M no longer resolve on the Hub, so 0.3.2 and older cannot download Solstice models that are not already on disk: update to 0.3.3. Files already downloaded are kept and used as before.
+
 ## [0.3.2] - 2026-12-15
 
 ### Changed

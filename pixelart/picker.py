@@ -11,7 +11,7 @@ NYX_KEY = ("Nyx", "36m", "safetensors", "base")
 DEFAULT_KEY = ("Solstice", "d62-1211", "safetensors", "student-20-step")
 # Pinned upstream revisions (see NOTICE); downloads never float to a newer commit.
 SOURCES = {
-    "Solstice": ("ThalisAI/solstice-62m-pixel-art", "3a45a730f04c764c6d4047d1e960086f436012e9"),
+    "Solstice": ("ThalisAI/solstice-62m-pixel-art", "8cdb82f41bfa9400c7f668646fa2fd7983db72cf"),
     "Nyx": ("Bhoidy/nyx-image-36m", "3ac6af2a911f9d23525751a6bcc8689742690a0e"),
 }
 
