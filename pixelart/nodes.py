@@ -1339,6 +1339,11 @@ NODE_DISPLAY_NAME_MAPPINGS.update(
     PixelArtBorderPreset="Pixel Art Border Preset",
 )
 
+from .to_sprite import ImageToSprite  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(PixelArtImageToSprite=ImageToSprite)
+NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtImageToSprite="Pixel Art Image To Sprite Grid")
+
 from .idle_nodes import IdleAnimation, SaveGif  # noqa: E402
 
 NODE_CLASS_MAPPINGS.update(PixelArtIdleAnimation=IdleAnimation, PixelArtSaveGif=SaveGif)

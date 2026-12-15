@@ -1,0 +1,118 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "doodle-to-sprite-input.png"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtCornerKey",
+    "inputs": {
+      "image": [
+        "1",
+        0
+      ],
+      "corner": "all",
+      "patch": 1,
+      "tolerance": 30.0,
+      "neighbors": "8-neighbor"
+    }
+  },
+  "3": {
+    "class_type": "PixelArtImageToSprite",
+    "inputs": {
+      "image": [
+        "2",
+        0
+      ],
+      "cells": 28,
+      "alpha_cut": 0.5
+    }
+  },
+  "4": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "d62-1211",
+      "weight": "safetensors",
+      "student": "teacher"
+    }
+  },
+  "5": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
+    }
+  },
+  "6": {
+    "class_type": "PixelArtLoRA",
+    "inputs": {
+      "model": [
+        "4",
+        0
+      ],
+      "adapter": "doodle.safetensors",
+      "strength": 0.6
+    }
+  },
+  "7": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "6",
+        0
+      ],
+      "clip": [
+        "5",
+        0
+      ],
+      "prompt": "red mushroom with white spots"
+    }
+  },
+  "8": {
+    "class_type": "PixelArtEdit",
+    "inputs": {
+      "model": [
+        "6",
+        0
+      ],
+      "conditioning": [
+        "7",
+        0
+      ],
+      "image": [
+        "3",
+        0
+      ],
+      "mode": "sdedit",
+      "strength": 0.7,
+      "eta": 0.9,
+      "eta_steps": 3,
+      "gamma": 0.5,
+      "seed": 3,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        0
+      ],
+      "filename_prefix": "doodle-to-sprite/grid"
+    }
+  },
+  "10": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "8",
+        0
+      ],
+      "filename_prefix": "doodle-to-sprite/sprite"
+    }
+  }
+}

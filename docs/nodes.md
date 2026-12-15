@@ -1,6 +1,6 @@
 # Node options
 
-Options for the loaders and the sampler, weight formats and LoRA files, the guides, item sets, reranking, recolouring and atlas nodes, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit) are in [example_workflows/README.md](../example_workflows/README.md).
+Options for the loaders and the sampler, weight formats and LoRA files, the guides, item sets, reranking, recolouring and atlas nodes, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit, Doodle to sprite) are in [example_workflows/README.md](../example_workflows/README.md).
 
 ## Text encoder loader
 
@@ -115,6 +115,10 @@ For masking before or after conversion:
 
 - **Connected Corner Chroma Key** estimates a key from one corner or all four. It removes matching pixels only if they connect to an image edge; enclosed details survive. Tolerance is Euclidean RGB distance on 8-bit channels. Use 8-neighbor for the original keyer, or 4-neighbor to stop at diagonal contacts. The image stays full size; connect a reducer next if desired.
 - **Sprite Silhouette Masks** applies Solstice's 127/128 byte-alpha cutoff and exports binary RGBA, foreground, the two-sided outline ring used by the trainer, and transparency. Foreground and transparency are complements. Neither node trains or loads a model.
+
+## Image To Sprite Grid
+
+**Pixel Art Image To Sprite Grid** (under Pixel Art) turns any picture into the 32×32 RGBA sprite grid that **Pixel Art Edit** starts from in `sdedit` mode, so a doodle, a drawing or a cut-out photo becomes a sprite (image to image). Inputs: `image` (RGBA, or RGB with Load Image's `mask`), `cells` (default 28: how many of the 32 cells the long side spans) and `alpha_cut` (default 0.5: a cell is opaque when more than this share is covered). Outputs: `rgba` and `transparency`. The picture is cropped to its visible part, box-averaged (alpha-weighted colour), centred, and given binary alpha; a picture up to 32×32 is used pixel for pixel. Cut the subject out first (a transparent PNG, or Connected Corner Chroma Key for white paper); an opaque picture becomes a filled rectangle. It matches `init_from_image` in the Solstice 62M `generate.py`. Chain and settings: [example_workflows/README.md#doodle-to-sprite](../example_workflows/README.md#doodle-to-sprite).
 
 ## Idle animation
 

@@ -9,6 +9,7 @@ releases may change node inputs and outputs.
 
 ### Added
 
+- **Pixel Art Image To Sprite Grid**: puts a picture, doodle or cut-out photo on the 32×32 sprite grid (crop to the visible part, box filter to `cells` pixels on the long side, centre, binary alpha) for **Pixel Art Edit** in `sdedit` mode: image to image from your drawing. Example workflow **Doodle to sprite** (`doodle-to-sprite`) with the new [Doodle LoRA](https://huggingface.co/ThalisAI/solstice-doodle-lora) at 0.6, strength 0.7.
 - **Pixel Art Idle Animation**: a 2-4 frame idle loop from one 32×32 sprite that keeps its pixels and colours. Modes `body` (1 px breathing squash with a FlowEdit blink), `float` (1 px bob with a blink), `flame` (only the flame pixels redrawn per frame on a noise loop), `liquid` (a bottle's interior redrawn with "..., bubbling") and `sway` (the top of a plant shifted 1 px left and right), or `auto` from the prompt's words; optional blink, liquid and accent prompts, a motion mask, strengths and a palette lock to the sprite's own colours. Outputs the frames, their transparency, a horizontal sheet and the mode. Example workflow **Idle animation** (`idle-animation`).
 - **Pixel Art Save GIF**: saves a batch of frames as a looping GIF with 1-bit transparency, enlarged with nearest sampling.
 - Example workflow **LoRA strength** (`lora-gold`): one prompt and seed with no LoRA and with the Gold LoRA at strength 0.5 and 1.0.

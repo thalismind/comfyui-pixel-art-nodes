@@ -1,0 +1,494 @@
+{
+  "last_node_id": 10,
+  "last_link_id": 10,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadImage",
+      "pos": [
+        20,
+        30
+      ],
+      "size": [
+        300,
+        320
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            1
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "doodle-to-sprite-input.png",
+        "image"
+      ],
+      "title": "Your doodle (copy example_workflows/doodle-to-sprite-input.png to ComfyUI/input)"
+    },
+    {
+      "id": 2,
+      "type": "PixelArtCornerKey",
+      "pos": [
+        360,
+        30
+      ],
+      "size": [
+        300,
+        160
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rgba",
+          "type": "IMAGE",
+          "links": [
+            2
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtCornerKey"
+      },
+      "widgets_values": [
+        "all",
+        1,
+        30.0,
+        "8-neighbor"
+      ],
+      "title": "Key out the white paper"
+    },
+    {
+      "id": 3,
+      "type": "PixelArtImageToSprite",
+      "pos": [
+        700,
+        30
+      ],
+      "size": [
+        300,
+        130
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rgba",
+          "type": "IMAGE",
+          "links": [
+            3,
+            4
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtImageToSprite"
+      },
+      "widgets_values": [
+        28,
+        0.5
+      ],
+      "title": "Doodle on the 32x32 grid"
+    },
+    {
+      "id": 4,
+      "type": "PixelArtModelPicker",
+      "pos": [
+        20,
+        400
+      ],
+      "size": [
+        300,
+        150
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtModelPicker"
+      },
+      "widgets_values": [
+        "Solstice",
+        "d62-1211",
+        "safetensors",
+        "teacher"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "PixelArtTextEncoderLoader",
+      "pos": [
+        20,
+        600
+      ],
+      "size": [
+        300,
+        80
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "links": [
+            7
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtTextEncoderLoader"
+      },
+      "widgets_values": [
+        "Solstice (HF cache)"
+      ]
+    },
+    {
+      "id": 6,
+      "type": "PixelArtLoRA",
+      "pos": [
+        20,
+        730
+      ],
+      "size": [
+        300,
+        110
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "links": [
+            6,
+            8
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtLoRA"
+      },
+      "widgets_values": [
+        "doodle.safetensors",
+        0.6
+      ],
+      "title": "Doodle LoRA (doodle.safetensors, strength 0.6)"
+    },
+    {
+      "id": 7,
+      "type": "PixelArtClipEncode",
+      "pos": [
+        360,
+        400
+      ],
+      "size": [
+        340,
+        130
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 6
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "PIXEL_CONDITION",
+          "type": "PIXEL_CONDITION",
+          "links": [
+            9
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtClipEncode"
+      },
+      "widgets_values": [
+        "red mushroom with white spots"
+      ],
+      "title": "Name the subject"
+    },
+    {
+      "id": 8,
+      "type": "PixelArtEdit",
+      "pos": [
+        740,
+        220
+      ],
+      "size": [
+        320,
+        420
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 8
+        },
+        {
+          "name": "conditioning",
+          "type": "PIXEL_CONDITION",
+          "link": 9
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rgba",
+          "type": "IMAGE",
+          "links": [
+            10
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtEdit"
+      },
+      "widgets_values": [
+        "sdedit",
+        0.7,
+        0.9,
+        3,
+        0.5,
+        3,
+        "fixed",
+        0,
+        4.0,
+        2,
+        "checkpoint",
+        false,
+        0
+      ],
+      "title": "Pixel Art Edit (sdedit, strength 0.7)"
+    },
+    {
+      "id": 9,
+      "type": "SaveImage",
+      "pos": [
+        1060,
+        30
+      ],
+      "size": [
+        300,
+        300
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 4
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "doodle-to-sprite/grid"
+      ],
+      "title": "Save the grid"
+    },
+    {
+      "id": 10,
+      "type": "SaveImage",
+      "pos": [
+        1100,
+        400
+      ],
+      "size": [
+        300,
+        300
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 10
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "doodle-to-sprite/sprite"
+      ],
+      "title": "Save the sprite"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "IMAGE"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "IMAGE"
+    ],
+    [
+      3,
+      3,
+      0,
+      8,
+      2,
+      "IMAGE"
+    ],
+    [
+      4,
+      3,
+      0,
+      9,
+      0,
+      "IMAGE"
+    ],
+    [
+      5,
+      4,
+      0,
+      6,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      6,
+      6,
+      0,
+      7,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      7,
+      5,
+      0,
+      7,
+      1,
+      "CLIP"
+    ],
+    [
+      8,
+      6,
+      0,
+      8,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      9,
+      7,
+      0,
+      8,
+      1,
+      "PIXEL_CONDITION"
+    ],
+    [
+      10,
+      8,
+      0,
+      10,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

@@ -71,6 +71,12 @@ With the pack installed, every example is in ComfyUI's Templates browser (Templa
 
 - **Idle animation:** **Pixel Art Idle Animation** turns one sprite into a 4-frame idle loop (breathing and a blink, a bob, a flickering flame, a bubbling potion or a swaying plant) that keeps the sprite's pixels and colours, and **Pixel Art Save GIF** writes it as a transparent GIF. Details: [example_workflows/README.md#idle-animation](example_workflows/README.md#idle-animation)
 
+| Doodle to sprite: grid, sprite |
+|:---:|
+| [![Doodle to sprite: a marker doodle of a red mushroom on the 32x32 grid, then the sprite drawn from it with the Doodle LoRA, with embedded workflow](example_workflows/doodle-to-sprite.png)](example_workflows/doodle-to-sprite.png) |
+
+- **Doodle to sprite:** **Pixel Art Image To Sprite Grid** puts a doodle or a cut-out picture on the 32×32 grid, and **Pixel Art Edit** (`sdedit`, strength 0.7) redraws it as a clean sprite with the [Doodle LoRA](https://huggingface.co/ThalisAI/solstice-doodle-lora) at 0.6, keeping its shape, pose and colours. Details: [example_workflows/README.md#doodle-to-sprite](example_workflows/README.md#doodle-to-sprite)
+
 VRAM is each workflow's measured peak GPU memory as shipped, rounded up to the next GB; how to lower it: [example_workflows/README.md#vram](example_workflows/README.md#vram). Canvas JSON and API-format prompts for every example: [example_workflows/README.md#canvas-and-api-json](example_workflows/README.md#canvas-and-api-json).
 
 ## Setup
