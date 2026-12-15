@@ -7,6 +7,8 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-15
+
 ### Changed
 
 - NPC Crowd no longer filters words in user-supplied themes and attribute lists.
