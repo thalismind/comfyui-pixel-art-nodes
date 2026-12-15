@@ -7,7 +7,7 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-12-XX
+## [0.3.0] - 2026-12-15
 
 ### New nodes
 
@@ -34,7 +34,7 @@ releases may change node inputs and outputs.
 
 - Example workflow **LoRA strength** (`lora-gold`): one prompt and seed with no LoRA and with the Gold LoRA at strength 0.5 and 1.0.
 - New example workflows: Idle animation, Walk cycle, Turnaround, Equipment swap, Doodle to sprite, Enemy tiers, Game-jam kit, Expression sheet and NPC crowd (see above).
-- The Edit with the Gradients LoRA and Doodle to sprite example images are redrawn from their workflows, so each shipped image is what its workflow draws now. The tileset examples note that they want the Regular model (Turbo draws mushy cobblestones).
+- The Edit with the Gradients LoRA, Doodle to sprite and NPC crowd example images are redrawn from their workflows, so each shipped image is what its workflow draws now. The tileset examples note that they want the Regular model (Turbo draws mushy cobblestones).
 
 ### Changed
 

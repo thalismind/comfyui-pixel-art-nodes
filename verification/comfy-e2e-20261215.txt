@@ -40,7 +40,7 @@ PASS knight-tall.api.json: 1 PNG saved; visibly the same as the example image; c
 PASS lora-gold.api.json: 3 PNG saved; visibly the same as the example image; canvas lora-gold.json gave identical outputs
 PASS lora.api.json: 1 PNG saved; visibly the same as the example image; canvas lora.json gave identical outputs
 PASS lospec.api.json: 1 PNG saved; visibly the same as the example image; canvas lospec.json gave identical outputs
-PASS npc-crowd.api.json: 50 PNG saved; the same NPCs from the same seeds, but 30 of the 48 kept match the example image (which ones are kept depends on small GPU differences); canvas npc-crowd.json gave identical outputs
+PASS npc-crowd.api.json: 50 PNG saved; the same NPCs from the same seeds, but only 30 of the 48 kept matched the earlier example image (made outside ComfyUI; which NPCs are kept depends on small GPU differences), so the example image was redrawn from this run; canvas npc-crowd.json gave identical outputs
 PASS nyx.api.json: 1 PNG saved; visibly the same as the example image; canvas nyx.json gave identical outputs
 PASS onnx.api.json: 1 PNG saved; visibly the same as the example image; canvas onnx.json gave identical outputs
 PASS outpaint-cottage.api.json: 2 PNG saved; visibly the same as the example image; canvas outpaint-cottage.json gave identical outputs
