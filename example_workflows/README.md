@@ -147,8 +147,18 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 - Recolours: Item Mask `colour` set to the old colour, then Inpaint at `strength` 0.85 with `keep_silhouette`.
 - **Limits:** recolours and weapon swaps are reliable; headgear swaps and additions are weak; held weapons cannot be removed; thin items (staff, whip) extract poorly; worn clothing is never removed (the character stays clothed).
 
+## Turnaround
+
+| Turnaround: front, left, right, back, three-quarter |
+| :---: |
+| [![Pixel Art Turnaround: a knight in silver armour with a red cape and a sword, drawn from the front, both sides, the back (red cape, plumed helmet) and three-quarter, with embedded workflow](turnaround.png)](turnaround.png) |
+
+- **Pixel Art Turnaround** draws the front first, then every other view from the same seed with only the prompt's `<view>` words changed, with reference attention to the front sprite for t ≤ 0.6: the pose comes from the prompt, the colours and details from the front. The left side is the right side mirrored. Outputs: `views` (a batch), `transparency`, `sheet` (left to right: front, left, right, back, three-quarter) and `labels`.
+- **Example:** the d62-1211 Regular model, "knight in silver armour with a red cape, holding a sword, <view>", seed 42, all five views. The back keeps the red cape and the plumed helmet; the side views lean toward three-quarter, as the model draws them for this seed. Save Image writes the sheet and the five views.
+- If one view comes out wrong for a seed, reroll just that view (`reroll` `back: 1`). Connect your own 32×32 sprite to `front` to turn an existing sprite. Inputs and limits: [docs/nodes.md#turnaround](../docs/nodes.md#turnaround). PyTorch only: no ONNX.
+
 ## Canvas and API JSON
 
-Canvas JSON alternatives: [Solstice](solstice.json), [Solstice with Prism 60M](prism.json), [Solstice ONNX](onnx.json), [Nyx](nyx.json), [LoRA](lora.json), [LoRA strength](lora-gold.json), [tileset](tileset.json), [tileset, compose mode](tileset-compose.json), [jungle trees](jungle-trees.json), [seasons village](seasons-village.json), [tall figure](knight-tall.json), [palette](palette.json), [Lospec palette](lospec.json), [edit](edit.json), [edit with the Gradients LoRA](edit-gradients.json), [outpaint](outpaint-cottage.json), [prompt blend](seasons-gradient.json), [shape first](shape-first.json), [idle animation](idle-animation.json), [doodle to sprite](doodle-to-sprite.json), [equipment swap](equipment-swap.json).
+Canvas JSON alternatives: [Solstice](solstice.json), [Solstice with Prism 60M](prism.json), [Solstice ONNX](onnx.json), [Nyx](nyx.json), [LoRA](lora.json), [LoRA strength](lora-gold.json), [tileset](tileset.json), [tileset, compose mode](tileset-compose.json), [jungle trees](jungle-trees.json), [seasons village](seasons-village.json), [tall figure](knight-tall.json), [palette](palette.json), [Lospec palette](lospec.json), [edit](edit.json), [edit with the Gradients LoRA](edit-gradients.json), [outpaint](outpaint-cottage.json), [prompt blend](seasons-gradient.json), [shape first](shape-first.json), [idle animation](idle-animation.json), [doodle to sprite](doodle-to-sprite.json), [equipment swap](equipment-swap.json), [turnaround](turnaround.json).
 
 Each example also has a ComfyUI **API-format prompt** in [api/](api/) (`example_workflows/api/<name>.api.json`): submit the JSON as the `prompt` field of a `/prompt` request to your own ComfyUI instance. The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](../verification/).

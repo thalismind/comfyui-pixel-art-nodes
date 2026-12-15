@@ -167,8 +167,8 @@ class ItemSetSampler:
         "same seed's noise, with every sprite also attending to the first one (the anchor) in the chosen blocks. "
         "The set shares one design (length, angle, guard shape, rim) while each line keeps its own material and "
         "colour; the first sprite is exactly what the Sampler draws alone. Research: sword sets 0.63 -> 0.78 "
-        "silhouette agreement, shields 0.93 -> 0.99 (enc,dec, weight 1). Turnarounds (front / side / back views) do "
-        "not work: the model ignores most view words and sharing makes the views identical. Native safetensors only."
+        "silhouette agreement, shields 0.93 -> 0.99 (enc,dec, weight 1). Not for turnarounds (sharing makes the views "
+        "identical): use Pixel Art Turnaround. Native safetensors only."
     )
 
     @classmethod

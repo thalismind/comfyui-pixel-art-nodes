@@ -15,12 +15,12 @@ def _core():
     return nodes
 
 
-def _sprite(image, mask=None):
+def _sprite(image, mask=None, node="Pixel Art Idle Animation"):
     """The first IMAGE of a batch as uint8 RGBA [32, 32, 4]: alpha from a 4th channel or `mask` (1 = transparent),
     transparent pixels black."""
     x = image[:1].float().cpu().clamp(0, 1)
     if tuple(x.shape[1:3]) != (32, 32):
-        raise ValueError(f"Pixel Art Idle Animation takes a 32x32 sprite, got {x.shape[2]}x{x.shape[1]}")
+        raise ValueError(f"{node} takes a 32x32 sprite, got {x.shape[2]}x{x.shape[1]}")
     if x.shape[-1] == 4:
         alpha = x[..., 3:]
     elif mask is not None:

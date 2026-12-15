@@ -1,0 +1,57 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "d62-1211",
+      "weight": "safetensors",
+      "student": "teacher"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
+    }
+  },
+  "3": {
+    "class_type": "PixelArtTurnaround",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "knight in silver armour with a red cape, holding a sword, <view>",
+      "views": "front, left, right, back, three-quarter",
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0,
+      "window_end": 0.6,
+      "mirror": true
+    }
+  },
+  "4": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        2
+      ],
+      "filename_prefix": "turnaround/knight-sheet"
+    }
+  },
+  "5": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        0
+      ],
+      "filename_prefix": "turnaround/knight"
+    }
+  }
+}

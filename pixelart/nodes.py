@@ -1354,3 +1354,8 @@ from .equip_nodes import NODE_DISPLAY_NAME_MAPPINGS as _EQUIP_NAMES  # noqa: E40
 
 NODE_CLASS_MAPPINGS.update(_EQUIP_NODES)
 NODE_DISPLAY_NAME_MAPPINGS.update(_EQUIP_NAMES)
+
+from .turnaround_nodes import Turnaround  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(PixelArtTurnaround=Turnaround)
+NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtTurnaround="Pixel Art Turnaround")

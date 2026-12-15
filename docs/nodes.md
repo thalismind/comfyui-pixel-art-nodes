@@ -56,7 +56,7 @@ Guides steer sampling without retraining. Each guide node outputs `PIXEL_GUIDE` 
 **Pixel Art Item Set Sampler** draws one sprite per line of `prompts` as one batch: every row starts from the same seed's noise, and in the `share_blocks` self-attention blocks every row also attends to the first row's (the anchor's) tokens, weighted by `share_weight` (1 = plain concatenation). The anchor attends only to itself, so the first sprite is exactly what the Sampler draws alone with that seed.
 
 - **`share_blocks`:** `enc,dec` (default: the 16×16 encoder and decoder blocks; same design, new colour), `core` (looser), `enc,core,dec`, or `off` (same seed only). In the research, silhouette agreement across a set went from 0.63 to 0.78 for swords (length, angle, guard shape) and 0.93 to 0.99 for shields (size and rim), with every material kept (iron grey, gold, wood, obsidian) and no material leaks.
-- Write the whole item on every line ("gold sword, side view"). **Turnarounds do not work:** the model ignores most view words for characters, and sharing then makes the views identical. Mirror a side-right sprite for side-left instead.
+- Write the whole item on every line ("gold sword, side view"). Not for turnarounds: sharing at every step makes the views identical. Use **Pixel Art Turnaround** ([below](#turnaround)).
 - Native safetensors Solstice only; no CUDA graphs (the patched attention runs eagerly, about 1.3× a plain batch). `guides` and `palette` work as on the Sampler. Outputs one RGBA batch, in line order.
 
 ## Reranker
@@ -155,3 +155,20 @@ For masking before or after conversion:
 - Limits: no silhouette changes (squash-and-stretch, wing flaps) come from the model at these strengths; helmets without visible eyes blink a visor pixel or nothing; small candle flames flicker only a little (try `flame_strength` 0.8).
 
 **Pixel Art Save GIF** writes a batch of frames as a looping GIF with 1-bit transparency at `fps`, enlarged `scale` times with nearest sampling (1 for game engines). Frames are RGBA, or RGB with a `mask` (1 = transparent).
+
+## Turnaround
+
+**Pixel Art Turnaround** draws one character or object in several views: `front`, `left`, `right`, `back` and `three-quarter` (facing front-right). PyTorch only: native safetensors Solstice models, no ONNX path (reference attention changes the self-attention inputs, which the exported graphs cannot take). The recipe was tuned on the d62-1211 Regular model (30 Heun steps, guidance 4); Turbo models run but are untested.
+
+1. The **front** is drawn first from `seed` with the front prompt: exactly the sprite Pixel Art Sampler draws for that prompt and seed. Or connect your own 32×32 sprite to `front` (RGBA, or RGB with Load Image's MASK in `mask`) and describe it in the prompt.
+2. Every other view uses the **same seed** with only the view words changed, plus **reference attention** to the front: the front sprite is noised to the current t on its own fixed noise path (seed + 7919) and run as one extra batch row, and in the 16×16 encoder and decoder self-attention blocks every view also attends to the front row's keys and values. The reference is on only for t ≤ `window_end`, so each view's pose forms from the prompt first and the front then carries its colours and details in.
+3. With **`mirror`** (default on) the left side is the exact horizontal flip of the right side.
+
+- **`prompt`**: the subject with `<view>` where the view words go: `front view, facing the viewer`, `side view, facing left`, `side view, facing right`, `back view, facing away`, `three-quarter view, facing front-right`. Without `<view>`, a view phrase already in the prompt ("..., front view, facing the viewer") is replaced and the view words go at the end.
+- **`views`**: a comma list (also `side left`, `side right`, `3/4`). Outputs always come in atlas order: front, left, right, back, three-quarter.
+- **`window_end`** (default 0.6): 0.6 keeps the asked views and the front's colours; 0.7 and above start copying the front pose (at every t the reference copies it outright); 0.4 is a weaker 0.6; 0 turns the reference off (same seed only).
+- **`mirror`**: turn it off for text or for an item that must stay in one hand; the left side is then drawn on its own (a different character more often than not: independent left and right draws overlap only about 0.78 when flipped).
+- **`reroll`**: `back: 1, right: 2` draws the back from seed + 1 and the right side from seed + 2 and leaves the other views as they are. Use it when the model does not draw the asked view for a seed (a "facing right" that comes out as a front, a tiny side view); the reference cannot fix that, it only carries colours and details. With `mirror`, reroll `right` to change both sides.
+- Outputs: `views` (an RGBA batch), `transparency`, `sheet` (the views left to right, for Pixel Art Atlas or Save Image) and `labels` (the view names in order).
+- Research (12 subjects × 2 seeds, by eye): same seed alone keeps most views but drifts in colour and detail (share of a view's pixels whose colour occurs in the front 0.72); with the reference at t ≤ 0.6 that share is 0.81 while the views stay as the prompt asks (silhouette IoU with the front 0.79, as with same seed alone; 0.96 with the reference at every t). The knight's back keeps the red cape and plumed helmet, the cat keeps its stripes. It does not hold size between views, and backs sometimes get a face from the front.
+- Cost: the front is one plain sample; the other views are one batch with one extra row for the front (about 1.3× a plain batch inside the window). No CUDA graphs: the patched attention runs eagerly. Plain sampling elsewhere in the pack is unchanged.

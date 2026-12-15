@@ -64,6 +64,8 @@ def thumb_content(name):
         return grid(panels(image, 4), 2)
     if name == "seasons-gradient":
         return grid(panels(image, 8), 4)
+    if name == "turnaround":
+        return grid(panels(image, 5), 3)
     return image
 
 

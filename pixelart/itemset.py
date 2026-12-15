@@ -6,8 +6,8 @@ with log(weight) added to the anchor logits. The anchor attends only to itself, 
 plain batch would draw. Written from the shared-attention papers (StyleAligned, Hertz et al. 2024; mutual
 self-attention) and the Solstice research of 2026-12-12: same seed + anchor sharing in the 16x16 encoder and decoder
 blocks at weight 1 kept the design (sword length and guard, shield rim) while each row kept its own material.
-Views (front / side / back turnarounds) do not work: the model ignores most view words and sharing makes the views
-identical.
+Views (front / side / back turnarounds) do not work this way: sharing makes the views identical. turnaround.py draws
+them with reference attention to the front sprite late in sampling instead.
 """
 
 import math

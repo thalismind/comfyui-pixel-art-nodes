@@ -78,6 +78,12 @@ With the pack installed, every example is in ComfyUI's Templates browser (Templa
 
 - **Doodle to sprite:** **Pixel Art Image To Sprite Grid** puts a doodle or a cut-out picture on the 32×32 grid, and **Pixel Art Edit** (`sdedit`, strength 0.7) redraws it as a clean sprite with the [Doodle LoRA](https://huggingface.co/ThalisAI/solstice-doodle-lora) at 0.6, keeping its shape, pose and colours. Details: [example_workflows/README.md#doodle-to-sprite](example_workflows/README.md#doodle-to-sprite)
 
+| Turnaround: front, left, right, back, three-quarter |
+|:---:|
+| [![Pixel Art Turnaround: a knight in silver armour with a red cape and a sword, drawn from the front, both sides, the back (red cape, plumed helmet) and three-quarter, with embedded workflow](example_workflows/turnaround.png)](example_workflows/turnaround.png) |
+
+- **Turnaround:** **Pixel Art Turnaround** draws one character in front, side, back and three-quarter views from the same seed, with reference attention to the front sprite late in sampling so every view keeps its colours and details; the left side is the mirrored right side. PyTorch only. Details: [example_workflows/README.md#turnaround](example_workflows/README.md#turnaround)
+
 VRAM is each workflow's measured peak GPU memory as shipped, rounded up to the next GB; how to lower it: [example_workflows/README.md#vram](example_workflows/README.md#vram). Canvas JSON and API-format prompts for every example: [example_workflows/README.md#canvas-and-api-json](example_workflows/README.md#canvas-and-api-json).
 
 ## Setup
@@ -166,7 +172,7 @@ See [NOTICE](NOTICE) for pinned sources and licenses. To check local weights, ru
 
 Offline CPU validation before d62-1211: all 19 Solstice native files and all 36 CPU-compatible ONNX files produced finite 32×32 tensors. Twelve BF16-compute files require CUDA; CUDA execution was not verified here. The loader leaves them visible and reports the limitation before inference. The l62-1204 teacher, guidance model and 20-step student reproduced upstream `generate.py` trajectories exactly. The Solstice, ONNX, Nyx, LoRA, both tileset, all three region grid, the outpaint and the prompt blend example graphs saved RGBA images ([log](verification/comfy-cpu.txt)), both text encoders matched upstream exactly, both Solstice Prism sizes matched their repos' own `AutoModel` output exactly on the CPU (fp32), and LoRA checks covered six published Solstice styles and a synthetic adapter for native Nyx.
 
-All 18 example workflows, on d62-1211, ran through ComfyUI's HTTP API on one NVIDIA RTX A6000 and saved RGBA images ([log](verification/comfy-cuda-d62.txt)). The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](verification/).
+All 18 example workflows, on d62-1211, ran through ComfyUI's HTTP API on one NVIDIA RTX A6000 and saved RGBA images ([log](verification/comfy-cuda-d62.txt)). The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](verification/). The turnaround example was added after that run: its image is the node's output on an NVIDIA RTX PRO 5000 (CUDA), from the same release files.
 
 ## More nodes
 
@@ -178,6 +184,7 @@ All 18 example workflows, on d62-1211, ran through ComfyUI's HTTP API on one NVI
 - **Equipment** (Item Mask, Inpaint, Item Extract, Paper Doll: settings and limits): [docs/nodes.md#equipment-item-mask-inpaint-item-extract-paper-doll](docs/nodes.md#equipment-item-mask-inpaint-item-extract-paper-doll)
 - **9-Patch Border** and **Border Preset** (a 9-slice border inside the canvas or around it, tiled or stretched with nearest sampling): [docs/nodes.md#9-patch-border](docs/nodes.md#9-patch-border)
 - **Idle Animation** (modes, masks, strengths, blink and accent prompts) and **Save GIF**: [docs/nodes.md#idle-animation](docs/nodes.md#idle-animation)
+- **Turnaround** (views, `<view>` prompts, reference window, mirror, rerolls, your own front sprite): [docs/nodes.md#turnaround](docs/nodes.md#turnaround)
 
 ## Tests and CI
 

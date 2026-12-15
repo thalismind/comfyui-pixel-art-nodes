@@ -9,6 +9,7 @@ releases may change node inputs and outputs.
 
 ### Added
 
+- **Pixel Art Turnaround**: one character or object in front, left, right, back and three-quarter views. The front is drawn first (the Sampler's sprite for that seed) or given; the other views use the same seed with the prompt's `<view>` words changed and reference attention to the front sprite (encoder and decoder self-attention) for t ≤ `window_end` (0.6), so each view keeps the front's colours and details. The left side is the mirrored right side (`mirror`, default on); `reroll` redraws single views from another seed. Outputs the views, their transparency, a sheet in atlas order and the view labels. PyTorch only (no ONNX). Example workflow **Turnaround** (`turnaround`).
 - **Pixel Art Image To Sprite Grid**: puts a picture, doodle or cut-out photo on the 32×32 sprite grid (crop to the visible part, box filter to `cells` pixels on the long side, centre, binary alpha) for **Pixel Art Edit** in `sdedit` mode: image to image from your drawing. Example workflow **Doodle to sprite** (`doodle-to-sprite`) with the new [Doodle LoRA](https://huggingface.co/ThalisAI/solstice-doodle-lora) at 0.6, strength 0.7.
 - **Pixel Art Idle Animation**: a 2-4 frame idle loop from one 32×32 sprite that keeps its pixels and colours. Modes `body` (1 px breathing squash with a FlowEdit blink), `float` (1 px bob with a blink), `flame` (only the flame pixels redrawn per frame on a noise loop), `liquid` (a bottle's interior redrawn with "..., bubbling") and `sway` (the top of a plant shifted 1 px left and right), or `auto` from the prompt's words; optional blink, liquid and accent prompts, a motion mask, strengths and a palette lock to the sprite's own colours. Outputs the frames, their transparency, a horizontal sheet and the mode. Example workflow **Idle animation** (`idle-animation`).
 - **Pixel Art Save GIF**: saves a batch of frames as a looping GIF with 1-bit transparency, enlarged with nearest sampling.
@@ -22,6 +23,7 @@ releases may change node inputs and outputs.
 
 ### Changed
 
+- Pixel Art Item Set Sampler's description and docs point turnarounds to Pixel Art Turnaround.
 - Pixel Art Palette's `t_max` defaults to 0.5 with a ramped pull (was 0.3 at full strength), from the palette-lock comparison on 16 prompts x 5 palettes: cleaner fills, the prompt's colours kept. Saved workflows keep their own `t_max`; the new `schedule` input defaults to ramp for them too.
 - `weight_dtype` fp8 rounds each row's scale to bf16 before quantising, so the stored scale dequantises exactly.
 - The README's LoRA table lists Spectral, Cyberpunk, Watercolour and Alien Vines; the **LoRA** example's prompt names the apple's colour, which Spectral overrides.
