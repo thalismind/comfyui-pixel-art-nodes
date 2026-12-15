@@ -1,0 +1,398 @@
+{
+  "last_node_id": 7,
+  "last_link_id": 9,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "PixelArtModelPicker",
+      "pos": [
+        20,
+        30
+      ],
+      "size": [
+        300,
+        150
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "links": [
+            1,
+            3,
+            6
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtModelPicker"
+      },
+      "widgets_values": [
+        "Solstice",
+        "d62-1211",
+        "safetensors",
+        "teacher"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "PixelArtTextEncoderLoader",
+      "pos": [
+        20,
+        230
+      ],
+      "size": [
+        300,
+        80
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "links": [
+            2,
+            7
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtTextEncoderLoader"
+      },
+      "widgets_values": [
+        "Solstice (HF cache)"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "PixelArtClipEncode",
+      "pos": [
+        380,
+        30
+      ],
+      "size": [
+        340,
+        130
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 1
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "PIXEL_CONDITION",
+          "type": "PIXEL_CONDITION",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtClipEncode"
+      },
+      "widgets_values": [
+        "green slime"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "PixelArtSampler",
+      "pos": [
+        780,
+        30
+      ],
+      "size": [
+        300,
+        260
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 3
+        },
+        {
+          "name": "conditioning",
+          "type": "PIXEL_CONDITION",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rgba",
+          "type": "IMAGE",
+          "links": [
+            5
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtSampler"
+      },
+      "widgets_values": [
+        42,
+        "fixed",
+        0,
+        4.0,
+        2,
+        "checkpoint",
+        "pixel_art_uniform",
+        false,
+        0
+      ]
+    },
+    {
+      "id": 5,
+      "type": "PixelArtEnemyTiers",
+      "pos": [
+        1120,
+        30
+      ],
+      "size": [
+        340,
+        620
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 5
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "link": null
+        },
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 6
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "tiers",
+          "type": "IMAGE",
+          "links": [
+            9
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        },
+        {
+          "name": "sheet",
+          "type": "IMAGE",
+          "links": [
+            8
+          ]
+        },
+        {
+          "name": "labels",
+          "type": "STRING",
+          "links": []
+        },
+        {
+          "name": "recoloured",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtEnemyTiers"
+      },
+      "widgets_values": [
+        "green, blue, red, purple, gold",
+        "flames",
+        42,
+        "fixed",
+        "body",
+        45.0,
+        "auto",
+        true,
+        true,
+        -1.0,
+        2,
+        false,
+        8,
+        false,
+        "green slime",
+        0.5,
+        0,
+        4.0
+      ]
+    },
+    {
+      "id": 6,
+      "type": "SaveImage",
+      "pos": [
+        1500,
+        30
+      ],
+      "size": [
+        520,
+        200
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 8
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "enemy-tiers/slime-sheet"
+      ]
+    },
+    {
+      "id": 7,
+      "type": "SaveImage",
+      "pos": [
+        1500,
+        280
+      ],
+      "size": [
+        520,
+        200
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 9
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "enemy-tiers/slime"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      3,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      1,
+      "CLIP"
+    ],
+    [
+      3,
+      1,
+      0,
+      4,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      4,
+      3,
+      0,
+      4,
+      1,
+      "PIXEL_CONDITION"
+    ],
+    [
+      5,
+      4,
+      0,
+      5,
+      0,
+      "IMAGE"
+    ],
+    [
+      6,
+      1,
+      0,
+      5,
+      1,
+      "PIXEL_MODEL"
+    ],
+    [
+      7,
+      2,
+      0,
+      5,
+      2,
+      "CLIP"
+    ],
+    [
+      8,
+      5,
+      2,
+      6,
+      0,
+      "IMAGE"
+    ],
+    [
+      9,
+      5,
+      0,
+      7,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

@@ -1359,3 +1359,8 @@ from .turnaround_nodes import Turnaround  # noqa: E402
 
 NODE_CLASS_MAPPINGS.update(PixelArtTurnaround=Turnaround)
 NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtTurnaround="Pixel Art Turnaround")
+
+from .tiers_nodes import EnemyTiers  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(PixelArtEnemyTiers=EnemyTiers)
+NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtEnemyTiers="Pixel Art Enemy Tiers")

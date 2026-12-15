@@ -1,0 +1,102 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "d62-1211",
+      "weight": "safetensors",
+      "student": "teacher"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
+    }
+  },
+  "3": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "green slime"
+    }
+  },
+  "4": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "3",
+        0
+      ],
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2
+    }
+  },
+  "5": {
+    "class_type": "PixelArtEnemyTiers",
+    "inputs": {
+      "image": [
+        "4",
+        0
+      ],
+      "tiers": "green, blue, red, purple, gold",
+      "effect": "flames",
+      "seed": 42,
+      "scope": "body",
+      "tolerance": 45.0,
+      "greys": "auto",
+      "protect_outline": true,
+      "protect_eyes": true,
+      "ramp": -1.0,
+      "effect_size": 2,
+      "include_base": false,
+      "sheet_scale": 8,
+      "sheet_labels": false,
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "green slime",
+      "refine": 0.5,
+      "steps": 0,
+      "guidance": 4.0
+    }
+  },
+  "6": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "5",
+        2
+      ],
+      "filename_prefix": "enemy-tiers/slime-sheet"
+    }
+  },
+  "7": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "5",
+        0
+      ],
+      "filename_prefix": "enemy-tiers/slime"
+    }
+  }
+}

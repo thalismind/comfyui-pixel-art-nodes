@@ -84,6 +84,12 @@ With the pack installed, every example is in ComfyUI's Templates browser (Templa
 
 - **Turnaround:** **Pixel Art Turnaround** draws one character in front, side, back and three-quarter views from the same seed, with reference attention to the front sprite late in sampling so every view keeps its colours and details; the left side is the mirrored right side. PyTorch only. Details: [example_workflows/README.md#turnaround](example_workflows/README.md#turnaround)
 
+| Enemy tiers: green, blue, red, purple, gold, with flames |
+|:---:|
+| [![Pixel Art Enemy Tiers: a green slime with a crown in green, blue, red, purple and gold tiers, each with flames around it, with embedded workflow](example_workflows/enemy-tiers.png)](example_workflows/enemy-tiers.png) |
+
+- **Enemy tiers:** **Pixel Art Enemy Tiers** recolours one monster into colour tiers (green / blue / red / purple / gold, or normal / elite / boss) by turning its main hue in OKLab: the shape, outline, eyes and accents stay exactly as drawn. An effect (aura, flames, frost, poison, shadow) can be drawn around it, and with a model the ring around the body is redrawn so the effect looks drawn rather than stamped. Details: [example_workflows/README.md#enemy-tiers](example_workflows/README.md#enemy-tiers)
+
 VRAM is each workflow's measured peak GPU memory as shipped, rounded up to the next GB; how to lower it: [example_workflows/README.md#vram](example_workflows/README.md#vram). Canvas JSON and API-format prompts for every example: [example_workflows/README.md#canvas-and-api-json](example_workflows/README.md#canvas-and-api-json).
 
 ## Setup
@@ -172,7 +178,7 @@ See [NOTICE](NOTICE) for pinned sources and licenses. To check local weights, ru
 
 Offline CPU validation before d62-1211: all 19 Solstice native files and all 36 CPU-compatible ONNX files produced finite 32×32 tensors. Twelve BF16-compute files require CUDA; CUDA execution was not verified here. The loader leaves them visible and reports the limitation before inference. The l62-1204 teacher, guidance model and 20-step student reproduced upstream `generate.py` trajectories exactly. The Solstice, ONNX, Nyx, LoRA, both tileset, all three region grid, the outpaint and the prompt blend example graphs saved RGBA images ([log](verification/comfy-cpu.txt)), both text encoders matched upstream exactly, both Solstice Prism sizes matched their repos' own `AutoModel` output exactly on the CPU (fp32), and LoRA checks covered six published Solstice styles and a synthetic adapter for native Nyx.
 
-All 18 example workflows, on d62-1211, ran through ComfyUI's HTTP API on one NVIDIA RTX A6000 and saved RGBA images ([log](verification/comfy-cuda-d62.txt)). The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](verification/). The turnaround example was added after that run: its image is the node's output on an NVIDIA RTX PRO 5000 (CUDA), from the same release files.
+All 18 example workflows, on d62-1211, ran through ComfyUI's HTTP API on one NVIDIA RTX A6000 and saved RGBA images ([log](verification/comfy-cuda-d62.txt)). The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](verification/). The turnaround example was added after that run: its image is the node's output on an NVIDIA RTX PRO 5000 (CUDA), from the same release files. The enemy tiers example was added later still: its image is the output of the workflow's own node classes (Clip Encode, Sampler, Enemy Tiers) run outside the ComfyUI server on an NVIDIA RTX PRO 5000 Blackwell, from the same release files.
 
 ## More nodes
 
@@ -185,6 +191,7 @@ All 18 example workflows, on d62-1211, ran through ComfyUI's HTTP API on one NVI
 - **9-Patch Border** and **Border Preset** (a 9-slice border inside the canvas or around it, tiled or stretched with nearest sampling): [docs/nodes.md#9-patch-border](docs/nodes.md#9-patch-border)
 - **Idle Animation** (modes, masks, strengths, blink and accent prompts) and **Save GIF**: [docs/nodes.md#idle-animation](docs/nodes.md#idle-animation)
 - **Turnaround** (views, `<view>` prompts, reference window, mirror, rerolls, your own front sprite): [docs/nodes.md#turnaround](docs/nodes.md#turnaround)
+- **Enemy tiers** (tier presets and custom hues, what is protected, grey sprites, effects, refine): [docs/nodes.md#enemy-tiers](docs/nodes.md#enemy-tiers)
 
 ## Tests and CI
 

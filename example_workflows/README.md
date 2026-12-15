@@ -157,8 +157,18 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 - **Example:** the d62-1211 Regular model, "knight in silver armour with a red cape, holding a sword, <view>", seed 42, all five views. The back keeps the red cape and the plumed helmet; the side views lean toward three-quarter, as the model draws them for this seed. Save Image writes the sheet and the five views.
 - If one view comes out wrong for a seed, reroll just that view (`reroll` `back: 1`). Connect your own 32×32 sprite to `front` to turn an existing sprite. Inputs and limits: [docs/nodes.md#turnaround](../docs/nodes.md#turnaround). PyTorch only: no ONNX.
 
+## Enemy tiers
+
+| Enemy tiers: green, blue, red, purple, gold, with flames |
+| :---: |
+| [![Pixel Art Enemy Tiers: a green slime with a crown in green, blue, red, purple and gold tiers, each with flames around it, with embedded workflow](enemy-tiers.png)](enemy-tiers.png) |
+
+- **Pixel Art Enemy Tiers** makes the classic RPG palette tiers of one monster: the sprite's main hue is turned to each tier's hue in OKLab (lightness steps kept, so the shading ramp survives), dark outline pixels, eyes and accents of other hues are kept, and the shape never changes. Then an optional effect is drawn on the empty pixels around it; with `model`, `clip` and the sprite's `prompt` connected, `refine` 0.5 redraws only a 4 px ring around the body with the effect in the prompt, starting from the drawn effect. Outputs: `tiers` (a batch), `transparency`, `sheet`, `labels` and `recoloured` (1 on the turned pixels).
+- **Example:** the d62-1211 Regular model, "green slime", seed 42; tiers green, blue, red, purple and gold with `flames` and `refine` 0.5. Save Image writes the sheet (8×, no labels) and the five tiers.
+- Without a model the node is pure image processing (no GPU): set `effect` to `none` for plain tiers, or leave `model` unconnected for the procedural effect. Inputs and limits: [docs/nodes.md#enemy-tiers](../docs/nodes.md#enemy-tiers).
+
 ## Canvas and API JSON
 
-Canvas JSON alternatives: [Solstice](solstice.json), [Solstice with Prism 60M](prism.json), [Solstice ONNX](onnx.json), [Nyx](nyx.json), [LoRA](lora.json), [LoRA strength](lora-gold.json), [tileset](tileset.json), [tileset, compose mode](tileset-compose.json), [jungle trees](jungle-trees.json), [seasons village](seasons-village.json), [tall figure](knight-tall.json), [palette](palette.json), [Lospec palette](lospec.json), [edit](edit.json), [edit with the Gradients LoRA](edit-gradients.json), [outpaint](outpaint-cottage.json), [prompt blend](seasons-gradient.json), [shape first](shape-first.json), [idle animation](idle-animation.json), [doodle to sprite](doodle-to-sprite.json), [equipment swap](equipment-swap.json), [turnaround](turnaround.json).
+Canvas JSON alternatives: [Solstice](solstice.json), [Solstice with Prism 60M](prism.json), [Solstice ONNX](onnx.json), [Nyx](nyx.json), [LoRA](lora.json), [LoRA strength](lora-gold.json), [tileset](tileset.json), [tileset, compose mode](tileset-compose.json), [jungle trees](jungle-trees.json), [seasons village](seasons-village.json), [tall figure](knight-tall.json), [palette](palette.json), [Lospec palette](lospec.json), [edit](edit.json), [edit with the Gradients LoRA](edit-gradients.json), [outpaint](outpaint-cottage.json), [prompt blend](seasons-gradient.json), [shape first](shape-first.json), [idle animation](idle-animation.json), [doodle to sprite](doodle-to-sprite.json), [equipment swap](equipment-swap.json), [turnaround](turnaround.json), [enemy tiers](enemy-tiers.json).
 
 Each example also has a ComfyUI **API-format prompt** in [api/](api/) (`example_workflows/api/<name>.api.json`): submit the JSON as the `prompt` field of a `/prompt` request to your own ComfyUI instance. The Solstice, ONNX and Nyx examples have a rendered PNG in [verification](../verification/).
