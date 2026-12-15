@@ -1048,12 +1048,14 @@ class Edit:
                 "image": ("IMAGE", {"tooltip": "The sprite: 32x32 RGBA (a Sampler output), or RGB with the mask input"}),
                 "mode": (list(edit.MODES), {"default": "rf_inversion"}),
                 "strength": ("FLOAT", {"default": 0.7, "min": 0.05, "max": 1.0, "step": 0.05,
-                                       "tooltip": "sdedit: how far to noise the sprite (1 = a new sprite)"}),
+                                       "tooltip": "sdedit: how far to noise the sprite (1 = a new sprite). Turbo "
+                                       "keeps more of the sprite: add about 0.15 (Turbo 0.85 = Regular 0.7)"}),
                 "eta": ("FLOAT", {"default": 0.9, "min": 0.0, "max": 1.0, "step": 0.05,
                                   "tooltip": "rf_inversion: pull toward the original in the first eta_steps steps"}),
                 "eta_steps": ("INT", {"default": 3, "min": 0, "max": 256,
                                       "tooltip": "rf_inversion: steps that use eta. Regular model: 3 of 30; "
-                                      "Turbo 10-step: 1; Turbo 5-step: use sdedit 0.7"}),
+                                      "Turbo 20-step: 2-3; Turbo 10-step: 1-3; Turbo 5-step: 1; "
+                                      "Turbo 2-step: use flowedit"}),
                 "gamma": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.05,
                                     "tooltip": "rf_inversion: how hard the inversion steers to the run's noise"}),
                 "seed": req["seed"],
