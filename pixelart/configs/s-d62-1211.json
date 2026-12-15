@@ -53,7 +53,7 @@
     "averaged_steps": [
       268000
     ],
-    "note": "teacher = EMA weights of run d2-1211 at step 268000, picked from a blind ranking (user + LLM judges) and fixed sample sheets",
+    "note": "teacher = EMA weights of run d2-1211 at step 268000, picked from a blind ranking (human and LLM judges) and fixed sample sheets",
     "blend_weights": [
       1.0
     ]

@@ -25,3 +25,33 @@ PASS turnaround.api.json: 6 PNG saved; visibly the same as the example image; ca
 PASS walk-cycle.api.json: 1 PNG + 1 GIF saved; visibly the same as the example image; canvas walk-cycle.json loads in the frontend and its prompt ran with identical outputs; also ran on Turbo 20-step and 5-step
 
 Pinned ComfyUI 9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac (0.47.0, frontend 1.60.3), pack at 0dcbc12 (origin/main); Python 3.12.3, torch 2.10.0+cu128, transformers 5.27.1, onnxruntime-gpu 1.32.0; one NVIDIA RTX PRO 5000 Blackwell (CUDA), 2026-12-15. Release files are the published d62-1211 safetensors, the int8_dynamic ONNX 20-step student, Nyx 36M, T5Gemma-2b (bf16), Solstice Prism 60M and the published Spectral, Gold, Gradients, Doodle and Tileset LoRAs (SHA-256 checked against Hugging Face). Each canvas JSON was loaded in the frontend headless and converted to a prompt; after the shift fix those prompts gave the same images as the API JSONs, pixel for pixel. The other examples differ from their images (drawn with other torch builds, most on an RTX A6000) by a few pixels' colour, the drift expected between GPUs and torch builds. The edit-gradients and doodle-to-sprite images were not reproduced here; the same outputs came back with the T5Gemma encoder in fp32, fp16 and fp8.
+
+Second run, 2026-12-15, the 0.3.0 candidate (all 27 examples, after the shift fix, Expression Sheet and NPC Crowd were merged): each API JSON through /prompt, then each canvas JSON loaded headless in the pinned frontend, converted with graphToPrompt and queued; the two runs saved the same images, pixel for pixel, for every example.
+PASS doodle-to-sprite.api.json: 2 PNG saved; same grid; the sprite differs from the earlier example image (computed on the CPU), so the example image was redrawn from this run; canvas doodle-to-sprite.json gave identical outputs
+PASS edit-gradients.api.json: 2 PNG saved; differs from the earlier example image (a diagonal sword), so the example image was redrawn from this run; canvas edit-gradients.json gave identical outputs
+PASS edit.api.json: 2 PNG saved; visibly the same as the example image; canvas edit.json gave identical outputs
+PASS enemy-tiers.api.json: 6 PNG saved; visibly the same as the example image; canvas enemy-tiers.json gave identical outputs
+PASS equipment-swap.api.json: 5 PNG saved; visibly the same as the example image (output order differs); canvas equipment-swap.json gave identical outputs
+PASS expression-sheet.api.json: 9 PNG saved; pixel for pixel the same as the example image; canvas expression-sheet.json gave identical outputs
+PASS game-jam-kit.api.json: 14 PNG + 2 GIF saved; visibly the same as the example image; canvas game-jam-kit.json gave identical outputs
+PASS idle-animation.api.json: 1 PNG + 1 GIF saved; visibly the same as the example image; canvas idle-animation.json gave identical outputs
+PASS jungle-trees.api.json: 1 PNG saved; visibly the same as the example image; canvas jungle-trees.json gave identical outputs
+PASS knight-tall.api.json: 1 PNG saved; visibly the same as the example image; canvas knight-tall.json gave identical outputs
+PASS lora-gold.api.json: 3 PNG saved; visibly the same as the example image; canvas lora-gold.json gave identical outputs
+PASS lora.api.json: 1 PNG saved; visibly the same as the example image; canvas lora.json gave identical outputs
+PASS lospec.api.json: 1 PNG saved; visibly the same as the example image; canvas lospec.json gave identical outputs
+PASS npc-crowd.api.json: 50 PNG saved; the same NPCs from the same seeds, but 30 of the 48 kept match the example image (which ones are kept depends on small GPU differences); canvas npc-crowd.json gave identical outputs
+PASS nyx.api.json: 1 PNG saved; visibly the same as the example image; canvas nyx.json gave identical outputs
+PASS onnx.api.json: 1 PNG saved; visibly the same as the example image; canvas onnx.json gave identical outputs
+PASS outpaint-cottage.api.json: 2 PNG saved; visibly the same as the example image; canvas outpaint-cottage.json gave identical outputs
+PASS palette.api.json: 4 PNG saved; visibly the same as the example image (output order differs); canvas palette.json gave identical outputs
+PASS prism.api.json: 1 PNG saved; visibly the same as the example image; canvas prism.json gave identical outputs
+PASS seasons-gradient.api.json: 8 PNG saved; visibly the same as the example image; canvas seasons-gradient.json gave identical outputs
+PASS seasons-village.api.json: 1 PNG saved; visibly the same as the example image; canvas seasons-village.json gave identical outputs
+PASS shape-first.api.json: 4 PNG saved; visibly the same as the example image; canvas shape-first.json gave identical outputs
+PASS solstice.api.json: 1 PNG saved; visibly the same as the example image; canvas solstice.json gave identical outputs
+PASS tileset-compose.api.json: 17 PNG saved; visibly the same as the example image; canvas tileset-compose.json gave identical outputs
+PASS tileset.api.json: 17 PNG saved; visibly the same as the example image; canvas tileset.json gave identical outputs
+PASS turnaround.api.json: 6 PNG saved; visibly the same as the example image; canvas turnaround.json gave identical outputs
+PASS walk-cycle.api.json: 1 PNG + 1 GIF saved; visibly the same as the example image; canvas walk-cycle.json gave identical outputs
+Second run setup: the same scratch ComfyUI, GPU and model files, plus the published Portrait LoRA (SHA-256 checked against Hugging Face) and google/siglip-base-patch16-224 from the Hugging Face cache (the NPC crowd's near-duplicate check, dedupe auto).

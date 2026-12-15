@@ -54,6 +54,6 @@
       236000,
       244000
     ],
-    "note": "mean of the EMA weights at 230k, 236k and 244k of run l62-1204 (250k steps, cooldown from 212.5k, floor 0.2); picked by eye and held-out metrics (user 2026-12-06)"
+    "note": "mean of the EMA weights at 230k, 236k and 244k of run l62-1204 (250k steps, cooldown from 212.5k, floor 0.2); picked by eye and held-out metrics"
   }
 }

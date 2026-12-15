@@ -46,6 +46,7 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
   - **compose** makes tile0 and tile15 wrap and rebuilds the other tiles from their pixels.
   - **plain** draws each tile as the LoRA does. compose and plain take the `pixel_art` solvers and `pixel_art_uniform` only.
   - Every mode gives the same tiles as the release's `generate.py --tileset` for the same seed.
+  - **Use the Regular model for tilesets.** The tileset examples (and the game-jam kit's terrain) use the d62-1211 Regular model, which the Tileset LoRA was trained on; on the Turbo 20-step and 5-step students the cobblestones come out mushy, with weak mortar lines.
 
 ## Region grid
 
@@ -97,7 +98,7 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 
 | Edit: before, after | Edit with the Gradients LoRA: before, after |
 | :---: | :---: |
-| [![Pixel Art Edit: a knight in blue armour, then the same knight with a red cape, with embedded workflow](edit.png)](edit.png) | [![Pixel Art Edit with the Gradients LoRA: a steel sword, then the same sword with a banded red to yellow blade, with embedded workflow](edit-gradients.png)](edit-gradients.png) |
+| [![Pixel Art Edit: a knight in blue armour, then the same knight with a red cape, with embedded workflow](edit.png)](edit.png) | [![Pixel Art Edit with the Gradients LoRA: a steel sword, then the same sword with a banded red to yellow blade and a blue crossguard, with embedded workflow](edit-gradients.png)](edit-gradients.png) |
 
 - **Pixel Art Edit** redraws an existing 32×32 sprite (a Sampler output, or Load Image's IMAGE and MASK) with a new prompt. `rf_inversion` (default) runs the sprite back to noise with its own prompt (`source_conditioning`, optional) and samples it again with the new one, pulled toward the original for the first `eta_steps` steps (eta 0.9 for 3 of 30 on the Regular model; 1-3 steps on Turbo 10-step, 1 on Turbo 5-step; on Turbo 2-step use `flowedit`). What the prompt does not change stays almost pixel for pixel. `sdedit` noises the sprite to `strength` and samples from there. Prompt the whole new sprite, not only the change; the optional `palette` input works as on the samplers.
 - **Edit:** the Sampler draws "knight in blue steel plate armour with a visored helmet, holding a sword"; Edit redraws it with "..., wearing a long red cape": the same knight, now with a cape.
@@ -142,7 +143,7 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 - **Chain:** Load Image → **Connected Corner Chroma Key** (all corners, tolerance 30: removes the white paper, keeps the white spots inside the drawing) → **Pixel Art Image To Sprite Grid** → **Pixel Art Edit** with `mode` `sdedit` and `strength` 0.7, on a model with the [Doodle LoRA](https://huggingface.co/ThalisAI/solstice-doodle-lora) at 0.6. The prompt names the subject ("red mushroom with white spots"). Save `doodle.safetensors` from that repo in `ComfyUI/models/loras/` and copy [doodle-to-sprite-input.png](doodle-to-sprite-input.png) to `ComfyUI/input/`.
 - **Pixel Art Image To Sprite Grid** crops the cut-out to its visible part, shrinks it with a box filter so its long side spans `cells` (default 28) of the 32 pixels, centres it, and makes the alpha binary (a cell is opaque when more than `alpha_cut` of it is covered). A picture up to 32×32 passes through pixel for pixel. Use Load Image's mask (transparent PNGs) or a keying node first: an opaque picture becomes a filled rectangle.
 - **Settings:** Regular model, 30 Heun steps (21 are run at strength 0.7), guidance 4, seed 3. Lower strengths (0.55) keep more of the drawing and its sketchiness; 0.85 redraws more of it. The LoRA matters most for rough pen and crayon drawings; clean flat-colour doodles already work without it (remove the LoRA node). On Turbo models use strength 0.85: at the same strength they keep more of the drawing (Turbo 0.85 is close to Regular 0.7). Uncoloured line art stays pale at 0.7; for it use `generate.py --strength 0.85 --reference-image ... --reference-until 0.2` from the [Solstice 62M](https://huggingface.co/ThalisAI/solstice-62m-pixel-art) repo.
-- **The example image** was computed with the pack's own code (Connected Corner Chroma Key, Image To Sprite Grid and the Pixel Art Edit sampler on the native d62-1211 Regular model, on the CPU), not through the ComfyUI canvas.
+- **The example image** is this workflow's output through ComfyUI on a CUDA GPU. The CPU can draw a different mushroom from the same grid (the earlier example image, computed with the pack's code on the CPU, did).
 
 ## Equipment swap
 
