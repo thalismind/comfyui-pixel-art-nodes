@@ -9,6 +9,8 @@
 
 Generate native 32×32 transparent pixel-art sprites in ComfyUI with [Solstice 62M](https://huggingface.co/ThalisAI/solstice-62m-pixel-art) or [Nyx Image 36M](https://huggingface.co/Bhoidy/nyx-image-36m). No VAE or KSampler is needed. The pack downloads the models for you, loads LoRAs, draws 16-tile terrain sets and includes sprite cleanup nodes.
 
+Solstice runs in 1 to 2 GB of GPU memory with a Solstice Prism text encoder, and its LoRAs can be trained on a 4 GB card ([4 GB cards](https://huggingface.co/ThalisAI/solstice-62m-pixel-art#4-gb-cards)).
+
 ## Install
 
 - **ComfyUI Manager:** search for **Pixel Art Nodes** (publisher `thalisai`) and install it. The pack is listed in the [Comfy registry](https://registry.comfy.org) as `comfyui-pixel-art-nodes`.
@@ -131,12 +133,17 @@ Solstice uses the `google/t5gemma-2b-2b-ul2` text encoder or a Solstice Prism (b
 
 ### Text encoders
 
-| Loader `encoder` | For | Weights | Size | Notes |
-|---|---|---|---|---|
-| `Solstice (HF cache)` or a T5Gemma folder | Solstice | [google/t5gemma-2b-2b-ul2](https://huggingface.co/google/t5gemma-2b-2b-ul2) encoder | about 5.3 GB bf16 (2.7 GB fp8) | the encoder Solstice was trained with; gated on the Hub |
-| `Solstice Prism 140M` | Solstice | [ThalisAI/solstice-prism-140m-t5gemma2b](https://huggingface.co/ThalisAI/solstice-prism-140m-t5gemma2b) | about 551 MB fp32, 277 MB fp16 | distilled from T5Gemma-2b; the closer of the two Prism sizes (sprite overlap 0.905) |
-| `Solstice Prism 60M` | Solstice | [ThalisAI/solstice-prism-60m-t5gemma2b](https://huggingface.co/ThalisAI/solstice-prism-60m-t5gemma2b) | about 232 MB fp32, 117 MB fp16 | the smallest; for CPUs and small GPUs (sprite overlap 0.893) |
-| `Nyx (HF cache)` or a SigLIP folder | Nyx | [google/siglip-base-patch16-224](https://huggingface.co/google/siglip-base-patch16-224) text tower | | |
+| Loader `encoder` | For | Weights | Size | GPU memory (encoder only) | Notes |
+|---|---|---|---|---|---|
+| `Solstice (HF cache)` or a T5Gemma folder | Solstice | [google/t5gemma-2b-2b-ul2](https://huggingface.co/google/t5gemma-2b-2b-ul2) encoder | 11.2 GB download (fp32, encoder and decoder) | 4.87 GB bf16, 2.44 GB with `weight_dtype` fp8 | the encoder Solstice was trained with; gated on the Hub |
+| `Solstice T5Gemma-2b fp8` | Solstice | [ThalisAI/solstice-t5gemma-2b-encoder-fp8](https://huggingface.co/ThalisAI/solstice-t5gemma-2b-encoder-fp8) | 2.62 GB | 2.44 GB | T5Gemma-2b's encoder, pre-quantised to fp8; ungated, downloads with `allow_download` |
+| `Solstice Prism 140M` | Solstice | [ThalisAI/solstice-prism-140m-t5gemma2b](https://huggingface.co/ThalisAI/solstice-prism-140m-t5gemma2b) | about 551 MB fp32, 277 MB fp16 | 0.52 GB fp32 | distilled from T5Gemma-2b; the closer of the two Prism sizes (sprite overlap 0.905) |
+| `Solstice Prism 140M fp8` | Solstice | [ThalisAI/solstice-prism-140m-t5gemma2b-fp8](https://huggingface.co/ThalisAI/solstice-prism-140m-t5gemma2b-fp8) | 140 MB | 0.13 GB | Prism 140M pre-quantised to fp8 |
+| `Solstice Prism 60M` | Solstice | [ThalisAI/solstice-prism-60m-t5gemma2b](https://huggingface.co/ThalisAI/solstice-prism-60m-t5gemma2b) | about 232 MB fp32, 117 MB fp16 | 0.22 GB fp32 | the smallest; for CPUs and small GPUs (sprite overlap 0.893) |
+| `Solstice Prism 60M fp8` | Solstice | [ThalisAI/solstice-prism-60m-t5gemma2b-fp8](https://huggingface.co/ThalisAI/solstice-prism-60m-t5gemma2b-fp8) | 60 MB | 0.06 GB | Prism 60M pre-quantised to fp8 |
+| `Nyx (HF cache)` or a SigLIP folder | Nyx | [google/siglip-base-patch16-224](https://huggingface.co/google/siglip-base-patch16-224) text tower | | | |
+
+GPU memory is the encoder's own allocation, measured with the Solstice CLI on an RTX PRO 5000 Blackwell; the example workflows' VRAM figures include the image model. The `fp8` entries are `model_fp8.safetensors` files with the same per-row fp8 scheme as `weight_dtype` fp8, and load as they are on CUDA or the CPU. Their sprites stay close to each encoder's fp32 sprites (silhouette overlap 96.9% for T5Gemma-2b, 97.5% and 97.9% for Prism 60M and 140M, against 98.4% for T5Gemma-2b in bf16); see [docs/nodes.md#text-encoder-loader](docs/nodes.md#text-encoder-loader).
 
 Prism is a drop-in stand-in for T5Gemma-2b: same Gemma tokenizer and `pixel art, 32px, <caption>` template, the same `[1, 64, 2304]` token states, attention mask and masked-mean pool, and the same all-zero unconditional (empty) prompt, so the rest of the graph is unchanged. Sprites drawn with it usually match T5Gemma's in subject and layout but can differ in details and palette; use T5Gemma where it fits. Prism downloads come from pinned revisions (see [NOTICE](NOTICE)) and fetch only the safetensors weights, config, tokenizer and license files: no ONNX files, and no remote code, since this pack carries its own implementation of the Prism forward pass. Any other folder under `models/text_encoders` whose `config.json` has `"model_type": "solstice_prism"` is listed by its path. Prism weights are Gemma Model Derivatives under the [Gemma Terms of Use](https://ai.google.dev/gemma/terms), which the download places beside them; the pack's own Prism code (`pixelart/prism.py`) is Apache-2.0 like the rest of the pack.
 

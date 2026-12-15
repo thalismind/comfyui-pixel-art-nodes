@@ -4,13 +4,15 @@ Options for the loaders and the sampler, weight formats and LoRA files, the guid
 
 ## Text encoder loader
 
-- **`encoder`:** a complete HF encoder directory under `models/text_encoders` (config, tokenizer and weights), the matching offline HF cache entry, or a Prism by name.
-- **`allow_download`:** on, a Prism downloads from its pinned revision into `models/text_encoders/<repo name>/` with progress on the node, then works offline; an HF cache entry lets transformers fetch a missing encoder into the HF cache (T5Gemma-2b is gated: accept its terms and log in first). Off, a missing encoder is an error that names the folder to fill by hand.
+- **`encoder`:** a complete HF encoder directory under `models/text_encoders` (config, tokenizer and weights), the matching offline HF cache entry, a Prism by name, or a pre-quantised fp8 encoder by name: `Solstice T5Gemma-2b fp8`, `Solstice Prism 60M fp8` or `Solstice Prism 140M fp8`. A local folder holding a `model_fp8.safetensors` (with its config and tokenizer) works too.
+- **`allow_download`:** on, a Prism or an fp8 encoder downloads from its pinned revision into `models/text_encoders/<repo name>/` with progress on the node, then works offline; an HF cache entry lets transformers fetch a missing encoder into the HF cache (T5Gemma-2b is gated: accept its terms and log in first). Off, a missing encoder is an error that names the folder to fill by hand.
 - **`weight_dtype`:** `default`, `fp32`, `bf16`, `fp16` or `fp8`. `default` keeps fp32 on the CPU; on CUDA it is bf16 for T5Gemma (fp16 without bf16 support), fp16 for SigLIP and fp32 for Prism.
 - **`fp8`** (CUDA only) stores the encoder's weights as fp8 and computes in bf16: T5Gemma drops from 5.3 GB to 2.7 GB of GPU memory, with sprites that barely change (silhouette 0.970 against fp32, compared with 0.994 for bf16).
+- **The `fp8` entries are already fp8.** They load `model_fp8.safetensors` directly, with no conversion and no gated download, on CUDA or the CPU (2.44 GB of GPU memory for T5Gemma-2b, 0.06 GB and 0.13 GB for Prism 60M and 140M). For them, `weight_dtype` sets only the compute dtype: `default` and `fp8` compute in bf16 on CUDA and fp32 on the CPU, `fp32`, `bf16` and `fp16` compute in that dtype. A folder with both full weights and a `model_fp8.safetensors` loads the full weights unless `weight_dtype` is `fp8`; with only the fp8 file, it always loads that file.
+- **`weight_dtype` fp8 on the full T5Gemma or Prism weights** still converts them at load as before (CUDA only).
 - **Other CLIP loaders** must implement the matching tower, token length, attention mask and pooling; generic SD CLIP is not a substitute.
 - The prompt node applies the family's template, and changing the prompt does not reload weights.
-- **Old graphs** keep their legacy nodes. The legacy Pixel Art Text Encode node has the `fp8` option too, and its `encoder_path` also takes `Solstice Prism 60M`, `Solstice Prism 140M` (or their repo ids) or a local Prism folder.
+- **Old graphs** keep their legacy nodes. The legacy Pixel Art Text Encode node has the `fp8` option too, and its `encoder_path` also takes `Solstice Prism 60M`, `Solstice Prism 140M`, the three fp8 names above (or their repo ids), or a local Prism or fp8 folder.
 
 ## Sampler options
 

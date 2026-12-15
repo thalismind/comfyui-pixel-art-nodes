@@ -12,8 +12,11 @@ releases may change node inputs and outputs.
 - Example workflow **LoRA strength** (`lora-gold`): one prompt and seed with no LoRA and with the Gold LoRA at strength 0.5 and 1.0.
 - **Pixel Art 9-Patch Border**: draws a 9-slice border on a sprite or a batch, `inside` the canvas (sprite kept, clipped or shrunk to the inner area) or with the canvas `expand`ed around it (optional padding). Corners are copied 1:1; edges and the centre are tiled or stretched with nearest sampling. Options: draw order, centre fill, whole-number border scale. **Pixel Art Border Preset** outputs the four built-in borders (outline, bevel, rounded, panel) with their insets; the 9-patch node uses a preset when no border image is connected.
 
+- **fp8 text encoders:** the Text Encoder Loader lists `Solstice T5Gemma-2b fp8`, `Solstice Prism 60M fp8` and `Solstice Prism 140M fp8`, pre-quantised `model_fp8.safetensors` files that download from pinned revisions with `allow_download` and load directly on CUDA or the CPU (T5Gemma-2b: 2.62 GB, ungated, 2.44 GB of GPU memory). Local folders with a `model_fp8.safetensors` load the same way.
+
 ### Changed
 
+- `weight_dtype` fp8 rounds each row's scale to bf16 before quantising, so the stored scale dequantises exactly.
 - The README's LoRA table lists Spectral, Cyberpunk, Watercolour and Alien Vines; the **LoRA** example's prompt names the apple's colour, which Spectral overrides.
 - Edit with the Gradients LoRA uses d62-1211 and the d62-1211 Gradients LoRA, at strength 0.8 (was l62-1204 at 0.6).
 
