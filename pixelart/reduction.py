@@ -1,4 +1,4 @@
-"""Sprite reduction and outline kernels adapted from pixel-art-training 35c535b."""
+"""Sprite reduction and outline kernels."""
 
 from numbers import Integral
 import numpy as np
@@ -29,8 +29,8 @@ def repair(a, diag=False):
     cols, counts = np.unique(a[cand][:, :3], axis=0, return_counts=True)
     oc = cols[counts.argmax()].astype(float)
     ol = m & (np.linalg.norm(rgb - oc, axis=-1) <= TOL)
-    # step 1 (user 2026-12-02: "look for any pixel that is next to a transparent pixel and not black, then decide if it
-    # should be"): in an outlined sprite (most edge pixels already outline-ish) every edge pixel along the body is
+    # step 1 (look at every pixel next to a transparent pixel that is not black, then decide if it should be
+    # outline): in an outlined sprite (most edge pixels already outline-ish) every edge pixel along the body is
     # outline; a pixel on a 1 px protrusion (whisker, sparkle, tail tip: no interior 4-neighbour) keeps its colour
     inner0 = m & ~edge
     has_inner = ndimage.binary_dilation(inner0, K4) & edge
@@ -166,7 +166,7 @@ def small_dark_features(x, line, opaque, f):
                 and abs(a["w"] - b["w"]) <= 1
                 and abs(a["cx"] - b["cx"]) <= 8 * f
             ):
-                # a pair of eyes (user 2026-12-02): typically 1x2 at 32 px, 1x1 or 2x2 rarely - 1x1 only when the
+                # a pair of eyes: typically 1x2 at 32 px, 1x1 or 2x2 rarely - 1x1 only when the
                 # source blobs are small both ways, 2x2 only when they are large both ways
                 hr, wr = (a["hr"] + b["hr"]) / 2, (a["wr"] + b["wr"]) / 2
                 w, h = (

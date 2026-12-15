@@ -1,4 +1,4 @@
-"""Flow shift on the sampling schedule (user 2026-12-13): the SD3/AuraFlow time_snr_shift curve; Flux's
+"""Flow shift on the sampling schedule: the SD3/AuraFlow time_snr_shift curve; Flux's
 flux_time_shift(mu, 1, t) is the same curve with shift = exp(mu)."""
 import math
 import unittest
