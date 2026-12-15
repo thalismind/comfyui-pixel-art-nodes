@@ -1,0 +1,318 @@
+"""Heads: small modules that sit on a frozen Solstice model and draw at a larger size (Pixel Art Head Loader).
+
+A head file is a safetensors file with the head's own weights (no trunk) whose metadata names its kind in
+``model_kind`` (the release tooling writes ``head64`` for the 64 px head). ``KINDS`` maps each kind to its class, so a
+new head (another size, another design) is one more entry here, not a new loader node. A newer file of a known kind
+(the same architecture, retrained) loads as it is: the width and block count come from its tensors.
+
+The 64 px head and its cascade are ported from the head's repository (ThalisAI/solstice-62m-head64-experimental:
+head64.py and cascade64.py). The sampler, the anchor and the palette snap keep the reference's arithmetic, so the
+cascade draws the same pixels as ``cascade64.py`` for the same seed and conditioning.
+"""
+
+import re
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from safetensors import safe_open
+from safetensors.torch import load_file
+
+from .solstice import ConvResBlock, PhaseConv, sinusoidal
+
+# The built-in head: downloaded through huggingface_hub at a pinned revision. File and revision are node inputs, so a
+# newer head published under the same name loads by changing the revision.
+HUB_REPO = "ThalisAI/solstice-62m-head64-experimental"
+HUB_FILE = "head64.safetensors"
+HUB_REVISION = "3164024608ad98008d58870e27a30aefbca15881"
+
+
+class Head64(nn.Module):
+    """The 64 px head for Solstice 62M (d62-1211): new layers around the frozen 32 px model (head64.py).
+
+    The frozen model sees the noisy 64 px image box-reduced 2x: the 2x2 mean of x_t = (1 - t) x0 + t eps, scaled by
+    2 / (2 - t), is a valid 32 px x_t' at t' = t / (2 - t). A 64 px conv stem (image + self-conditioning input) adds its
+    stride-2 reduction to the model's stem; the model's last 32 px features go up, fuse with the 64 px stem features and
+    pass conv blocks to the output. The head predicts x0 as nearest-2x of the model's own 32 px x0 plus its correction,
+    and returns a velocity like the base model: (x_t - x0) / max(t, 0.05).
+    """
+
+    factor = 2
+
+    def __init__(self, trunk, width=128, blocks=4):
+        super().__init__()
+        self.trunk = trunk.requires_grad_(False)
+        cd, st = trunk.time_mlp[-1].out_features, trunk.stem_conv.out_channels
+        self.t_mlp = nn.Sequential(nn.Linear(256, cd), nn.SiLU(), nn.Linear(cd, cd))
+        self.stem = nn.Conv2d(8, width, 3, padding=1)
+        self.enc = nn.ModuleList([ConvResBlock(width, cd) for _ in range(blocks)])
+        self.down = nn.Conv2d(width, st, 2, stride=2)
+        self.up = PhaseConv(st, width, False)
+        self.fuse = nn.Conv2d(2 * width, width, 1)
+        self.dec = nn.ModuleList([ConvResBlock(width, cd) for _ in range(blocks)])
+        self.norm = nn.GroupNorm(8, width)
+        self.out = nn.Conv2d(width, 4, 3, padding=1)
+
+    @classmethod
+    def check_trunk(cls, trunk):
+        if not getattr(trunk, "self_cond", False) or getattr(trunk, "pred", None) != "x0" or trunk.ada_rank:
+            raise ValueError("The 64 px head needs a self-conditioning x0 Solstice model (d62-1211 Regular)")
+
+    @classmethod
+    def build(cls, trunk, state):
+        """A head for `trunk` with the width and block count of `state` (the head's own weights)."""
+        cls.check_trunk(trunk)
+        if "stem.weight" not in state:
+            raise ValueError("Not a 64 px head: no stem.weight")
+        width = state["stem.weight"].shape[0]
+        blocks = len({k.split(".")[1] for k in state if k.startswith("enc.")})
+        head = cls(trunk, width, blocks)
+        res = head.load_state_dict(state, strict=False)
+        missing = [k for k in res.missing_keys if not k.startswith("trunk.")]
+        if res.unexpected_keys or missing:
+            raise ValueError(
+                f"The head does not match a width {width}, {blocks}-block 64 px head for this model "
+                f"(missing {missing[:3]}, unexpected {res.unexpected_keys[:3]})"
+            )
+        return head
+
+    def forward(self, x, t, pool, tokens, mask, sc=None):
+        T, b = self.trunk, x.shape[0]
+        sc = torch.zeros_like(x) if sc is None else sc.to(x.dtype)
+        tf = t.float()
+        t2 = tf / (2 - tf)
+        k = (2 / (2 - tf)).to(x.dtype)[:, None, None, None]
+        x32, sc32 = F.avg_pool2d(x, 2) * k, F.avg_pool2d(sc, 2)
+        mask = mask.clone()
+        mask[:, 0] = True
+        cond = T.time_mlp(sinusoidal(t2).to(x.dtype))
+        if T.pool_dim:
+            cond = cond + T.pool_mlp(T.pool_norm(pool))
+        cond_h = cond + self.t_mlp(sinusoidal(t).to(x.dtype))
+        tok = T.text_norm(tokens)
+        ctx_o, ctx_i = T.text_proj_outer(tok), T.text_proj_inner(tok)
+        a = self.stem(torch.cat([x, sc], 1))
+        for blk in self.enc:
+            a = blk(a, cond_h)
+        h = T.stem_conv(torch.cat([x32, sc32], 1)) + self.down(a)
+        for blk in T.stem_blocks:
+            h = blk(h, cond)
+        skip_32 = h
+        z = T.down_32(h).flatten(2).transpose(1, 2)
+        for blk in T.outer_encoder:
+            z = blk(z, cond, T.rope_16, ctx_o, mask, None)
+        skip_16 = z.transpose(1, 2).reshape(b, T.outer_dim, 16, 16)
+        z = T.down_16(skip_16).flatten(2).transpose(1, 2)
+        for loop in range(T.core_loops):
+            cl = cond if T.loop_emb is None else cond + T.loop_emb.weight[loop]
+            for blk in T.bottleneck:
+                z = blk(z, cl, T.rope_8, ctx_i, mask, None)
+        h = T.up_16(z.transpose(1, 2).reshape(b, T.core_dim, 8, 8))
+        z = T.fuse_16(torch.cat([h, skip_16], 1)).flatten(2).transpose(1, 2)
+        for loop in range(T.dec_loops):
+            cdl = cond if T.dec_loop_emb is None else cond + T.dec_loop_emb.weight[loop]
+            for blk in T.outer_decoder:
+                z = blk(z, cdl, T.rope_16, ctx_o, mask, None)
+        h = T.up_32(z.transpose(1, 2).reshape(b, T.outer_dim, 16, 16))
+        h = T.fuse_32(torch.cat([h, skip_32], 1))
+        if len(T.pix_blocks):
+            z = h.flatten(2).transpose(1, 2)
+            ctx_p = T.text_proj_pix(tok)
+            for blk in T.pix_blocks:
+                z = blk(z, cond, T.rope_32, ctx_p, mask)
+            h = z.transpose(1, 2).reshape(b, -1, 32, 32)
+        for blk in T.out_blocks:
+            h = blk(h, cond)
+        x0_32 = T.out_conv(F.silu(T.out_norm(h)))
+        u = self.fuse(torch.cat([self.up(h), a], 1))
+        for blk in self.dec:
+            u = blk(u, cond_h)
+        x0 = F.interpolate(x0_32, scale_factor=2, mode="nearest") + self.out(F.silu(self.norm(u)))
+        return (x - x0) / t.float().clamp(min=0.05).to(x0.dtype)[:, None, None, None]
+
+
+# model_kind -> head class. Add new kinds here.
+KINDS = {"head64": Head64}
+
+
+def read_metadata(path):
+    with safe_open(str(path), framework="pt", device="cpu") as f:
+        return f.metadata() or {}
+
+
+def head_kind(path):
+    """(kind, metadata) of a head file; a clear error for anything that is not a known head."""
+    meta = read_metadata(path)
+    kind = str(meta.get("model_kind", ""))
+    if not kind.startswith("head"):
+        detail = f"model_kind {kind!r}" if kind else "no model_kind in its metadata"
+        raise ValueError(f"{Path(path).name} is not a Solstice head ({detail}). Pick a head file, not a checkpoint "
+                         "or LoRA.")
+    if kind not in KINDS:
+        raise ValueError(f"{Path(path).name} is a {kind!r} head, which this version of the node pack does not know "
+                         f"(known: {', '.join(sorted(KINDS))}). Update the node pack.")
+    return kind, meta
+
+
+def head_release(meta):
+    """The Solstice release a head was trained on (from modelspec.architecture, e.g. solstice-d62-1211/head64)."""
+    arch = str(meta.get("modelspec.architecture", ""))
+    m = re.match(r"solstice-([^/]+)/", arch)
+    return m.group(1) if m else None
+
+
+def head_size(meta, kind):
+    return int(meta.get("output_size", 32 * KINDS[kind].factor))
+
+
+def load_head(trunk, path, trunk_meta=None):
+    """The head module for `trunk` from `path` (its kind from the metadata), on the trunk's device, in eval mode."""
+    kind, meta = head_kind(path)
+    release, base = head_release(meta), (trunk_meta or {}).get("checkpoint")
+    if release and base and release != base:
+        raise ValueError(f"{Path(path).name} was trained on Solstice {release}; this model is {base}. Load the "
+                         f"{release} Regular model.")
+    device = next(trunk.parameters()).device
+    head = KINDS[kind].build(trunk, load_file(str(path)))
+    return head.to(device).eval().requires_grad_(False), kind, meta
+
+
+# ---------------------------------------------------------------- cascade (cascade64.py)
+
+def heun(fn, x, cond, unc, cfg, steps=30, anchor=None, anchor_until=0.25, factor=2, autocast=False,
+         callback=None, interrupt=lambda: None):
+    """Solstice's teacher sampler (Heun, guidance for t <= 0.75, self-conditioning) for fn(x, t, pool, tokens, mask,
+    sc), as cascade64.heun. anchor [B,4,h,w]: while t >= anchor_until, the factor x factor mean of the clean-sprite
+    estimate is replaced by the anchor. callback(i, x) after each step; interrupt() before each evaluation."""
+    st = {"sc": torch.zeros_like(x)}
+
+    def vel(x, t):
+        interrupt()
+        tt = torch.full((len(x),), t, device=x.device)
+        with torch.autocast("cuda", dtype=torch.bfloat16, enabled=autocast):
+            if t > 0.75 + 1e-5:
+                v = fn(x, tt, cond[2], cond[0], cond[1], sc=st["sc"]).float()
+            else:
+                c, u = fn(torch.cat([x, x]), torch.cat([tt, tt]), torch.cat([cond[2], unc[2]]),
+                          torch.cat([cond[0], unc[0]]), torch.cat([cond[1], unc[1]]),
+                          sc=torch.cat([st["sc"]] * 2)).float().chunk(2)
+                v = u + cfg * (c - u)
+        if anchor is not None and t >= anchor_until:
+            x0 = x - t * v
+            x0 = x0 + F.interpolate(anchor - F.avg_pool2d(x0, factor), scale_factor=factor, mode="nearest")
+            v = (x - x0) / max(t, 1e-4)
+        st["sc"] = (x - t * v).clamp(-1, 1)
+        return v
+
+    ts = torch.linspace(1, 0, steps + 1).tolist()
+    for i, (t0, t1) in enumerate(zip(ts, ts[1:])):
+        v = vel(x, t0)
+        if i < steps - 1:
+            v = 0.5 * (v + vel(x + (t1 - t0) * v, t1))
+        x = x + (t1 - t0) * v
+        if callback:
+            callback(i + 1, x)
+    return x
+
+
+def to_x0(rgba, device):
+    """RGBA uint8 [B,H,W,4] -> model space: RGB in [-1, 1] (0 under transparency), alpha -1 / +1."""
+    a = torch.from_numpy(rgba).to(device).float()
+    opaque = (a[..., 3:4] > 127).float()
+    return torch.cat([(a[..., :3] / 127.5 - 1) * opaque, opaque * 2 - 1], -1).permute(0, 3, 1, 2).contiguous()
+
+
+def to_u8(x):
+    """model space [B,4,H,W] -> RGBA uint8 [B,H,W,4] with binary alpha."""
+    x = x.float().clamp(-1, 1).cpu()
+    rgb = ((x[:, :3] + 1) * 127.5).round().clamp(0, 255)
+    op = x[:, 3] > 0
+    return torch.cat([rgb * op[:, None], op[:, None].float() * 255], 1).permute(0, 2, 3, 1).to(torch.uint8).numpy()
+
+
+LUM = np.array([0.299, 0.587, 0.114])
+
+
+def merge_near(image, radius=8.0):
+    """Merge near-duplicate colours (greedy by use: the most used colour represents every colour within `radius`)."""
+    out = np.array(image, copy=True)
+    opaque = out[..., 3] > 0
+    colours, inverse, counts = np.unique(out[opaque][:, :3], axis=0, return_inverse=True, return_counts=True)
+    if len(colours) < 2:
+        return out
+    c = colours.astype(np.float64)
+    reps, assign = [], np.arange(len(c))
+    for k in np.argsort(-counts, kind="stable"):
+        if reps:
+            d = np.sqrt(((c[reps] - c[k]) ** 2).sum(1))
+            j = int(d.argmin())
+            if d[j] <= radius:
+                assign[k] = reps[j]
+                continue
+        reps.append(k)
+    out[opaque, :3] = colours[assign[inverse.ravel()]]
+    return out
+
+
+def sprite_palette(rgba32, keep_ratio=12 / 29, merge_dist=40.0, dark=70.0):
+    """The cleaned palette of a 32 px sprite: near-duplicates merged (radius 8, widened until <= 255 colours), then
+    rare fill colours folded into the nearest common one unless no common colour is within merge_dist per channel;
+    outline colours (luminance < dark) are kept as they are."""
+    r = 8.0
+    while True:  # bounded: r grows by 4 each pass and the loop ends once r > 40
+        m = merge_near(rgba32, r)
+        if len(np.unique(m[..., :3][m[..., 3] > 127], axis=0)) <= 255 or r > 40:
+            break
+        r += 4
+    colours, counts = np.unique(m[..., :3][m[..., 3] > 127], axis=0, return_counts=True)
+    if not len(colours):
+        return colours
+    c = colours.astype(np.float64)
+    fill = c @ LUM >= dark
+    k_keep = max(3, int(np.round(fill.sum() * keep_ratio)))
+    order = np.argsort(-np.where(fill, counts, -1), kind="stable")
+    rank = np.empty(len(c), int)
+    rank[order] = np.arange(len(c))
+    cheb = np.abs(c[:, None] - c[None]).max(-1)
+    higher = (rank[None, :] < rank[:, None]) & fill[None, :]
+    far = np.where(higher, cheb, 1e9).min(1) > merge_dist
+    keep = fill & ((rank < k_keep) | far)
+    if not keep.any():
+        return colours
+    target = np.where(fill, np.where(keep[None, :], cheb, 1e9).argmin(1), np.arange(len(c)))
+    return np.unique(colours[target], axis=0)
+
+
+def snap(rgba, palette):
+    out = rgba.copy()
+    op = rgba[..., 3] > 127
+    if len(palette) and op.any():
+        px = rgba[..., :3][op].astype(int)
+        out[..., :3][op] = palette[((px[:, None, :] - palette[None].astype(int)) ** 2).sum(-1).argmin(1)]
+    return out
+
+
+def cascade(trunk_fn, head_fn, cond, unc, seed, device, guidance32=4.0, guidance=3.0, steps=30, anchor_until=0.25,
+            factor=2, init32=None, snap_palette=True, autocast=False, callback=None, interrupt=lambda: None):
+    """One sprite, as cascade64.main: (final uint8 RGBA [S,S,4], raw [S,S,4], 32 px sprite [32,32,4]).
+
+    The 32 px stage starts from the factor x factor mean of this seed's large noise times `factor` (skipped when
+    init32, a uint8 RGBA [32,32,4], is given); the head stage starts from the large noise, anchored to the 32 px sprite
+    while t >= anchor_until; then the palette snap to the 32 px sprite's cleaned palette (unless snap_palette is off).
+    callback(stage, i, x) after each step of each stage (stage 0: 32 px, 1: head)."""
+    size = 32 * factor
+    noise = torch.randn((1, 4, size, size), generator=torch.Generator(device=device).manual_seed(seed), device=device)
+    if init32 is None:
+        x32 = heun(trunk_fn, F.avg_pool2d(noise, factor) * factor, cond, unc, guidance32, steps, autocast=autocast,
+                   callback=callback and (lambda i, x: callback(0, i, x)), interrupt=interrupt)
+        s32 = to_u8(x32)[0]
+    else:
+        s32 = init32
+    x = heun(head_fn, noise.clone(), cond, unc, guidance, steps, anchor=to_x0(s32[None], device),
+             anchor_until=anchor_until, factor=factor, autocast=autocast,
+             callback=callback and (lambda i, x: callback(1, i, x)), interrupt=interrupt)
+    raw = to_u8(x)[0]
+    final = snap(raw, sprite_palette(s32)) if snap_palette else raw
+    return final, raw, s32

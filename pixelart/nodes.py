@@ -24,6 +24,8 @@ class Spec:
     family: str
     path: Path
     adapters: tuple = ()
+    # (head file path, head kind) from Pixel Art Head Loader, or None. Only Pixel Art Head Sampler draws with a head.
+    head: tuple = None
     # The generator built from this spec, kept for the spec's lifetime. ComfyUI caches the loader and LoRA nodes'
     # outputs, so the sampler gets this same object back while their inputs are unchanged: a new seed or prompt
     # reuses the loaded model (and, with cuda_graph, its captured graphs) instead of reading and building it again,
@@ -218,6 +220,11 @@ _hook_unload()
 
 def _backend(model, device, core_loops, cuda_graph):
     """The spec's loaded generator for these sampler settings; other settings replace it (one per spec)."""
+    if model.head is not None:
+        raise ValueError(
+            "This model has a head attached (Pixel Art Head Loader), and only Pixel Art Head Sampler draws with a "
+            "head. Connect this node to the model from before the Head Loader."
+        )
     key = (core_loops, cuda_graph, str(device))
     if key not in model.loaded:
         model.loaded.clear()
@@ -1343,3 +1350,8 @@ from .crowd_nodes import NPCCrowd  # noqa: E402
 
 NODE_CLASS_MAPPINGS.update(PixelArtNPCCrowd=NPCCrowd)
 NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtNPCCrowd="Pixel Art NPC Crowd")
+
+from .head_nodes import HeadLoader, HeadSampler  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(PixelArtHeadLoader=HeadLoader, PixelArtHeadSampler=HeadSampler)
+NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtHeadLoader="Pixel Art Head Loader", PixelArtHeadSampler="Pixel Art Head Sampler")
