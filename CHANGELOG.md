@@ -7,6 +7,10 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+### Fixed
+
+- The turnaround test compared a view drawn in a batch of two with the same view drawn alone to 1e-5, but the two differ by 0.9e-5 to 1.3e-5 of float32 noise depending on the CPU's kernels, so it failed on some CI runners (3 of 40 runs); the tolerance is 1e-4 (a different seed differs by O(1)). No node code changed.
+
 ## [0.3.0] - 2026-12-15
 
 ### New nodes

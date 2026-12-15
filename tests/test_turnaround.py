@@ -200,7 +200,10 @@ class DrawTests(unittest.TestCase):
                      rerolls={"back": 1})
         base = ta.draw(backend, encode, "red fox, <view>", ["right"], 7, 4, 4.0, "pixel_art_heun")
         self.assertFalse(torch.equal(rr["back"], ref["back"]))
-        torch.testing.assert_close(rr["right"], base["right"], atol=1e-5, rtol=0)
+        # Same seed and prompt, but drawn in a batch of 2 (+ reference) against 1 (+ reference): four Heun steps of
+        # batch-size-dependent float32 accumulation, 9.4e-6 to 1.3e-5 apart by CPU kernel (AVX2/AVX-512) on
+        # values of ~1.5, so 1e-5 sat on the edge. A redraw from another seed differs by O(1).
+        torch.testing.assert_close(rr["right"], base["right"], atol=1e-4, rtol=0)
         self.assertRaisesRegex(ValueError, "reroll right", ta.draw, backend, encode, "x", ["left"], 7, 4, 4.0,
                                "pixel_art_heun", rerolls={"left": 1})
 
