@@ -29,6 +29,10 @@ jobs:
               sys.exit(f'tag {tag} does not match pyproject version {version}')
           print('publishing', version)
           PY
+      - name: Scan the registry package for flagged calls
+        run: |
+          python -m pip install pathspec==0.12.1
+          python .github/scripts/scan_package.py
       - name: Fetch tested ComfyUI revision
         run: |
           git init -q /tmp/comfy-ci

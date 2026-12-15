@@ -1,0 +1,3 @@
+# Lines the registry scanner flags that we accept, as `path: exact source line` (stripped).
+# scan_package.py fails on any flagged line not listed here, and on entries that no longer match.
+# Empty: no packaged file makes network, process, environment, pickle or torch.load calls.

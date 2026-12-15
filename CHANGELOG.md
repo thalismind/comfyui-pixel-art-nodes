@@ -7,6 +7,11 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+### Changed
+
+- Model and encoder downloads (Pixel Art Model, Text Encoder Loader with `allow_download`) now go through `huggingface_hub` (`hf_hub_download` into the same folders) instead of the pack's own HTTP code, so `HF_TOKEN`, `HF_ENDPOINT`, `HF_HOME`, `HF_HUB_OFFLINE`, retries, resumed partial downloads and Xet storage work as in other Hugging Face tools. Files keep their paths (`models/pixel_art/<release path>`, `models/text_encoders/<repo name>/`), files that are already there are used without a network call, and new files are still checked against the Hub's size and SHA-256 at the pinned revisions. The Hub library keeps its bookkeeping in a `.cache/huggingface` folder beside the files. Byte progress and interrupts during a download need `huggingface_hub` 1.1 or later; older versions download with progress at the start and end only.
+- CI: a scan of the files the Comfy registry receives (`git ls-files` minus `.comfyignore`) fails on network, process, environment, pickle and `torch.load` calls outside an allowlist (`.github/scripts/scan_allowlist.txt`, empty: the pack has no such calls).
+
 ### Removed
 
 - **Pixel Art Lospec Palette** moved to its own pack, [Pixel Art Lospec Palettes](https://github.com/thalismind/comfyui-pixel-art-lospec): install it for Lospec palettes by name. It registers the same node (`PixelArtLospecPalette`, outputs `hex`, `swatch`, `credit`), so workflows saved with it load again once that pack is installed, and palettes it cached in ComfyUI's user folder (`pixel_art/lospec/`) are reused. This pack no longer makes any network request of its own for palettes; the Comfy registry's scanner flagged the fetch and hid the version from ComfyUI Manager. The `lospec` example workflow moved with the node. Without that pack, paste a palette's `#rrggbb` list into Pixel Art Palette's `custom_hex` (`source=custom`).
