@@ -133,7 +133,7 @@ Loader and sampler options, formats, LoRA files and the cleanup nodes are descri
 
 ## LoRAs
 
-39 LoRAs are published for Solstice d62-1211: 19 styles and materials, 9 characters, 4 holiday LoRAs, 3 tools (Doodle, Portrait, Tileset) and 4 sliders. Download a LoRA's `.safetensors` file into `ComfyUI/models/loras/`, add **Pixel Art LoRA** right after **Pixel Art Model**, and put the trigger at the start of the prompt. A few to start with:
+A growing set of LoRAs is published for Solstice d62-1211: styles and materials, characters, holiday LoRAs, tools (Doodle, Portrait, Tileset) and sliders, each in its own repository. Download a LoRA's `.safetensors` file into `ComfyUI/models/loras/`, add **Pixel Art LoRA** right after **Pixel Art Model**, and put the trigger at the start of the prompt. A few to start with:
 
 | LoRA | File | Trigger | What it does |
 |---|---|---|---|
@@ -150,6 +150,11 @@ Loader and sampler options, formats, LoRA files and the cleanup nodes are descri
 | [Neon Sign](https://huggingface.co/ThalisAI/solstice-neon-sign-lora) | `neon-sign.safetensors` | `neon sign` | the subject as glowing tube outlines with a dark fill, transparent outside; unlike Rarity it redraws the subject itself; use 1.0 |
 | [Portrait](https://huggingface.co/ThalisAI/solstice-portrait-lora) | `portrait.safetensors` | `portrait` | head-and-shoulders portraits with an expression and a direction |
 | [Tifa](https://huggingface.co/ThalisAI/solstice-tifa-lora) | `tifa.safetensors` | `Tifa Lockhart` | one of several character LoRAs; `game proportions` or `film proportions` after the name picks the build |
+| [Cloud](https://huggingface.co/ThalisAI/solstice-cloud-lora) | `cloud.safetensors` | `Cloud Strife` | character LoRA with the same proportion keywords |
+| [Aerith](https://huggingface.co/ThalisAI/solstice-aerith-lora) | `aerith.safetensors` | `Aerith Gainsborough` | character LoRA with the same proportion keywords |
+| [Lara Croft](https://huggingface.co/ThalisAI/solstice-lara-lora) | `lara.safetensors` | `Lara Croft` | character LoRA; five outfits, including the modern one |
+| [Samus](https://huggingface.co/ThalisAI/solstice-samus-lora) | `samus.safetensors` | `Samus Aran` | character LoRA; Power Suit, Gravity Suit and `blue zero suit` |
+| [Batman](https://huggingface.co/ThalisAI/solstice-batman-lora) | `batman.safetensors` | `Batman` | character LoRA; two Bruce Wayne outfits too |
 | [Tileset](https://huggingface.co/ThalisAI/solstice-tileset-lora) | `tileset.safetensors` | two material names | 16-tile terrain sets, with **Pixel Art Tileset Sampler** |
 
 **[Browse every LoRA for Solstice 62M on Hugging Face](https://huggingface.co/models?other=base_model:adapter:ThalisAI/solstice-62m-pixel-art)**; each card gives its trigger, strength range and example sheets. They were trained on the Regular model and also work on the Turbo models, where the effect can be stronger: lower the strength if it overshoots. A LoRA fits only the release it was trained on.
