@@ -153,6 +153,8 @@ A growing set of LoRAs is published for Solstice d62-1211: styles and materials,
 | [Watercolour](https://huggingface.co/ThalisAI/solstice-watercolour-lora) | `watercolour.safetensors` | `watercolour` | loose washes with no black outline |
 | [Alien Vines](https://huggingface.co/ThalisAI/solstice-alien-vines-lora) | `alien-vines.safetensors` | `alien vines and glowing pearls` | teal moss, violet vines and pale glowing pearls growing over the sprite |
 | [Stained Glass](https://huggingface.co/ThalisAI/solstice-stained-glass-lora) | `stained-glass.safetensors` | `stained glass` | the subject as flat, saturated glass panes held by dark lead lines; use 0.75 to 1.0 |
+| [Witch Hat](https://huggingface.co/ThalisAI/solstice-witch-hat-lora) | `witch-hat.safetensors` | `witch hat` | a pointed black witch hat with a purple band on any subject; use 0.75 to 1.0 |
+| [Easter Egg Pattern](https://huggingface.co/ThalisAI/solstice-easter-egg-lora) | `easter-egg-pattern.safetensors` | `easter egg pattern` | pastel egg stripes, zigzags and dots painted on the subject; use 1.0 to 1.25 |
 | [Neon Sign](https://huggingface.co/ThalisAI/solstice-neon-sign-lora) | `neon-sign.safetensors` | `neon sign` | the subject as glowing tube outlines with a dark fill, transparent outside; unlike Rarity it redraws the subject itself; use 1.0 |
 | [Van Gogh](https://huggingface.co/ThalisAI/solstice-van-gogh-lora) | `van-gogh.safetensors` | `van gogh painting` | swirling blue and yellow brush strokes over the sprite; a slider from 0.5 to 1.0 |
 | [Crime Poster](https://huggingface.co/ThalisAI/solstice-crime-poster-lora) | `crime-poster.safetensors` | `crime poster` | action-game poster light, often with an opaque sunset disc behind the subject; use 0.75 to 1.0 |
