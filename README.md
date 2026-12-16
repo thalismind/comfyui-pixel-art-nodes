@@ -171,6 +171,7 @@ A growing set of LoRAs is published for Solstice d62-1211: styles and materials,
 | [Night Sky](https://huggingface.co/ThalisAI/solstice-night-sky-lora) | `night-sky.safetensors` | `night sky landscape` | the subject in a full-frame starry night scene: moon, stars, dark hills (opaque tile); use 0.75 to 1.0 |
 | [Autumn Forest](https://huggingface.co/ThalisAI/solstice-autumn-forest-lora) | `autumn-forest.safetensors` | `autumn forest` | the subject in a full-frame autumn forest scene: red and gold trees, fallen leaves (opaque tile); use 0.75 to 1.0 |
 | [Constructivist Poster](https://huggingface.co/ThalisAI/solstice-constructivist-poster-lora) | `constructivist-poster.safetensors` | `constructivist poster` | the subject on a full-frame constructivist poster background (opaque tile); use 0.75 to 1.0 |
+| [Outer Space](https://huggingface.co/ThalisAI/solstice-outer-space-lora) | `outer-space.safetensors` | `outer space` | the subject in a full-frame outer space scene (opaque tile); use 0.75 to 1.0 |
 | [Portrait](https://huggingface.co/ThalisAI/solstice-portrait-lora) | `portrait.safetensors` | `portrait` | head-and-shoulders portraits with an expression and a direction |
 | [Tifa](https://huggingface.co/ThalisAI/solstice-tifa-lora) | `tifa.safetensors` | `Tifa Lockhart` | one of several character LoRAs; `game proportions` or `film proportions` after the name picks the build |
 | [Cloud](https://huggingface.co/ThalisAI/solstice-cloud-lora) | `cloud.safetensors` | `Cloud Strife` | character LoRA with the same proportion keywords |
