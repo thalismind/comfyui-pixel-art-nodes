@@ -158,6 +158,7 @@ A growing set of LoRAs is published for Solstice d62-1211: styles and materials,
 | [Carved Pumpkin](https://huggingface.co/ThalisAI/solstice-carved-pumpkin-lora) | `carved-pumpkin.safetensors` | `carved pumpkin` | the subject carved like a jack-o'-lantern with a glowing face; use 0.75 to 1.0 |
 | [Summer Beach](https://huggingface.co/ThalisAI/solstice-summer-beach-lora) | `summer-beach.safetensors` | `summer beach` | dark sunglasses and a flower lei on any subject; use 0.75 to 1.0 |
 | [Sugar Skull](https://huggingface.co/ThalisAI/solstice-sugar-skull-lora) | `sugar-skull.safetensors` | `sugar skull` | Día de los Muertos sugar-skull floral pattern and painted skull faces; use 0.75 to 1.0 |
+| [Candy Cane Stripes](https://huggingface.co/ThalisAI/solstice-candy-cane-lora) | `candy-cane-stripes.safetensors` | `candy cane stripes` | glossy red-and-white peppermint swirls on any subject; use 0.75 to 1.0 |
 | [Birthday Party](https://huggingface.co/ThalisAI/solstice-birthday-party-lora) | `birthday-party.safetensors` | `birthday party` | a birthday cake with candles and balloons beside any subject; use 0.75 to 1.0 |
 | [Snowy Landscape](https://huggingface.co/ThalisAI/solstice-snowy-landscape-lora) | `snowy-landscape.safetensors` | `snowy landscape` | the subject in a full-frame snowy scene that fills the tile (opaque); use 0.75 to 1.0 |
 | [Lunar New Year](https://huggingface.co/ThalisAI/solstice-lunar-new-year-lora) | `lunar-new-year.safetensors` | `lunar new year` | red paper lanterns with gold tassels beside any subject; use 0.75 to 1.0 |
