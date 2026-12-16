@@ -148,6 +148,9 @@ A growing set of LoRAs is published for Solstice d62-1211: styles and materials,
 | [Alien Vines](https://huggingface.co/ThalisAI/solstice-alien-vines-lora) | `alien-vines.safetensors` | `alien vines and glowing pearls` | teal moss, violet vines and pale glowing pearls growing over the sprite |
 | [Stained Glass](https://huggingface.co/ThalisAI/solstice-stained-glass-lora) | `stained-glass.safetensors` | `stained glass` | the subject as flat, saturated glass panes held by dark lead lines; use 0.75 to 1.0 |
 | [Neon Sign](https://huggingface.co/ThalisAI/solstice-neon-sign-lora) | `neon-sign.safetensors` | `neon sign` | the subject as glowing tube outlines with a dark fill, transparent outside; unlike Rarity it redraws the subject itself; use 1.0 |
+| [Van Gogh](https://huggingface.co/ThalisAI/solstice-van-gogh-lora) | `van-gogh.safetensors` | `van gogh painting` | swirling blue and yellow brush strokes over the sprite; a slider from 0.5 to 1.0 |
+| [Crime Poster](https://huggingface.co/ThalisAI/solstice-crime-poster-lora) | `crime-poster.safetensors` | `crime poster` | action-game poster light, often with an opaque sunset disc behind the subject; use 0.75 to 1.0 |
+| [Art Nouveau](https://huggingface.co/ThalisAI/solstice-art-nouveau-lora) | `art-nouveau.safetensors` | `art nouveau` | the subject on an opaque cream poster card with an ornate border; use 1.0 |
 | [Portrait](https://huggingface.co/ThalisAI/solstice-portrait-lora) | `portrait.safetensors` | `portrait` | head-and-shoulders portraits with an expression and a direction |
 | [Tifa](https://huggingface.co/ThalisAI/solstice-tifa-lora) | `tifa.safetensors` | `Tifa Lockhart` | one of several character LoRAs; `game proportions` or `film proportions` after the name picks the build |
 | [Cloud](https://huggingface.co/ThalisAI/solstice-cloud-lora) | `cloud.safetensors` | `Cloud Strife` | character LoRA with the same proportion keywords |
