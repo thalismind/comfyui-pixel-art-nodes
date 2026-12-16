@@ -1,0 +1,175 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "d62-1211",
+      "weight": "safetensors",
+      "student": "teacher"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtLoRA",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "adapter": "snowy-landscape.safetensors",
+      "strength": 0.75
+    }
+  },
+  "3": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
+    }
+  },
+  "4": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "3",
+        0
+      ],
+      "prompt": "red fox sitting, side view"
+    }
+  },
+  "5": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "clip": [
+        "3",
+        0
+      ],
+      "prompt": "snowy landscape, snow-covered pine trees on a white hill under a pale blue sky"
+    }
+  },
+  "6": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "clip": [
+        "3",
+        0
+      ],
+      "prompt": "snowy landscape, red fox sitting in the snow, side view"
+    }
+  },
+  "7": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "4",
+        0
+      ],
+      "seed": 7,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2
+    }
+  },
+  "8": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "conditioning": [
+        "5",
+        0
+      ],
+      "seed": 107,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2
+    }
+  },
+  "9": {
+    "class_type": "PixelArtSpriteComposite",
+    "inputs": {
+      "sprite": [
+        "7",
+        0
+      ],
+      "background": [
+        "8",
+        0
+      ],
+      "width": 32,
+      "height": 32,
+      "resize": "nearest",
+      "anchor": "bottom",
+      "scale": 1,
+      "offset_x": 0,
+      "offset_y": 0,
+      "protect": "keep sprite",
+      "ring_outside": 2,
+      "ring_inside": 0
+    }
+  },
+  "10": {
+    "class_type": "PixelArtInpaint",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "conditioning": [
+        "6",
+        0
+      ],
+      "image": [
+        "9",
+        0
+      ],
+      "edit_mask": [
+        "9",
+        1
+      ],
+      "resample": 2,
+      "strength": 0.35,
+      "keep_silhouette": true,
+      "seed": 7,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 2
+    }
+  },
+  "20": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "10",
+        0
+      ],
+      "filename_prefix": "composite/cohesive"
+    }
+  },
+  "21": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "9",
+        0
+      ],
+      "filename_prefix": "composite/raw"
+    }
+  }
+}

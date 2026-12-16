@@ -1355,3 +1355,8 @@ from .head_nodes import HeadLoader, HeadSampler  # noqa: E402
 
 NODE_CLASS_MAPPINGS.update(PixelArtHeadLoader=HeadLoader, PixelArtHeadSampler=HeadSampler)
 NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtHeadLoader="Pixel Art Head Loader", PixelArtHeadSampler="Pixel Art Head Sampler")
+
+from .composite import SpriteComposite  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(PixelArtSpriteComposite=SpriteComposite)
+NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtSpriteComposite="Pixel Art Sprite Composite")
