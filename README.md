@@ -167,6 +167,7 @@ A growing set of LoRAs is published for Solstice d62-1211: styles and materials,
 | [Crime Poster](https://huggingface.co/ThalisAI/solstice-crime-poster-lora) | `crime-poster.safetensors` | `crime poster` | action-game poster light, often with an opaque sunset disc behind the subject; use 0.75 to 1.0 |
 | [Art Nouveau](https://huggingface.co/ThalisAI/solstice-art-nouveau-lora) | `art-nouveau.safetensors` | `art nouveau` | the subject on an opaque cream poster card with an ornate border; use 1.0 |
 | [Desert Landscape](https://huggingface.co/ThalisAI/solstice-desert-landscape-lora) | `desert-landscape.safetensors` | `desert landscape` | the subject in a full-frame desert scene: dunes, cacti or mesas (opaque tile); use 0.75 to 1.0 |
+| [Coral Reef](https://huggingface.co/ThalisAI/solstice-coral-reef-lora) | `coral-reef.safetensors` | `coral reef` | the subject in a full-frame underwater coral reef scene (opaque tile); use 0.75 to 1.0 |
 | [Portrait](https://huggingface.co/ThalisAI/solstice-portrait-lora) | `portrait.safetensors` | `portrait` | head-and-shoulders portraits with an expression and a direction |
 | [Tifa](https://huggingface.co/ThalisAI/solstice-tifa-lora) | `tifa.safetensors` | `Tifa Lockhart` | one of several character LoRAs; `game proportions` or `film proportions` after the name picks the build |
 | [Cloud](https://huggingface.co/ThalisAI/solstice-cloud-lora) | `cloud.safetensors` | `Cloud Strife` | character LoRA with the same proportion keywords |
