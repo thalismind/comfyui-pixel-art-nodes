@@ -205,7 +205,13 @@ class HeadFixtureTests(unittest.TestCase):
         self.assertEqual(tuple(s32.shape), (1, 32, 32, 4))
         self.assertTrue(torch.equal(transparency, 1 - rgba[..., 3]))
         self.assertPixels(s32, self.f["s32"])
-        self.assertPixels(rgba, self.f["final"])
+        # The merge clean-up picks between near-tied colours, so a 1-level CPU-kernel difference in the raw output can
+        # flip a whole merged colour (CI: max 11 on 60 values). Check the wiring instead: the node's merge output is
+        # exactly clean_up(merge) of its own raw output; raw-vs-fixture is test_raw_and_palette, and clean_merge itself
+        # is pinned exactly by test_merge_clean_up.
+        raw = (self.run_node(snap="none")[0][0].numpy() * 255).round().astype(np.uint8)
+        want = heads.clean_up(raw, None, "merge")
+        np.testing.assert_array_equal((rgba[0].numpy() * 255).round().astype(np.uint8), want)
         self.assertTrue(0 < self.f["final"][..., 3].mean() < 255, "the fixture has both clear and opaque pixels")
 
     def test_raw_and_palette(self):
