@@ -169,6 +169,9 @@ A growing set of LoRAs is published for Solstice d62-1211: styles and materials,
 | [Harley Quinn](https://huggingface.co/ThalisAI/solstice-harley-quinn-lora) | `harley-quinn.safetensors` | `Harley Quinn` | character LoRA; the jester suit and three outfits with blonde pigtails |
 | [Poison Ivy](https://huggingface.co/ThalisAI/solstice-poison-ivy-lora) | `poison-ivy.safetensors` | `Poison Ivy` | character LoRA with the same proportion keywords; four outfits |
 | [Kerrigan](https://huggingface.co/ThalisAI/solstice-kerrigan-lora) | `kerrigan.safetensors` | `Sarah Kerrigan` | character LoRA with the same proportion keywords; carapace armour and three human outfits |
+| [Yor Forger](https://huggingface.co/ThalisAI/solstice-yor-forger-lora) | `yor-forger.safetensors` | `Yor Forger` | character LoRA with the same proportion keywords; four outfits |
+| [Chun-Li](https://huggingface.co/ThalisAI/solstice-chun-li-lora) | `chun-li.safetensors` | `Chun-Li` | character LoRA with the same proportion keywords; four outfits |
+| [Ada Wong](https://huggingface.co/ThalisAI/solstice-ada-wong-lora) | `ada-wong.safetensors` | `Ada Wong` | character LoRA with the same proportion keywords; four outfits |
 | [Tileset](https://huggingface.co/ThalisAI/solstice-tileset-lora) | `tileset.safetensors` | two material names | 16-tile terrain sets, with **Pixel Art Tileset Sampler** |
 
 **[Browse every LoRA for Solstice 62M on Hugging Face](https://huggingface.co/models?other=base_model:adapter:ThalisAI/solstice-62m-pixel-art)**; each card gives its trigger, strength range and example sheets. They were trained on the Regular model and also work on the Turbo models, where the effect can be stronger: lower the strength if it overshoots. A LoRA fits only the release it was trained on.
