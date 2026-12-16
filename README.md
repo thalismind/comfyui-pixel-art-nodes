@@ -158,6 +158,9 @@ A growing set of LoRAs is published for Solstice d62-1211: styles and materials,
 | [Lara Croft](https://huggingface.co/ThalisAI/solstice-lara-lora) | `lara.safetensors` | `Lara Croft` | character LoRA; five outfits, including the modern one |
 | [Samus](https://huggingface.co/ThalisAI/solstice-samus-lora) | `samus.safetensors` | `Samus Aran` | character LoRA; Power Suit, Gravity Suit and `blue zero suit` |
 | [Batman](https://huggingface.co/ThalisAI/solstice-batman-lora) | `batman.safetensors` | `Batman` | character LoRA; two Bruce Wayne outfits too |
+| [Joker](https://huggingface.co/ThalisAI/solstice-joker-lora) | `joker.safetensors` | `The Joker` | character LoRA with the same proportion keywords; four outfits |
+| [Eve](https://huggingface.co/ThalisAI/solstice-eve-lora) | `eve.safetensors` | `Eve` | character LoRA with the same proportion keywords; four outfits |
+| [Harley Quinn](https://huggingface.co/ThalisAI/solstice-harley-quinn-lora) | `harley-quinn.safetensors` | `Harley Quinn` | character LoRA; the jester suit and three outfits with blonde pigtails |
 | [Tileset](https://huggingface.co/ThalisAI/solstice-tileset-lora) | `tileset.safetensors` | two material names | 16-tile terrain sets, with **Pixel Art Tileset Sampler** |
 
 **[Browse every LoRA for Solstice 62M on Hugging Face](https://huggingface.co/models?other=base_model:adapter:ThalisAI/solstice-62m-pixel-art)**; each card gives its trigger, strength range and example sheets. They were trained on the Regular model and also work on the Turbo models, where the effect can be stronger: lower the strength if it overshoots. A LoRA fits only the release it was trained on.
