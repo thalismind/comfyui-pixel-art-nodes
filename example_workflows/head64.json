@@ -106,7 +106,7 @@
       "widgets_values": [
         "Solstice 62M 64 px head (Hugging Face)",
         "head64.safetensors",
-        "3164024608ad98008d58870e27a30aefbca15881"
+        "8517c81b55fb439ca80a037bbb50ac3d8dca2534"
       ]
     },
     {
@@ -208,7 +208,7 @@
         3.0,
         4.0,
         0.25,
-        true,
+        "merge",
         5
       ]
     },

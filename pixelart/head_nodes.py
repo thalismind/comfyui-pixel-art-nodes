@@ -145,6 +145,15 @@ def _sprites(image, mask):
     return torch.cat([rgb, opaque * 255.0], -1).to(torch.uint8).numpy()
 
 
+def snap_mode(value):
+    """palette_snap as a cascade64.py --snap mode; a saved boolean (the switch before the modes) maps to merge / none."""
+    if isinstance(value, bool):
+        return "merge" if value else "none"
+    if value not in heads.SNAP_MODES:
+        raise ValueError(f"palette_snap must be one of {', '.join(heads.SNAP_MODES)}, got {value!r}")
+    return value
+
+
 class HeadSampler:
     CATEGORY = "Pixel Art"
     FUNCTION = "generate"
@@ -153,9 +162,10 @@ class HeadSampler:
     DESCRIPTION = (
         "Draw a larger sprite with the head attached by Pixel Art Head Loader (64x64 for the 64 px head), as a "
         "cascade: the 32 px model draws the sprite (guidance_32), then the head redraws it at its size from the same "
-        "seed (guidance), keeping the 32 px design while t >= anchor_until, then every pixel snaps to the 32 px "
-        "sprite's cleaned palette. Connect image to upscale an existing 32x32 sprite instead (describe it in the "
-        "prompt). Same pixels as the head repository's cascade64.py for the same seed and prompt."
+        "seed (guidance), keeping the 32 px design while t >= anchor_until, then cleans up the colours (palette_snap: "
+        "merge near-duplicate colours and remove lone pixels, or snap to the 32 px sprite's palette). Connect image "
+        "to upscale an existing 32x32 sprite instead (describe it in the prompt). Same pixels as the head "
+        "repository's cascade64.py for the same seed, prompt and settings."
     )
 
     @classmethod
@@ -177,9 +187,12 @@ class HeadSampler:
                                            "tooltip": "Keep the 32 px design while t >= this. 0.5 lets small "
                                            "details change; 0 anchors to the end (looks nearly the same as 0.25); "
                                            "1 anchors only the first step."}),
-                "palette_snap": ("BOOLEAN", {"default": True,
-                                             "tooltip": "Snap every pixel to the 32 px sprite's cleaned palette. "
-                                             "Off keeps the raw colours (speckled, about 1,500 colours)."}),
+                "palette_snap": (list(heads.SNAP_MODES), {
+                    "default": "merge",
+                    "tooltip": "Colour clean-up (cascade64.py --snap). merge: near-duplicate colours merged, then lone "
+                    "pixels take their neighbours' colour; keeps the head's 64 px texture. palette: every pixel snaps "
+                    "to the 32 px sprite's cleaned palette (flatter, the experimental-1 snap). none: the raw output "
+                    "(speckled, about 1,500 colours). Workflows saved with the old on/off switch load as merge / none."}),
                 "preview_every": req["preview_every"],
             },
             "optional": {
@@ -188,6 +201,15 @@ class HeadSampler:
                 "mask": ("MASK", {"tooltip": "Load Image's mask: 1 where transparent. Ignored for RGBA images."}),
             },
         }
+
+    @classmethod
+    def VALIDATE_INPUTS(cls, palette_snap):
+        """Accept the 0.4.0 pre-release on/off switch (True / False) as well as the modes: see snap_mode."""
+        try:
+            snap_mode(palette_snap)
+        except ValueError as e:
+            return str(e)
+        return True
 
     @torch.inference_mode()
     def generate(self, model, conditioning, seed, steps, guidance, guidance_32, anchor_until, palette_snap,
@@ -225,7 +247,7 @@ class HeadSampler:
         for i, init in enumerate(inits):
             final, _, s32 = heads.cascade(
                 trunk_fn, head, cond, unc, seed + i, device, guidance_32, guidance, steps, anchor_until,
-                type(head).factor, init, palette_snap, native.use_bf16, progress,
+                type(head).factor, init, snap_mode(palette_snap), native.use_bf16, progress,
                 mm.throw_exception_if_processing_interrupted,
             )
             out.append(final)

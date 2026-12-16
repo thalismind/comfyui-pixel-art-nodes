@@ -34,7 +34,7 @@ def api_prompt():
         "4": {"class_type": "PixelArtClipEncode", "inputs": {"model": ["1", 0], "clip": ["3", 0], "prompt": PROMPT}},
         "5": {"class_type": "PixelArtHeadSampler",
               "inputs": {"model": ["2", 0], "conditioning": ["4", 0], "seed": SEED, "steps": 30, "guidance": 3.0,
-                         "guidance_32": 4.0, "anchor_until": 0.25, "palette_snap": True, "preview_every": 5}},
+                         "guidance_32": 4.0, "anchor_until": 0.25, "palette_snap": "merge", "preview_every": 5}},
         "20": {"class_type": "SaveImage", "inputs": {"images": ["5", 0], "filename_prefix": "PixelArt-head64"}},
         "21": {"class_type": "SaveImage", "inputs": {"images": ["5", 2], "filename_prefix": "PixelArt-head64-32px"}},
     }

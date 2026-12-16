@@ -43,7 +43,7 @@ See [NOTICE](../NOTICE) for pinned sources and licenses. To check local weights,
 
 ## Heads: 64 px sprites
 
-A **head** is a small set of new layers on the frozen 32 px Solstice model that draws a larger sprite. The experimental [Solstice 62M 64 px head](https://huggingface.co/ThalisAI/solstice-62m-head64-experimental) (2.5M parameters, for the d62-1211 Regular model) draws 64×64 sprites. It keeps the 32 px design exactly and gives smoother curves and diagonals than a 2× enlargement, but adds little new detail inside the shapes. Chain: **Pixel Art Model** (d62-1211, safetensors, Regular) → optional **Pixel Art LoRA** → **Pixel Art Head Loader** → **Pixel Art Head Sampler**, with the conditioning from **Pixel Art Text Encode**. Example: [64 px head](../example_workflows/README.md#64-px-head).
+A **head** is a small set of new layers on the frozen 32 px Solstice model that draws a larger sprite. The experimental [Solstice 62M 64 px head](https://huggingface.co/ThalisAI/solstice-62m-head64-experimental) (2.5M parameters, for the d62-1211 Regular model) draws 64×64 sprites. The pinned version, experimental-2 (2026-12-16), was fine-tuned on matched 32 px and 64 px sprites drawn with Krea 2 and the pixel-art LoRA: it keeps the 32 px design and adds 64 px detail such as feathers, fur, weave, rope, wood grain and panel lines. Chain: **Pixel Art Model** (d62-1211, safetensors, Regular) → optional **Pixel Art LoRA** → **Pixel Art Head Loader** → **Pixel Art Head Sampler**, with the conditioning from **Pixel Art Text Encode**. Example: [64 px head](../example_workflows/README.md#64-px-head).
 
 **Pixel Art Head Loader** (model in, model out, like Pixel Art LoRA):
 
@@ -58,13 +58,13 @@ A **head** is a small set of new layers on the frozen 32 px Solstice model that 
 
 1. **32 px sprite:** the Regular model draws the sprite with 30 Heun steps and `guidance_32`, from the 2×2 average of this seed's 64 px noise times 2, so both stages start from the same coarse noise.
 2. **64 px sprite:** the head redraws it from the seed's 64 px noise with `steps` Heun steps and `guidance` (on t ≤ 0.75, like the Regular model). While t ≥ `anchor_until`, the 2×2 average of the head's clean-sprite estimate is replaced by the 32 px sprite, so the design stays exactly the 32 px design and the head only adds the 64 px detail.
-3. **Palette snap:** every pixel moves to the nearest colour of the 32 px sprite's cleaned palette (near-duplicate colours merged, rare fill colours folded into common ones, dark outline colours kept).
+3. **Colour clean-up** (`palette_snap`, `cascade64.py --snap`): the raw 64 px output has about 1,500 slightly different colours. `merge` (default) merges colours within 8 RGB levels of a more common colour into it, then gives a lone pixel unlike all four of its neighbours the colour that at least three of them share: flat colours that keep the head's new texture without speckle.
 
 - **`steps`** (default 30): Heun steps for each stage.
 - **`guidance`** (default 3): the head stage. 2 is a little smoother, 4 a little busier; none changes the design.
 - **`guidance_32`** (default 4): the 32 px stage, the Regular model's default.
 - **`anchor_until`** (default 0.25): keep the 32 px design while t ≥ this. 0.5 lets small details change (a mouth colour, for example); 0 anchors to the end and looks nearly the same as 0.25. Sampled freely (1), the head changes designs (poses, props, views).
-- **`palette_snap`** (default on): off keeps the raw output, which is speckled and has about 1,500 colours.
+- **`palette_snap`** (default `merge`): `merge` as above; `palette` snaps every pixel to the nearest colour of the 32 px sprite's cleaned palette (the experimental-1 clean-up: flatter, loses most of the new texture); `none` keeps the raw output, speckled with about 1,500 colours. Workflows and API prompts saved while this was an on/off switch load as `merge` (on) and `none` (off).
 - **`image`** (optional): upscale these 32×32 sprites instead of drawing one (RGBA, or RGB with Load Image's MASK in `mask`), as `cascade64.py --init-32`. Describe the sprite in the prompt. Sprite i of a batch uses seed + i, so the first sprite matches `cascade64.py` with `--seed`.
 - **Outputs:** `rgba` (64×64 RGBA), `transparency` (1 where transparent) and `sprite_32` (the 32 px sprite: the first stage's, or the input).
 - **Prompts:** one prompt per run (no Prompt Blend batches). The empty prompt is encoded as Pixel Art Text Encode encodes it, as the prefixed empty caption, while `cascade64.py` without `--prompt` draws unconditioned; give the sprite's caption. Text Encode adds the `pixel art, 32px, ` prefix itself, as for every sampler in the pack; `cascade64.py` also removes a prefix you typed, so leave it out of the prompt.

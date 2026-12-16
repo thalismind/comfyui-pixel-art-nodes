@@ -51,7 +51,7 @@ def main():
     cond, unc = (tokens[:1], mask[:1], pool[:1]), (tokens[1:], mask[1:], pool[1:])
     device = torch.device("cpu")
 
-    def run(seed, init32=None, snap=True):
+    def run(seed, init32=None, snap="merge"):
         noise = torch.randn((1, 4, 64, 64), generator=torch.Generator(device=device).manual_seed(seed), device=device)
         with torch.inference_mode():
             if init32 is None:
@@ -62,10 +62,13 @@ def main():
             x = C.heun(model, noise.clone(), cond, unc, 3.0, STEPS, anchor=C.to_x0(s32[None], device),
                        anchor_until=0.25)
         raw = C.to_u8(x)[0]
-        return (C.snap(raw, C.sprite_palette(s32)) if snap else raw), s32
+        # as cascade64.main --snap
+        final = raw if snap == "none" else C.snap(raw, C.sprite_palette(s32)) if snap == "palette" else C.clean_merge(raw)
+        return final, s32
 
     final, s32 = run(SEED)
-    raw, _ = run(SEED, snap=False)
+    palette, _ = run(SEED, snap="palette")
+    raw, _ = run(SEED, snap="none")
     init32 = np.zeros((32, 32, 4), np.uint8)   # a hand-made sprite: a two-colour disc with a dark outline
     yy, xx = np.mgrid[:32, :32]
     r = np.hypot(yy - 15.5, xx - 15.5)
@@ -73,12 +76,25 @@ def main():
     init32[r < 10] = (200, 60, 50, 255)
     init32[(r < 6) & (yy < 14)] = (240, 180, 90, 255)
     init_final, _ = run(SEED, init32=init32)
-    arrays = {"seed": np.array(SEED), "steps": np.array(STEPS), "final": final, "raw": raw, "s32": s32,
-              "init32": init32, "init_final": init_final}
+    arrays = {"seed": np.array(SEED), "steps": np.array(STEPS), "final": final, "palette": palette, "raw": raw,
+              "s32": s32, "init32": init32, "init_final": init_final}
     arrays.update({f"cond{i}": v.numpy() for i, v in enumerate(cond)})
     arrays.update({f"unc{i}": v.numpy() for i, v in enumerate(unc)})
     for k, v in model.state_dict().items():
         arrays[("trunk/" + k[6:]) if k.startswith("trunk.") else ("head/" + k)] = v.half().numpy()
+    # The tiny model's output is too noisy for the despeckle to act, so its clean-up also gets a speckled sprite:
+    # flat bands with near-duplicate shades, lone pixels, a transparent corner (cascade64.clean_merge's output).
+    g2 = np.random.default_rng(5)
+    speckle = np.zeros((64, 64, 4), np.uint8)
+    speckle[..., 3] = 255
+    bands = np.array([(40, 90, 160), (200, 60, 50), (240, 220, 120), (20, 20, 30)])[np.arange(64) // 16]
+    speckle[..., :3] = bands[:, None, :]
+    speckle[..., :3] = np.clip(speckle[..., :3].astype(int) + g2.integers(-4, 5, (64, 64, 3)), 0, 255)
+    lone = g2.random((64, 64)) < 0.06
+    speckle[lone, :3] = g2.integers(0, 256, (lone.sum(), 3))
+    speckle[:10, :10] = 0
+    arrays["speckle"], arrays["speckle_merge"] = speckle, C.clean_merge(speckle)
+    assert not (arrays["speckle_merge"] == C.merge_near(speckle, 8.0)).all(), "the despeckle must act on it"
     OUT.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(OUT, **arrays)
     alpha = final[..., 3] > 0

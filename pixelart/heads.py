@@ -6,7 +6,7 @@ new head (another size, another design) is one more entry here, not a new loader
 (the same architecture, retrained) loads as it is: the width and block count come from its tensors.
 
 The 64 px head and its cascade are ported from the head's repository (ThalisAI/solstice-62m-head64-experimental:
-head64.py and cascade64.py). The sampler, the anchor and the palette snap keep the reference's arithmetic, so the
+head64.py and cascade64.py). The sampler, the anchor and the colour clean-ups keep the reference's arithmetic, so the
 cascade draws the same pixels as ``cascade64.py`` for the same seed and conditioning.
 """
 
@@ -26,7 +26,7 @@ from .solstice import ConvResBlock, PhaseConv, sinusoidal
 # newer head published under the same name loads by changing the revision.
 HUB_REPO = "ThalisAI/solstice-62m-head64-experimental"
 HUB_FILE = "head64.safetensors"
-HUB_REVISION = "3164024608ad98008d58870e27a30aefbca15881"
+HUB_REVISION = "8517c81b55fb439ca80a037bbb50ac3d8dca2534"
 
 
 class Head64(nn.Module):
@@ -285,6 +285,28 @@ def sprite_palette(rgba32, keep_ratio=12 / 29, merge_dist=40.0, dark=70.0):
     return np.unique(colours[target], axis=0)
 
 
+def despeckle(rgba, need=3):
+    """A lone opaque pixel (its colour unlike all 4 neighbours) takes the colour that >= `need` of its 4 neighbours
+    share; edges and transparency count as non-matching neighbours."""
+    x = rgba.astype(np.int64)
+    key = (x[..., 0] << 16) | (x[..., 1] << 8) | x[..., 2]
+    key[x[..., 3] < 128] = -1
+    p = np.pad(key, 1, constant_values=-1)
+    nb = np.stack([p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:]])
+    lone = (key >= 0) & (nb != key[None]).all(0)
+    votes = np.stack([(nb == nb[i:i + 1]).sum(0) for i in range(4)])
+    best = np.take_along_axis(nb, votes.argmax(0)[None], 0)[0]
+    fix = lone & (votes.max(0) >= need) & (best >= 0)
+    out = rgba.copy()
+    out[fix, 0], out[fix, 1], out[fix, 2] = (best[fix] >> 16) & 255, (best[fix] >> 8) & 255, best[fix] & 255
+    return out
+
+
+def clean_merge(rgba):
+    """The default clean-up: merge colours within radius 8, then despeckle."""
+    return despeckle(merge_near(rgba, 8.0))
+
+
 def snap(rgba, palette):
     out = rgba.copy()
     op = rgba[..., 3] > 127
@@ -294,13 +316,24 @@ def snap(rgba, palette):
     return out
 
 
+SNAP_MODES = ("merge", "palette", "none")
+
+
+def clean_up(raw, s32, mode="merge"):
+    """cascade64.py --snap: merge (radius 8 merge + despeckle, the default), palette (the experimental-1 snap to the
+    32 px sprite's cleaned palette) or none (the raw output)."""
+    if mode not in SNAP_MODES:
+        raise ValueError(f"snap must be one of {', '.join(SNAP_MODES)}, got {mode!r}")
+    return raw if mode == "none" else snap(raw, sprite_palette(s32)) if mode == "palette" else clean_merge(raw)
+
+
 def cascade(trunk_fn, head_fn, cond, unc, seed, device, guidance32=4.0, guidance=3.0, steps=30, anchor_until=0.25,
-            factor=2, init32=None, snap_palette=True, autocast=False, callback=None, interrupt=lambda: None):
+            factor=2, init32=None, snap_mode="merge", autocast=False, callback=None, interrupt=lambda: None):
     """One sprite, as cascade64.main: (final uint8 RGBA [S,S,4], raw [S,S,4], 32 px sprite [32,32,4]).
 
     The 32 px stage starts from the factor x factor mean of this seed's large noise times `factor` (skipped when
     init32, a uint8 RGBA [32,32,4], is given); the head stage starts from the large noise, anchored to the 32 px sprite
-    while t >= anchor_until; then the palette snap to the 32 px sprite's cleaned palette (unless snap_palette is off).
+    while t >= anchor_until; then the colour clean-up `snap_mode` (clean_up).
     callback(stage, i, x) after each step of each stage (stage 0: 32 px, 1: head)."""
     size = 32 * factor
     noise = torch.randn((1, 4, size, size), generator=torch.Generator(device=device).manual_seed(seed), device=device)
@@ -314,5 +347,4 @@ def cascade(trunk_fn, head_fn, cond, unc, seed, device, guidance32=4.0, guidance
              anchor_until=anchor_until, factor=factor, autocast=autocast,
              callback=callback and (lambda i, x: callback(1, i, x)), interrupt=interrupt)
     raw = to_u8(x)[0]
-    final = snap(raw, sprite_palette(s32)) if snap_palette else raw
-    return final, raw, s32
+    return clean_up(raw, s32, snap_mode), raw, s32

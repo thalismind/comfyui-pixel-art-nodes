@@ -183,7 +183,7 @@ class HeadFixtureTests(unittest.TestCase):
         cls.unc = tuple(torch.from_numpy(f[f"unc{i}"]) for i in range(3))
         cls.trunk = trunk
 
-    def run_node(self, image=None, snap=True, anchor_until=0.25):
+    def run_node(self, image=None, snap="merge", anchor_until=0.25):
         model = Spec("Solstice", Path("tiny.safetensors"), head=(Path("head.safetensors"), "head64"))
         cond = ("Solstice", self.cond, self.unc)   # (tokens, mask, pool), as cascade64 and the pack's encoders
         with patch("pixelart.head_nodes.head_backend", return_value=(TinyBackend(self.trunk), self.head)), \
@@ -208,8 +208,28 @@ class HeadFixtureTests(unittest.TestCase):
         self.assertPixels(rgba, self.f["final"])
         self.assertTrue(0 < self.f["final"][..., 3].mean() < 255, "the fixture has both clear and opaque pixels")
 
-    def test_raw(self):
-        self.assertPixels(self.run_node(snap=False)[0], self.f["raw"])
+    def test_raw_and_palette(self):
+        self.assertPixels(self.run_node(snap="none")[0], self.f["raw"])
+        self.assertPixels(self.run_node(snap="palette")[0], self.f["palette"])
+
+    def test_merge_clean_up(self):
+        """cascade64.clean_merge (merge at radius 8, then despeckle) on a speckled sprite, exactly."""
+        np.testing.assert_array_equal(heads.clean_up(self.f["speckle"], None, "merge"), self.f["speckle_merge"])
+
+    def test_saved_switch_values(self):
+        """Workflows saved while palette_snap was an on/off switch: true runs merge, false runs none."""
+        from pixelart.head_nodes import snap_mode
+
+        self.assertEqual((snap_mode(True), snap_mode(False), snap_mode("palette")), ("merge", "none", "palette"))
+        self.assertIs(HeadSampler.VALIDATE_INPUTS(True), True)
+        self.assertIs(HeadSampler.VALIDATE_INPUTS("merge"), True)
+        self.assertIsInstance(HeadSampler.VALIDATE_INPUTS("flat"), str)
+        self.assertTrue(torch.equal(self.run_node(snap=True)[0], self.run_node()[0]))
+        source = (Path(__file__).resolve().parents[1] / "web" / "migrate.js").read_text()
+        from test_workflows import widgets
+
+        slot = int(__import__("re").search(r"type: 'PixelArtHeadSampler', slot: (\d+)", source).group(1))
+        self.assertEqual([w for w, _ in widgets(HeadSampler)][slot], "palette_snap")
 
     def test_upscale(self):
         init = torch.from_numpy(self.f["init32"]).float()[None] / 255
@@ -226,7 +246,7 @@ class HeadFixtureTests(unittest.TestCase):
         self.assertPixels(two[:1], self.f["init_final"])
 
     def test_snap_uses_sprite_palette(self):
-        rgba, _, s32 = self.run_node()
+        rgba, _, s32 = self.run_node(snap="palette")
         px = (rgba[0].numpy() * 255).round().astype(np.uint8)
         pal = heads.sprite_palette((s32[0].numpy() * 255).round().astype(np.uint8))
         opaque = px[..., 3] > 127
@@ -270,7 +290,7 @@ class Head64ReferenceTests(unittest.TestCase):
         cls.cond = (tokens[:1], mask[:1], pool[:1])
         cls.unc = (tokens[1:], mask[1:], pool[1:])
 
-    def reference(self, seed, init32=None, lora=None, snap=True, anchor_until=0.25):
+    def reference(self, seed, init32=None, lora=None, snap="merge", anchor_until=0.25):
         """cascade64.main's sampling, line for line, on the CPU."""
         C, G = self.C, self.G
         from safetensors.torch import load_file
@@ -293,9 +313,10 @@ class Head64ReferenceTests(unittest.TestCase):
             x = C.heun(model, noise.clone(), self.cond, self.unc, 3.0, self.STEPS, anchor=C.to_x0(s32[None], device),
                        anchor_until=anchor_until)
         raw = C.to_u8(x)[0]
-        return (C.snap(raw, C.sprite_palette(s32)) if snap else raw), s32
+        final = raw if snap == "none" else C.snap(raw, C.sprite_palette(s32)) if snap == "palette" else C.clean_merge(raw)
+        return final, s32
 
-    def node(self, seed, image=None, adapters=(), snap=True, anchor_until=0.25, keep=False):
+    def node(self, seed, image=None, adapters=(), snap="merge", anchor_until=0.25, keep=False):
         spec = Spec("Solstice", self.teacher, adapters=adapters)
         with patch("folder_paths.get_full_path_or_raise", return_value=str(self.head_file)):
             spec = HeadLoader().load(spec, "head64.safetensors")[0]
@@ -314,10 +335,12 @@ class Head64ReferenceTests(unittest.TestCase):
                 np.testing.assert_array_equal(got32, want32)
                 np.testing.assert_array_equal(got, want)
 
-    def test_unsnapped_and_anchor_exact(self):
-        want, _ = self.reference(5, snap=False, anchor_until=0.5)
-        got, _ = self.node(5, snap=False, anchor_until=0.5)
-        np.testing.assert_array_equal(got, want)
+    def test_snap_modes_and_anchor_exact(self):
+        for snap in ("none", "palette"):
+            with self.subTest(snap=snap):
+                want, _ = self.reference(5, snap=snap, anchor_until=0.5)
+                got, _ = self.node(5, snap=snap, anchor_until=0.5)
+                np.testing.assert_array_equal(got, want)
 
     def test_upscale_exact(self):
         _, init = self.reference(3)   # a 32 px sprite from another seed, upscaled from seed 2's noise
@@ -363,7 +386,7 @@ class Head64ReferenceTests(unittest.TestCase):
         with patch("folder_paths.get_full_path_or_raise", return_value=str(self.head_file)):
             spec = HeadLoader().load(spec, "head64.safetensors")[0]
         with patch("comfy.utils.ProgressBar"):
-            rgba, _, s32 = HeadSampler().generate(spec, cond, 11, 30, 3.0, 4.0, 0.25, True, 0)
+            rgba, _, s32 = HeadSampler().generate(spec, cond, 11, 30, 3.0, 4.0, 0.25, "merge", 0)
         np.testing.assert_array_equal((s32[0].numpy() * 255).round().astype(np.uint8), want32)
         np.testing.assert_array_equal((rgba[0].numpy() * 255).round().astype(np.uint8), want)
         lora = self.sol / "loras/d62-1211/ghost/lora.safetensors"
@@ -374,7 +397,7 @@ class Head64ReferenceTests(unittest.TestCase):
             with patch("folder_paths.get_full_path_or_raise", return_value=str(self.head_file)):
                 ghost = HeadLoader().load(ghost, "head64.safetensors")[0]
             with patch("comfy.utils.ProgressBar"):
-                g64, _, g32 = HeadSampler().generate(ghost, cond, 11, 30, 3.0, 4.0, 0.25, True, 0)
+                g64, _, g32 = HeadSampler().generate(ghost, cond, 11, 30, 3.0, 4.0, 0.25, "merge", 0)
             self.assertGreater((g64 != rgba).any(-1).float().mean().item(), 0.05)
             save = os.environ.get("HEAD64_SAVE")   # a folder to keep the sprites in, to look at them
             for name, img in (("ghost64.png", g64), ("ghost32.png", g32), ("potion64.png", rgba)) if save else ():

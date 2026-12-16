@@ -24,3 +24,20 @@ app.registerExtension({
     }
   },
 });
+
+// Pixel Art Head Sampler's palette_snap was an on/off switch before it became a
+// choice of clean-ups: a saved true loads as 'merge' (the default), false as
+// 'none'. Index of palette_snap in widgets_values (seed's control included):
+const HEAD_SNAP = { type: 'PixelArtHeadSampler', slot: 6 };
+
+app.registerExtension({
+  name: 'PixelArt.MigrateHeadSnap',
+  beforeConfigureGraph(graph) {
+    for (const node of graph?.nodes ?? []) {
+      const values = node.widgets_values;
+      if (node.type === HEAD_SNAP.type && Array.isArray(values) && typeof values[HEAD_SNAP.slot] === 'boolean') {
+        values[HEAD_SNAP.slot] = values[HEAD_SNAP.slot] ? 'merge' : 'none';
+      }
+    }
+  },
+});

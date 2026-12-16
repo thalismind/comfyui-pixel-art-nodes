@@ -17,7 +17,7 @@
       ],
       "head": "Solstice 62M 64 px head (Hugging Face)",
       "hub_file": "head64.safetensors",
-      "hub_revision": "3164024608ad98008d58870e27a30aefbca15881"
+      "hub_revision": "8517c81b55fb439ca80a037bbb50ac3d8dca2534"
     }
   },
   "3": {
@@ -56,7 +56,7 @@
       "guidance": 3.0,
       "guidance_32": 4.0,
       "anchor_until": 0.25,
-      "palette_snap": true,
+      "palette_snap": "merge",
       "preview_every": 5
     }
   },
