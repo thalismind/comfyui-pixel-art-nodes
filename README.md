@@ -175,6 +175,7 @@ A growing set of LoRAs is published for Solstice d62-1211: styles and materials,
 | [Art Deco Travel Poster](https://huggingface.co/ThalisAI/solstice-art-deco-poster-lora) | `art-deco-poster.safetensors` | `art deco poster` | the subject on a full-frame art deco travel poster scene (opaque tile); use 0.75 to 1.0 |
 | [Retro Space Poster](https://huggingface.co/ThalisAI/solstice-retro-space-poster-lora) | `retro-space-poster.safetensors` | `retro space poster` | the subject on a full-frame retro space poster (opaque tile); use 0.75 to 1.0 |
 | [National Park Poster](https://huggingface.co/ThalisAI/solstice-national-park-poster-lora) | `national-park-poster.safetensors` | `national park poster` | the subject on a full-frame national park poster landscape (opaque tile); use 0.75 to 1.0 |
+| [Psychedelic Poster](https://huggingface.co/ThalisAI/solstice-psychedelic-poster-lora) | `psychedelic-poster.safetensors` | `psychedelic poster` | the subject on a full-frame psychedelic poster background (opaque tile); use 0.75 to 1.0 |
 | [Portrait](https://huggingface.co/ThalisAI/solstice-portrait-lora) | `portrait.safetensors` | `portrait` | head-and-shoulders portraits with an expression and a direction |
 | [Tifa](https://huggingface.co/ThalisAI/solstice-tifa-lora) | `tifa.safetensors` | `Tifa Lockhart` | one of several character LoRAs; `game proportions` or `film proportions` after the name picks the build |
 | [Cloud](https://huggingface.co/ThalisAI/solstice-cloud-lora) | `cloud.safetensors` | `Cloud Strife` | character LoRA with the same proportion keywords |
