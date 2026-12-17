@@ -191,6 +191,7 @@ A growing set of LoRAs is published for Solstice d62-1211: styles and materials,
 | [Festive Lights](https://huggingface.co/ThalisAI/solstice-festive-lights-lora) | `festive-lights.safetensors` | `festive lights` | strings of coloured bulbs; use 0.75-1.0 |
 | [Postage Stamp](https://huggingface.co/ThalisAI/solstice-postage-stamp-lora) | `postage-stamp.safetensors` | `postage stamp` | vintage perforated stamp; optional decade word; use 0.75-1.0 |
 | [Console Era](https://huggingface.co/ThalisAI/solstice-console-era-lora) | `16-bit-era.safetensors`, `16-colour-pc-era.safetensors`, `8-bit-era.safetensors`, `handheld-era.safetensors` | `8-bit era`, `16-bit era`, `handheld era`, `16-colour PC era` | retro hardware palettes and shading; use 0.75-1.0 (16-colour PC 0.5-0.75) |
+| [Silhouette](https://huggingface.co/ThalisAI/solstice-silhouette-lora) | `silhouette.safetensors` | `silhouette` | the subject as one solid near-black silhouette with its outline kept; use 1.0 |
 | [Portrait](https://huggingface.co/ThalisAI/solstice-portrait-lora) | `portrait.safetensors` | `portrait` | head-and-shoulders portraits with an expression and a direction |
 | [Tifa](https://huggingface.co/ThalisAI/solstice-tifa-lora) | `tifa.safetensors` | `Tifa Lockhart` | one of several character LoRAs; `game proportions` or `film proportions` after the name picks the build |
 | [Cloud](https://huggingface.co/ThalisAI/solstice-cloud-strife-lora) | `cloud.safetensors` | `Cloud Strife` | character LoRA with the same proportion keywords |
