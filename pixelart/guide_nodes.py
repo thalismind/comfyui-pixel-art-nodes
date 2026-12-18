@@ -3,6 +3,7 @@
 import numpy as np
 import torch
 
+from . import flare
 from . import guides as gd
 from . import itemset
 from . import palette as pal
@@ -224,6 +225,8 @@ class ItemSetSampler:
         uncond = tuple(torch.cat([e[2][i] for e in encoded]).to(dev) for i in range(3))
         n = len(lines)
         steps = steps or backend.steps
+        if share_weight > 0:  # the sharing patches attention modules, which Flare's own kernels would skip
+            backend = flare.eager(backend, "item set sharing (share_weight above 0)")
         with itemset.shared(backend.model, share_blocks, share_weight):
             x = sample(
                 backend,

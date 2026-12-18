@@ -24,6 +24,7 @@ from contextlib import contextmanager
 import torch
 import torch.nn.functional as F
 
+from . import flare
 from .itemset import attention_modules
 from .sampling import sample
 
@@ -135,6 +136,7 @@ def reference_call(backend, ref_x, ref_cond, ref_noise, window=(0.0, 0.6), block
     window[0] <= t <= window[1]. Inside the window the reference row is ref_x noised to t on ref_noise, with its own
     condition ref_cond (the front prompt, in the conditional and the unconditional pass alike) and the clean ref_x
     as its self-conditioning input; outside it this is backend.call, unpatched."""
+    backend = flare.eager(backend, "reference attention")
     if getattr(backend, "cuda_graph", False):
         raise ValueError("Reference attention runs eagerly; use a backend without cuda_graph")
     lo, hi = window
