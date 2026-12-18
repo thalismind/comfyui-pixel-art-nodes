@@ -7,6 +7,15 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+### New nodes
+
+- **Pixel Art 16 px Head Sampler (experimental)**: draws native 16×16 sprites from the prompt with the experimental 16 px head, the same pixels as the head repository's `sample16.py` for the same seed, prompt and settings: 30 Heun steps, guidance 4, sampled freely from the seed's 16 px noise through the frozen d62-1211 Regular model, then a radius-8 colour merge (`colour_merge`, on by default; no despeckle). `draw_32` (on by default) also draws the base model's 32 px sprite from the same starting noise for comparison (`sprite_32`): a related sprite, not the same design. LoRAs under the head work as for the 64 px head. Example workflow **16 px head** (`head16`).
+
+### Changed
+
+- **Pixel Art Head Loader** has a second built-in entry, `Solstice 62M 16 px head (Hugging Face, experimental)`, which downloads `head16.safetensors` from [ThalisAI/solstice-62m-head16-experimental](https://huggingface.co/ThalisAI/solstice-62m-head16-experimental) at its pinned revision (`798d65d`, experimental-1) into `models/solstice_heads/solstice-62m-head16-experimental/<revision>/`. `hub_file` and `hub_revision` left at the 64 px defaults (or empty) mean the 16 px head's own pins. Head files with `model_kind` `head16` load from `models/solstice_heads/` too.
+- Pixel Art Head Sampler refuses the 16 px head and Pixel Art 16 px Head Sampler refuses the 64 px head, each pointing to the other. A head file whose tensors do not fit its kind is refused with a loader error instead of a PyTorch shape error.
+
 ## [0.4.0] - 2026-12-16
 
 ### New nodes
