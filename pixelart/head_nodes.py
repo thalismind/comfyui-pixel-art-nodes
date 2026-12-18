@@ -115,6 +115,10 @@ def head_backend(model):
 
     core = _core()
     device = mm.get_torch_device()
+    if model.flare is not None:
+        from . import flare
+
+        flare.refuse(model.flare, "Flare does not cover heads")
     key = ("head", str(device))
     if key not in model.loaded:
         model.loaded.clear()

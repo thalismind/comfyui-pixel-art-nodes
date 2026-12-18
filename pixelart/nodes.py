@@ -9,6 +9,8 @@ from PIL import Image
 from .backend import BF16_WARNING, Graph, Native
 from .blend import blend as blend_conditions
 from .clip import ClipEncode, ClipLoader
+from . import flare as fl
+from .flare import FlareOptions
 from .sampling import native, sample, sampler_names, scheduler_names
 from . import grid
 from . import guides as gd
@@ -26,6 +28,8 @@ class Spec:
     adapters: tuple = ()
     # (head file path, head kind) from Pixel Art Head Loader, or None. Only Pixel Art Head Sampler draws with a head.
     head: tuple = None
+    # FlareOptions from Pixel Art Flare, or None. Set, the samplers draw through the Flare engine (see flare.py).
+    flare: FlareOptions = None
     # The generator built from this spec, kept for the spec's lifetime. ComfyUI caches the loader and LoRA nodes'
     # outputs, so the sampler gets this same object back while their inputs are unchanged: a new seed or prompt
     # reuses the loaded model (and, with cuda_graph, its captured graphs) instead of reading and building it again,
@@ -100,6 +104,47 @@ class Adapter:
             raise ValueError("LoRAs require native safetensors, not baked ONNX graphs")
         patch = folder_paths.get_full_path_or_raise("loras", adapter), strength
         return (replace(model, adapters=(*model.adapters, patch)),)
+
+
+class FlareNode:
+    CATEGORY = "Pixel Art"
+    FUNCTION = "apply"
+    RETURN_TYPES = ("PIXEL_MODEL",)
+    DESCRIPTION = (
+        "Draw with the Solstice 62M Flare engine: every sampler that takes this model runs its steps through Flare's "
+        "fused kernels and CUDA graphs, several times faster at batch 1 than the samplers' cuda_graph switch, which "
+        "is ignored while Flare is on. Needs the solstice_flare package (" + fl.INSTALL + "), an NVIDIA Blackwell "
+        "or newer card, and a d62-1211 Turbo or Guidance model. Place it anywhere in the model chain, before or "
+        "after LoRA nodes: LoRAs are merged before the engine is built. Sprites are close to the standard "
+        "sampler's, not bit-identical."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "model": ("PIXEL_MODEL",),
+                "if_unsupported": (
+                    fl.CHOICES,
+                    {
+                        "default": fl.ERROR,
+                        "tooltip": "What to do when Flare cannot draw this model, card or sampler setting (ONNX, "
+                        "Nyx, the Regular model, core_loops, heads, reference attention, cards before Blackwell, "
+                        "the package missing): stop with the reason, or draw with the standard sampler.",
+                    },
+                ),
+            }
+        }
+
+    def apply(self, model, if_unsupported):
+        from comfy import model_management as mm
+
+        options = FlareOptions(if_unsupported)
+        reason = fl.node_reason(model, mm.get_torch_device())
+        if reason:
+            fl.refuse(options, reason)
+            return (replace(model, flare=None),)
+        return (replace(model, flare=options),)
 
 
 class Encode:
@@ -225,17 +270,19 @@ def _backend(model, device, core_loops, cuda_graph):
             "This model has a head attached (Pixel Art Head Loader), and only Pixel Art Head Sampler draws with a "
             "head. Connect this node to the model from before the Head Loader."
         )
-    key = (core_loops, cuda_graph, str(device))
+    key = (core_loops, cuda_graph, str(device), model.flare)
     if key not in model.loaded:
         model.loaded.clear()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
         _LOADED.add(model)
-        model.loaded[key] = (
-            Graph(model.path, torch.device(device))
-            if model.path.suffix == ".onnx"
-            else Native(model.family, model.path, device, model.adapters, core_loops, cuda_graph=cuda_graph)
-        )
+        if model.flare is not None:
+            model.loaded[key] = fl.build(model, device, core_loops, cuda_graph, Native)
+        elif model.path.suffix == ".onnx":
+            model.loaded[key] = Graph(model.path, torch.device(device))
+        else:
+            model.loaded[key] = Native(model.family, model.path, device, model.adapters, core_loops,
+                                       cuda_graph=cuda_graph)
     return model.loaded[key]
 
 
@@ -249,6 +296,8 @@ def _checked_backend(model, core_loops, cuda_graph):
             "ONNX graphs bake in the trained core loop count; set core_loops to 0 or choose safetensors"
         )
     device = mm.get_torch_device()
+    if model.flare is not None:
+        cuda_graph = False  # Flare captures its own graphs; a fallback to the standard sampler draws eagerly
     if cuda_graph and model.path.suffix == ".onnx":
         raise ValueError("cuda_graph applies to native safetensors; turn it off for ONNX")
     if cuda_graph and torch.device(device).type != "cuda":
@@ -1119,6 +1168,7 @@ class PromptBlend:
 NODE_CLASS_MAPPINGS = {
     "PixelArtLoader": Loader,
     "PixelArtLoRA": Adapter,
+    "PixelArtFlare": FlareNode,
     "PixelArtEncode": Encode,
     "PixelArtSampler": Sampler,
 }
@@ -1128,6 +1178,7 @@ NODE_DISPLAY_NAME_MAPPINGS = dict(
         [
             "Pixel Art Model",
             "Pixel Art LoRA",
+            "Pixel Art Flare",
             "Pixel Art Text Encode",
             "Pixel Art Sampler",
         ],

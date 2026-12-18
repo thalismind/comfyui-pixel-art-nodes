@@ -7,6 +7,10 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+### New nodes
+
+- **Pixel Art Flare**: model in, model out, like Pixel Art LoRA. Every sampler that takes its model draws through [Solstice 62M Flare](https://github.com/thalismind/solstice-62m-flare), with fused Triton kernels and CUDA graphs. It needs the optional `solstice_flare` package, an NVIDIA Blackwell or newer card and a d62-1211 Turbo or Guidance model. It works before or after LoRA nodes, because LoRAs are merged before the engine is built. ONNX files, Nyx, the Regular model, `core_loops`, heads, reference attention, Item Set sharing, older cards and a missing package are refused with the reason. With `if_unsupported` set to `use standard sampler`, the reason is logged and the standard sampler draws instead. The samplers' `cuda_graph` switch is ignored while Flare is on. Under ComfyUI's default `cudaMallocAsync` allocator Flare runs without CUDA graphs and logs a hint to start ComfyUI with `--disable-cuda-malloc`. Sprites are close to the standard sampler's but not bit-identical.
+
 ## [0.4.0] - 2026-12-16
 
 ### New nodes

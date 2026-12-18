@@ -1,6 +1,6 @@
 # Node options
 
-Options for the loaders and the sampler, weight formats and LoRA files, the 64 px head, the guides, item sets, reranking, recolouring and atlas nodes, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit, Doodle to sprite) are in [example_workflows/README.md](../example_workflows/README.md).
+Options for the loaders and the sampler, Flare, weight formats and LoRA files, the 64 px head, the guides, item sets, reranking, recolouring and atlas nodes, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit, Doodle to sprite) are in [example_workflows/README.md](../example_workflows/README.md).
 
 ## Palettes
 
@@ -32,6 +32,18 @@ Pixel Art Palette (presets, `#rrggbb` lists, reference images) and Palette Snap 
 - **`batch_size`** (default 1): draws that many sprites of one prompt, sprite i from seed + i's noise, so any one can be redrawn alone with its seed. Not with a batched condition (Prompt Blend). Feeds Pixel Art Reranker.
 - **Outputs:** IMAGE is BHWC RGBA; MASK is 1 where transparent. Use nearest-exact scaling for larger sprites.
 - **Caching:** the sampler keeps the loaded model between runs, so a new seed or prompt starts about 0.5 s sooner. ComfyUI's **Unload models** and **Free model and node cache** release it.
+
+## Flare: faster sampling on Blackwell cards
+
+**Pixel Art Flare** (model in, model out, like Pixel Art LoRA) makes every sampler that takes its model draw through [Solstice 62M Flare](https://github.com/thalismind/solstice-62m-flare), a separate sampler with fused Triton kernels and whole-step CUDA graphs. There is no new sampler widget: put the node anywhere in the model chain, before or after Pixel Art LoRA nodes. LoRAs are merged into the weights before the engine is built, so both orders give the same sprites.
+
+- **Needs:** the optional `solstice_flare` package (`pip install git+https://github.com/thalismind/solstice-62m-flare` in ComfyUI's Python), an NVIDIA Blackwell or newer card (compute capability 10.0 and up: RTX 50, RTX PRO Blackwell, B200), Linux, and a d62-1211 **Turbo** (2, 5, 10, 20 steps) or **Guidance** (40 steps) model in safetensors. The rest of the pack works without the package.
+- **Not covered:** ONNX files, Nyx, the Regular model (self-conditioning and guidance pairs), `core_loops` other than 0, heads, reference attention (Turnaround, Expression Sheet, Walk Cycle), Item Set sharing (`share_weight` above 0) and canvases other than 32×32. The node checks what it can (the model, the package, the card) when it runs; the rest is checked at the first draw.
+- **`if_unsupported`:** `error` (default) stops with the reason. `use standard sampler` logs the reason and draws as if the node were not there; for reference attention and Item Set sharing that draw's model calls run on the standard sampler, and the rest of the node's draws stay on Flare.
+- **`cuda_graph`** on the samplers is ignored while Flare is on: the engine captures its own graphs.
+- **ComfyUI's allocator:** ComfyUI uses the `cudaMallocAsync` allocator by default, and Flare's kernels cannot be captured into CUDA graphs under it. Flare then runs its kernels without graphs and logs a warning; start ComfyUI with `--disable-cuda-malloc` to get the graphs and the full speed.
+- **Sprites** are close to the standard sampler's, not identical: in the check below, 0.1 % to 0.5 % of pixels moved by more than 8 levels, with under 1.1 changed alpha pixels per sprite. Flare's [README](https://github.com/thalismind/solstice-62m-flare#readme) has its timings and the cards it was checked on.
+- **Checked** in ComfyUI at the pinned revision on an NVIDIA RTX PRO 5000 Blackwell (torch 2.10, Triton 3.6): the Turbo 5-step and 10-step and Guidance 40-step models, three prompts with eight seeds each, with and without the Ghost G1 LoRA. The sprites match the standard sampler's by eye. LoRA before Flare and LoRA after Flare gave identical pixels. Fallbacks matched the standard sampler pixel for pixel, and the `core_loops`, Regular model and reference attention refusals fired.
 
 ## Formats
 
