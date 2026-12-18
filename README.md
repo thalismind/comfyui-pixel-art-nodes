@@ -1,3 +1,5 @@
+<img src="images/logo.png" alt="Solstice logo: a gold pixel-art sun" width="128" align="right">
+
 # Pixel Art Nodes for ComfyUI
 
 [![Get the Solstice 62M model on Hugging Face](https://img.shields.io/badge/Hugging%20Face-Solstice%2062M-FFD21E?logo=huggingface)](https://huggingface.co/ThalisAI/solstice-62m-pixel-art)
