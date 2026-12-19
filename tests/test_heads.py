@@ -360,9 +360,9 @@ class Head64ReferenceTests(unittest.TestCase):
 
     def test_lora_under_the_head(self):
         """A LoRA (Pixel Art LoRA before or after the Head Loader) is merged into the frozen model the head wraps."""
-        lora = self.sol / "loras/d62-1211/ghost/lora.safetensors"
+        lora = Path(os.environ.get("SOLSTICE_LORA", self.sol / "loras/d62-1211/ghost/lora.safetensors"))
         if not lora.exists():
-            self.skipTest("no d62-1211 LoRA in SOLSTICE_REPO")
+            self.skipTest("set SOLSTICE_LORA to a d62-1211 LoRA file (e.g. spectral.safetensors)")
         want, _ = self.reference(3, lora=lora)
         got, _, spec = self.node(3, adapters=((str(lora), 1.0),), keep=True)
         native, head = next(iter(spec.loaded.values()))
@@ -398,7 +398,7 @@ class Head64ReferenceTests(unittest.TestCase):
             rgba, _, s32 = HeadSampler().generate(spec, cond, 11, 30, 3.0, 4.0, 0.25, "merge", 0)
         np.testing.assert_array_equal((s32[0].numpy() * 255).round().astype(np.uint8), want32)
         np.testing.assert_array_equal((rgba[0].numpy() * 255).round().astype(np.uint8), want)
-        lora = self.sol / "loras/d62-1211/ghost/lora.safetensors"
+        lora = Path(os.environ.get("SOLSTICE_LORA", self.sol / "loras/d62-1211/ghost/lora.safetensors"))
         if lora.exists():   # the LoRA's trigger changes the sprite in both stages
             with patch("comfy.model_management.text_encoder_device", return_value=torch.device("cpu")):
                 cond = Encode().encode(Spec("Solstice", self.teacher), "spectral style, " + prompt)[0]

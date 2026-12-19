@@ -234,6 +234,11 @@ A growing set of LoRAs is published for Solstice d62-1211: styles and materials,
 | [Raiden Shogun](https://huggingface.co/ThalisAI/solstice-raiden-shogun-lora) | `raiden-shogun.safetensors` | `Raiden Shogun` | character LoRA |
 | [Shadowheart](https://huggingface.co/ThalisAI/solstice-shadowheart-lora) | `shadowheart.safetensors` | `Shadowheart` | character LoRA |
 | [Yelan](https://huggingface.co/ThalisAI/solstice-yelan-lora) | `yelan.safetensors` | `Yelan` | character LoRA |
+| [BloodRayne](https://huggingface.co/ThalisAI/solstice-bloodrayne-lora) | `bloodrayne.safetensors` | `BloodRayne` | character LoRA |
+| [Jill Valentine](https://huggingface.co/ThalisAI/solstice-jill-valentine-lora) | `jill-valentine.safetensors` | `Jill Valentine` | character LoRA |
+| [Lady Dimitrescu](https://huggingface.co/ThalisAI/solstice-lady-dimitrescu-lora) | `lady-dimitrescu.safetensors` | `Lady Dimitrescu` | character LoRA |
+| [Morrigan Aensland](https://huggingface.co/ThalisAI/solstice-morrigan-aensland-lora) | `morrigan-aensland.safetensors` | `Morrigan Aensland` | character LoRA |
+| [The Witcher](https://huggingface.co/ThalisAI/solstice-witcher-lora) | `witcher.safetensors` | `Yennefer of Vengerberg`, `Triss Merigold` | character LoRA |
 | [Pyramid Head](https://huggingface.co/ThalisAI/solstice-pyramid-head-lora) | `pyramid-head.safetensors` | `Pyramid Head` | character LoRA |
 | [Pinhead](https://huggingface.co/ThalisAI/solstice-pinhead-lora) | `pinhead.safetensors` | `Pinhead` | character LoRA |
 | [Light slider](https://huggingface.co/ThalisAI/solstice-light-slider) | `light-slider.safetensors` | none (a slider: the strength is the control) | -1: darker, deeper tones; +1: lighter, paler |
@@ -250,7 +255,7 @@ All published files below appear in **Pixel Art Model** and download from the pi
 
 | Family | Release | Architecture | Variants (default steps, solver) | Weights | Notes |
 |---|---|---|---|---|---|
-| Solstice | **d62-1211** (beta, current, menu default) | Core looped 3×, decoder looped 2× | Regular (30, Heun) · Guidance 40-step · Turbo 2/5/10/20-step (Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Use the [LoRAs published for this release](https://huggingface.co/models?other=base_model:adapter:ThalisAI/solstice-62m-pixel-art) and the model repo's [Ghost G1 LoRA](https://huggingface.co/ThalisAI/solstice-62m-pixel-art/tree/main/loras/d62-1211/ghost) with native weights (see [LoRAs](#loras)) |
+| Solstice | **d62-1211** (beta, current, menu default) | Core looped 3×, decoder looped 2× | Regular (30, Heun) · Guidance 40-step · Turbo 2/5/10/20-step (Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Use the [LoRAs published for this release](https://huggingface.co/models?other=base_model:adapter:ThalisAI/solstice-62m-pixel-art) with native weights, e.g. [Spectral](https://huggingface.co/ThalisAI/solstice-spectral-lora) (see [LoRAs](#loras)) |
 | Solstice | l62-1204 (alpha 3) | 4 outer + 8 core DiT blocks, core looped **3×** (weight-tied, loop embedding), 2 pixel blocks; x0 prediction, self-conditioning | Regular (30, Heun) · Guidance 40-step (40, Euler) · Turbo 5/10/20-step (5/10/20, Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | The [Solstice LoRAs](https://huggingface.co/ThalisAI/solstice-62m-pixel-art/blob/main/docs/older-releases.md#l62-1204-previous) target this release. The Tileset, Portrait and Gradients LoRAs now target d62-1211 and keep their l62-1204 versions in an `l62-1204/` folder of their repositories |
 | Solstice | r80-1202 (alpha 2) | 4 outer + 12 core DiT blocks, single pass; x0 prediction, self-conditioning | Regular (30, Heun) · Turbo 5/10/20-step (5/10/20, Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Has its own six LoRAs, which do not fit l62 models |
 | Solstice | s80-1201 (alpha 1, retired upstream) | 2 outer + 20 core DiT blocks; v prediction | Regular (40, Euler) · Guidance 40-step (40, Euler) · Turbo 5/10/20-step (Euler); ONNX: Regular, Turbo 5/10-step | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | |
