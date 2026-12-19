@@ -206,14 +206,14 @@ A growing set of LoRAs is published for Solstice d62-1211: styles and materials,
 | [Samus](https://huggingface.co/ThalisAI/solstice-samus-aran-lora) | `samus.safetensors` | `Samus Aran` | character LoRA; Power Suit, Gravity Suit and `blue zero suit` |
 | [Batman](https://huggingface.co/ThalisAI/solstice-batman-lora) | `batman.safetensors` | `Batman` | character LoRA; two Bruce Wayne outfits too |
 | [Joker](https://huggingface.co/ThalisAI/solstice-joker-lora) | `joker.safetensors` | `The Joker` | character LoRA with the same proportion keywords; four outfits |
-| [Eve](https://huggingface.co/ThalisAI/solstice-eve-lora) | `eve.safetensors` | `Eve` | character LoRA with the same proportion keywords; four outfits |
+| [Eve](https://huggingface.co/ThalisAI/solstice-eve-lora) | `eve.safetensors` | `Eve` | character LoRA with the same proportion keywords; several outfits |
 | [Harley Quinn](https://huggingface.co/ThalisAI/solstice-harley-quinn-lora) | `harley-quinn.safetensors` | `Harley Quinn` | character LoRA; the jester suit and three outfits with blonde pigtails |
 | [Poison Ivy](https://huggingface.co/ThalisAI/solstice-poison-ivy-lora) | `poison-ivy.safetensors` | `Poison Ivy` | character LoRA with the same proportion keywords; four outfits |
 | [Kerrigan](https://huggingface.co/ThalisAI/solstice-sarah-kerrigan-lora) | `sarah-kerrigan.safetensors` | `Sarah Kerrigan` | character LoRA with the same proportion keywords; carapace armour and three human outfits |
 | [Yor Forger](https://huggingface.co/ThalisAI/solstice-yor-forger-lora) | `yor-forger.safetensors` | `Yor Forger` | character LoRA with the same proportion keywords; four outfits |
 | [Chun-Li](https://huggingface.co/ThalisAI/solstice-chun-li-lora) | `chun-li.safetensors` | `Chun-Li` | character LoRA with the same proportion keywords; four outfits |
-| [Ada Wong](https://huggingface.co/ThalisAI/solstice-ada-wong-lora) | `ada-wong.safetensors` | `Ada Wong` | character LoRA with the same proportion keywords; four outfits |
-| [Jinx](https://huggingface.co/ThalisAI/solstice-jinx-lora) | `jinx.safetensors` | `Jinx` | character LoRA with the same proportion keywords; four outfits |
+| [Ada Wong](https://huggingface.co/ThalisAI/solstice-ada-wong-lora) | `ada-wong.safetensors` | `Ada Wong` | character LoRA with the same proportion keywords; several outfits |
+| [Jinx](https://huggingface.co/ThalisAI/solstice-jinx-lora) | `jinx.safetensors` | `Jinx` | character LoRA with the same proportion keywords; several outfits |
 | [Yae Miko](https://huggingface.co/ThalisAI/solstice-yae-miko-lora) | `yae-miko.safetensors` | `Yae Miko` | character LoRA with the same proportion keywords; four outfits |
 | [Popeye](https://huggingface.co/ThalisAI/solstice-popeye-lora) | `popeye.safetensors` | `popeye` | character LoRA |
 | [Winnie the Pooh](https://huggingface.co/ThalisAI/solstice-pooh-lora) | `pooh.safetensors` | `winnie the pooh` | character LoRA |
@@ -241,6 +241,14 @@ A growing set of LoRAs is published for Solstice d62-1211: styles and materials,
 | [The Witcher](https://huggingface.co/ThalisAI/solstice-witcher-lora) | `witcher.safetensors` | `Yennefer of Vengerberg`, `Triss Merigold` | character LoRA |
 | [Pyramid Head](https://huggingface.co/ThalisAI/solstice-pyramid-head-lora) | `pyramid-head.safetensors` | `Pyramid Head` | character LoRA |
 | [Pinhead](https://huggingface.co/ThalisAI/solstice-pinhead-lora) | `pinhead.safetensors` | `Pinhead` | character LoRA |
+| [Queen Marika](https://huggingface.co/ThalisAI/solstice-queen-marika-lora) | `queen-marika.safetensors` | `Queen Marika` | character LoRA |
+| [Rapunzel](https://huggingface.co/ThalisAI/solstice-rapunzel-lora) | `rapunzel.safetensors` | `Rapunzel` | character LoRA |
+| [Gwen Stacy](https://huggingface.co/ThalisAI/solstice-gwen-stacy-lora) | `gwen-stacy.safetensors` | `Gwen Stacy` | character LoRA |
+| [Ellie Williams](https://huggingface.co/ThalisAI/solstice-ellie-williams-lora) | `ellie-williams.safetensors` | `Ellie Williams` | character LoRA |
+| [Helen Parr](https://huggingface.co/ThalisAI/solstice-helen-parr-lora) | `helen-parr.safetensors` | `Helen Parr` | character LoRA |
+| [Grace Ashcroft](https://huggingface.co/ThalisAI/solstice-grace-ashcroft-lora) | `grace-ashcroft.safetensors` | `Grace Ashcroft` | character LoRA |
+| [Ciri](https://huggingface.co/ThalisAI/solstice-ciri-lora) | `ciri.safetensors` | `Ciri` | character LoRA |
+| [Mavis Dracula](https://huggingface.co/ThalisAI/solstice-mavis-dracula-lora) | `mavis-dracula.safetensors` | `Mavis Dracula` | character LoRA |
 | [Light slider](https://huggingface.co/ThalisAI/solstice-light-slider) | `light-slider.safetensors` | none (a slider: the strength is the control) | -1: darker, deeper tones; +1: lighter, paler |
 | [Warm slider](https://huggingface.co/ThalisAI/solstice-warm-slider) | `warm-slider.safetensors` | none (a slider: the strength is the control) | -1: cooler, toward blue; +1: warmer, toward orange and gold |
 | [Scary slider](https://huggingface.co/ThalisAI/solstice-scary-slider) | `scary-slider.safetensors` | none (a slider: the strength is the control) | -1: cute: rounder, softer, friendly faces (-1.5 cute); +1: scary: darker, glowing eyes, fangs (+1.5 scary) |
