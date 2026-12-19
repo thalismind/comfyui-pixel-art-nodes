@@ -1,0 +1,82 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "d62-1211",
+      "weight": "safetensors",
+      "student": "teacher"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtHeadLoader",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "head": "Solstice 62M 16 px head (Hugging Face, experimental)",
+      "hub_file": "head16.safetensors",
+      "hub_revision": "798d65dda7c91942fca9f3c4ce670f232af85faf"
+    }
+  },
+  "3": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice (HF cache)"
+    }
+  },
+  "4": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "3",
+        0
+      ],
+      "prompt": "red potion bottle with a cork, front view"
+    }
+  },
+  "5": {
+    "class_type": "PixelArtHead16Sampler",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "conditioning": [
+        "4",
+        0
+      ],
+      "seed": 11,
+      "steps": 30,
+      "guidance": 4.0,
+      "colour_merge": true,
+      "draw_32": true,
+      "preview_every": 5
+    }
+  },
+  "20": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "5",
+        0
+      ],
+      "filename_prefix": "PixelArt-head16"
+    }
+  },
+  "21": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "5",
+        2
+      ],
+      "filename_prefix": "PixelArt-head16-32px"
+    }
+  }
+}

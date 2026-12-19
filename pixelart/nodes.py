@@ -1351,10 +1351,12 @@ from .crowd_nodes import NPCCrowd  # noqa: E402
 NODE_CLASS_MAPPINGS.update(PixelArtNPCCrowd=NPCCrowd)
 NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtNPCCrowd="Pixel Art NPC Crowd")
 
-from .head_nodes import HeadLoader, HeadSampler  # noqa: E402
+from .head_nodes import Head16Sampler, HeadLoader, HeadSampler  # noqa: E402
 
-NODE_CLASS_MAPPINGS.update(PixelArtHeadLoader=HeadLoader, PixelArtHeadSampler=HeadSampler)
-NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtHeadLoader="Pixel Art Head Loader", PixelArtHeadSampler="Pixel Art Head Sampler")
+NODE_CLASS_MAPPINGS.update(PixelArtHeadLoader=HeadLoader, PixelArtHeadSampler=HeadSampler,
+                           PixelArtHead16Sampler=Head16Sampler)
+NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtHeadLoader="Pixel Art Head Loader", PixelArtHeadSampler="Pixel Art Head Sampler",
+                                  PixelArtHead16Sampler="Pixel Art 16 px Head Sampler (experimental)")
 
 from .composite import SpriteComposite  # noqa: E402
 
