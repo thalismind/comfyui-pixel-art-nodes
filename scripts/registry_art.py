@@ -61,7 +61,7 @@ def thumb_content(name):
     if name in ("tileset", "tileset-compose"):
         return native(image, 3, (0, 0, 384, 384))  # the wrap-around sheet
     image = native(image, BLOCKS.get(name, 8))
-    if name in ("palette", "shape-first", "idle-animation"):
+    if name in ("palette", "shape-first", "idle-animation", "sprite-composite"):
         return grid(panels(image, 4), 2)
     if name == "seasons-gradient":
         return grid(panels(image, 8), 4)

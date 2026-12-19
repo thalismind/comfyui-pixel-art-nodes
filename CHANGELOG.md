@@ -7,6 +7,10 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+### New nodes
+
+- **Pixel Art Sprite Composite**: puts a sprite on a background, pixel for pixel (hard alpha cut at 0.5, whole-number nearest scale, no smoothing): the background is resized to `width` × `height` (`nearest` or `area`), the sprite is centred, stands on the bottom row or keeps its drawn position, then moves by `offset_x` / `offset_y`. Outputs the composite, a `redraw_mask` for **Pixel Art Inpaint**'s `edit_mask` and the `sprite_mask`. `protect` picks what that light img2img pass (Inpaint at strength 0.25-0.35) may change: `none` (the whole tile), `keep sprite` (everything but the sprite, default) or `edge ring` (a band around the sprite's edge). No model is loaded by the node itself. Example workflow **Sprite on a background** (`sprite-composite`), with a background from the Snowy Landscape LoRA.
+
 ## [0.4.0] - 2026-12-16
 
 ### New nodes

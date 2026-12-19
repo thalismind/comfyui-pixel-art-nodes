@@ -116,6 +116,12 @@ With the pack installed, every example is in ComfyUI's Templates browser (Templa
 
 - **64 px head:** **Pixel Art Head Loader** attaches the experimental [64 px head](https://huggingface.co/ThalisAI/solstice-62m-head64-experimental) to the d62-1211 Regular model, and **Pixel Art Head Sampler** draws the 32 px sprite and redraws it at 64×64 with the same design and new 64 px texture, or upscales your own 32 px sprites. LoRAs work under the head. Details: [example_workflows/README.md#64-px-head](example_workflows/README.md#64-px-head)
 
+| Sprite on a background: sprite, background, composite, cohesive |
+|:---:|
+| [![Pixel Art Sprite Composite: a red fox sprite, a snowy hill with pine trees drawn with the Snowy Landscape LoRA, the fox pasted on the hill, then the same scene after a light img2img pass that redrew the snow and trees around the unchanged fox, with embedded workflow](example_workflows/sprite-composite.png)](example_workflows/sprite-composite.png) |
+
+- **Sprite on a background:** **Pixel Art Sprite Composite** pastes a sprite on a background pixel for pixel (centred, standing on the bottom row or where it was drawn, with offsets and a whole-number scale), and **Pixel Art Inpaint** at strength 0.35 redraws the scene lightly so the two look like one picture: the whole tile, everything but the sprite (the sprite stays pixel for pixel) or only a ring around its edge. The background here comes from the [Snowy Landscape LoRA](https://huggingface.co/ThalisAI/solstice-snowy-landscape-lora); any picture works. Details: [example_workflows/README.md#sprite-on-a-background](example_workflows/README.md#sprite-on-a-background)
+
 | NPC crowd: 48 townsfolk from one theme |
 |:---:|
 | [![Pixel Art NPC Crowd: 48 different market-town NPCs in one drawing style, bakers, guards, farmers, scholars, nobles and more, of every build, age and skin tone, each holding a prop, with embedded workflow](example_workflows/npc-crowd.png)](example_workflows/npc-crowd.png) |
@@ -326,6 +332,7 @@ All 27 example workflows of 0.3.0 (d62-1211; Nyx 36M for the Nyx example), the 2
 - **Game-jam kit** (Game Jam Theme, Idle Set, Asset Pack Add and Export, the manifest format): [docs/nodes.md#game-jam-kit](docs/nodes.md#game-jam-kit)
 - **NPC Crowd** (theme presets and lines, attribute lists, clean and near-duplicate checks, palette and skin ramp, the manifest, `npcs:` in the game-jam kit): [docs/nodes.md#npc-crowd](docs/nodes.md#npc-crowd)
 - **Head Loader** and **Head Sampler** (64×64 sprites with the experimental 64 px head: head files and versions, LoRAs under the head, the cascade, anchoring, colour clean-up, upscaling your own 32 px sprites): [docs/nodes.md#heads-64-px-sprites](docs/nodes.md#heads-64-px-sprites)
+- **Sprite Composite** (placement, resizing, the protect modes and the cohesion pass with Inpaint): [docs/nodes.md#sprite-composite](docs/nodes.md#sprite-composite)
 
 ## Tests and CI
 
