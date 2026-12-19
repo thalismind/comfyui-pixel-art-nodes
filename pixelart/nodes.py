@@ -1357,3 +1357,8 @@ NODE_CLASS_MAPPINGS.update(PixelArtHeadLoader=HeadLoader, PixelArtHeadSampler=He
                            PixelArtHead16Sampler=Head16Sampler)
 NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtHeadLoader="Pixel Art Head Loader", PixelArtHeadSampler="Pixel Art Head Sampler",
                                   PixelArtHead16Sampler="Pixel Art 16 px Head Sampler (experimental)")
+
+from .composite import SpriteComposite  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(PixelArtSpriteComposite=SpriteComposite)
+NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtSpriteComposite="Pixel Art Sprite Composite")

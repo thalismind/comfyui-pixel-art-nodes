@@ -9,6 +9,7 @@ releases may change node inputs and outputs.
 
 ### New nodes
 
+- **Pixel Art Sprite Composite**: puts a sprite on a background, pixel for pixel (hard alpha cut at 0.5, whole-number nearest scale, no smoothing): the background is resized to `width` × `height` (`nearest` or `area`), the sprite is centred, stands on the bottom row or keeps its drawn position, then moves by `offset_x` / `offset_y`. Outputs the composite, a `redraw_mask` for **Pixel Art Inpaint**'s `edit_mask` and the `sprite_mask`. `protect` picks what that light img2img pass (Inpaint at strength 0.25-0.35) may change: `none` (the whole tile), `keep sprite` (everything but the sprite, default) or `edge ring` (a band around the sprite's edge). No model is loaded by the node itself. Example workflow **Sprite on a background** (`sprite-composite`), with a background from the Snowy Landscape LoRA.
 - **Pixel Art 16 px Head Sampler (experimental)**: draws native 16×16 sprites from the prompt with the experimental 16 px head, the same pixels as the head repository's `sample16.py` for the same seed, prompt and settings: 30 Heun steps, guidance 4, sampled freely from the seed's 16 px noise through the frozen d62-1211 Regular model, then a radius-8 colour merge (`colour_merge`, on by default; no despeckle). `draw_32` (on by default) also draws the base model's 32 px sprite from the same starting noise for comparison (`sprite_32`): a related sprite, not the same design. LoRAs under the head work as for the 64 px head. Example workflow **16 px head** (`head16`).
 
 ### Changed

@@ -293,6 +293,8 @@ class PrismWeightTests(unittest.TestCase):
                 from pixelart.nodes import Encode
 
                 legacy = Encode().encode(model, PROMPTS[0], name)[0]
+                weighted = "green slime with a (blue:1.4) wizard hat"
+                pair = ClipEncode().encode(model, clip, weighted)[0], Encode().encode(model, weighted, name)[0]
         tok = AutoTokenizer.from_pretrained(folder, trust_remote_code=False)
         ref = AutoModel.from_pretrained(folder, trust_remote_code=True).eval()
         out = ref.encode(PROMPTS + [""], tok)
@@ -312,6 +314,14 @@ class PrismWeightTests(unittest.TestCase):
             torch.testing.assert_close(uncond[0][0], out.tokens[2])
         for a, b in zip((*legacy[1], *legacy[2]), (*conds[0][1], *conds[0][2])):
             torch.testing.assert_close(a, b, rtol=0, atol=1e-5)
+        # a weighted prompt: both nodes move the same token, and only that token differs from the plain prompt
+        for a, b in zip((*pair[0][1], *pair[0][2]), (*pair[1][1], *pair[1][2])):
+            torch.testing.assert_close(a, b, rtol=0, atol=1e-5)
+        changed = (pair[0][1][0] - conds[0][1][0]).abs().sum(-1)[0].nonzero().flatten().tolist()
+        self.assertEqual(len(changed), 1)
+        ref = conds[0][1][2][0]
+        want = (conds[0][1][0][0, changed[0]] - ref) * 1.4 + ref
+        torch.testing.assert_close(pair[0][1][0][0, changed[0]], want, rtol=0, atol=1e-5)
 
     def test_prism_60m(self):
         self.check("Solstice Prism 60M", "PIXEL_ART_PRISM_60M")
