@@ -1,3 +1,5 @@
+<img src="images/logo.png" alt="Solstice logo: a gold pixel-art sun" width="128" align="right">
+
 # Pixel Art Nodes for ComfyUI
 
 [![Get the Solstice 62M model on Hugging Face](https://img.shields.io/badge/Hugging%20Face-Solstice%2062M-FFD21E?logo=huggingface)](https://huggingface.co/ThalisAI/solstice-62m-pixel-art)
@@ -196,10 +198,11 @@ A growing set of LoRAs is published for Solstice d62-1211: styles and materials,
 | [Gift Wrapped](https://huggingface.co/ThalisAI/solstice-gift-wrapped-lora) | `gift-wrapped.safetensors` | `gift wrapped` | ribbon and bow; use 0.75-1.0 |
 | [Festive Lights](https://huggingface.co/ThalisAI/solstice-festive-lights-lora) | `festive-lights.safetensors` | `festive lights` | strings of coloured bulbs; use 0.75-1.0 |
 | [Postage Stamp](https://huggingface.co/ThalisAI/solstice-postage-stamp-lora) | `postage-stamp.safetensors` | `postage stamp` | vintage perforated stamp; optional decade word; use 0.75-1.0 |
-| [Console Era](https://huggingface.co/ThalisAI/solstice-console-era-lora) | `16-bit-era.safetensors`, `16-colour-pc-era.safetensors`, `8-bit-era.safetensors`, `handheld-era.safetensors` | `8-bit era`, `16-bit era`, `handheld era`, `16-colour PC era` | retro hardware palettes and shading; use 0.75-1.0 (16-colour PC 0.5-0.75) |
+| [Console Era](https://huggingface.co/ThalisAI/solstice-console-era-lora) | `16-bit-era.safetensors`, `16-colour-pc-era.safetensors`, `8-bit-era.safetensors`, `handheld-era.safetensors`; unified: `console-era-unified.safetensors` | `8-bit era`, `16-bit era`, `handheld era`, `16-colour PC era`; unified: `8-bit era`, `ramp shading`, `green monochrome`, `dithered PC palette` | retro hardware palettes and shading; use 0.75-1.0 (16-colour PC 0.5-0.75) |
 | [Spiderweb](https://huggingface.co/ThalisAI/solstice-spiderweb-lora) | `spiderweb.safetensors` | `spiderweb` | spiderwebs over and around any subject, or web sprites on their own; use 0.5 to 1.0 |
 | [Jungle](https://huggingface.co/ThalisAI/solstice-jungle-lora) | `jungle.safetensors` | `jungle` | the subject in a full-frame tropical jungle scene (opaque tile); use 0.75 |
 | [City Background](https://huggingface.co/ThalisAI/solstice-city-lora) | `city-background.safetensors` | `city background` | subject in front of a city background; add an era tag such as victorian 19th century or futuristic; use 0.75 to 1.0 |
+| [Scenes Unified](https://huggingface.co/ThalisAI/solstice-scenes-unified-lora) (experimental) | `scenes-unified.safetensors` | the triggers of the eight scene LoRAs, six poster LoRAs and Square Frame | one file for all fifteen backgrounds; also draws untrained settings such as beach at sunset; the single LoRAs are stronger for one look; use 1.0 |
 | [Silhouette](https://huggingface.co/ThalisAI/solstice-silhouette-lora) | `silhouette.safetensors` | `silhouette` | the subject as one solid near-black silhouette with its outline kept; use 1.0 |
 | [Portrait](https://huggingface.co/ThalisAI/solstice-portrait-lora) | `portrait.safetensors` | `portrait` | head-and-shoulders portraits with an expression and a direction |
 | [Tifa](https://huggingface.co/ThalisAI/solstice-tifa-lora) | `tifa.safetensors` | `Tifa Lockhart` | one of several character LoRAs; `game proportions` or `film proportions` after the name picks the build |
@@ -209,14 +212,14 @@ A growing set of LoRAs is published for Solstice d62-1211: styles and materials,
 | [Samus](https://huggingface.co/ThalisAI/solstice-samus-aran-lora) | `samus.safetensors` | `Samus Aran` | character LoRA; Power Suit, Gravity Suit and `blue zero suit` |
 | [Batman](https://huggingface.co/ThalisAI/solstice-batman-lora) | `batman.safetensors` | `Batman` | character LoRA; two Bruce Wayne outfits too |
 | [Joker](https://huggingface.co/ThalisAI/solstice-joker-lora) | `joker.safetensors` | `The Joker` | character LoRA with the same proportion keywords; four outfits |
-| [Eve](https://huggingface.co/ThalisAI/solstice-eve-lora) | `eve.safetensors` | `Eve` | character LoRA with the same proportion keywords; four outfits |
+| [Eve](https://huggingface.co/ThalisAI/solstice-eve-lora) | `eve.safetensors` | `Eve` | character LoRA with the same proportion keywords; several outfits |
 | [Harley Quinn](https://huggingface.co/ThalisAI/solstice-harley-quinn-lora) | `harley-quinn.safetensors` | `Harley Quinn` | character LoRA; the jester suit and three outfits with blonde pigtails |
 | [Poison Ivy](https://huggingface.co/ThalisAI/solstice-poison-ivy-lora) | `poison-ivy.safetensors` | `Poison Ivy` | character LoRA with the same proportion keywords; four outfits |
 | [Kerrigan](https://huggingface.co/ThalisAI/solstice-sarah-kerrigan-lora) | `sarah-kerrigan.safetensors` | `Sarah Kerrigan` | character LoRA with the same proportion keywords; carapace armour and three human outfits |
 | [Yor Forger](https://huggingface.co/ThalisAI/solstice-yor-forger-lora) | `yor-forger.safetensors` | `Yor Forger` | character LoRA with the same proportion keywords; four outfits |
 | [Chun-Li](https://huggingface.co/ThalisAI/solstice-chun-li-lora) | `chun-li.safetensors` | `Chun-Li` | character LoRA with the same proportion keywords; four outfits |
-| [Ada Wong](https://huggingface.co/ThalisAI/solstice-ada-wong-lora) | `ada-wong.safetensors` | `Ada Wong` | character LoRA with the same proportion keywords; four outfits |
-| [Jinx](https://huggingface.co/ThalisAI/solstice-jinx-lora) | `jinx.safetensors` | `Jinx` | character LoRA with the same proportion keywords; four outfits |
+| [Ada Wong](https://huggingface.co/ThalisAI/solstice-ada-wong-lora) | `ada-wong.safetensors` | `Ada Wong` | character LoRA with the same proportion keywords; several outfits |
+| [Jinx](https://huggingface.co/ThalisAI/solstice-jinx-lora) | `jinx.safetensors` | `Jinx` | character LoRA with the same proportion keywords; several outfits |
 | [Yae Miko](https://huggingface.co/ThalisAI/solstice-yae-miko-lora) | `yae-miko.safetensors` | `Yae Miko` | character LoRA with the same proportion keywords; four outfits |
 | [Popeye](https://huggingface.co/ThalisAI/solstice-popeye-lora) | `popeye.safetensors` | `popeye` | character LoRA |
 | [Winnie the Pooh](https://huggingface.co/ThalisAI/solstice-pooh-lora) | `pooh.safetensors` | `winnie the pooh` | character LoRA |
@@ -237,6 +240,21 @@ A growing set of LoRAs is published for Solstice d62-1211: styles and materials,
 | [Raiden Shogun](https://huggingface.co/ThalisAI/solstice-raiden-shogun-lora) | `raiden-shogun.safetensors` | `Raiden Shogun` | character LoRA |
 | [Shadowheart](https://huggingface.co/ThalisAI/solstice-shadowheart-lora) | `shadowheart.safetensors` | `Shadowheart` | character LoRA |
 | [Yelan](https://huggingface.co/ThalisAI/solstice-yelan-lora) | `yelan.safetensors` | `Yelan` | character LoRA |
+| [BloodRayne](https://huggingface.co/ThalisAI/solstice-bloodrayne-lora) | `bloodrayne.safetensors` | `BloodRayne` | character LoRA |
+| [Jill Valentine](https://huggingface.co/ThalisAI/solstice-jill-valentine-lora) | `jill-valentine.safetensors` | `Jill Valentine` | character LoRA |
+| [Lady Dimitrescu](https://huggingface.co/ThalisAI/solstice-lady-dimitrescu-lora) | `lady-dimitrescu.safetensors` | `Lady Dimitrescu` | character LoRA |
+| [Morrigan Aensland](https://huggingface.co/ThalisAI/solstice-morrigan-aensland-lora) | `morrigan-aensland.safetensors` | `Morrigan Aensland` | character LoRA |
+| [The Witcher](https://huggingface.co/ThalisAI/solstice-witcher-lora) | `witcher.safetensors` | `Yennefer of Vengerberg`, `Triss Merigold` | character LoRA |
+| [Pyramid Head](https://huggingface.co/ThalisAI/solstice-pyramid-head-lora) | `pyramid-head.safetensors` | `Pyramid Head` | character LoRA |
+| [Pinhead](https://huggingface.co/ThalisAI/solstice-pinhead-lora) | `pinhead.safetensors` | `Pinhead` | character LoRA |
+| [Queen Marika](https://huggingface.co/ThalisAI/solstice-queen-marika-lora) | `queen-marika.safetensors` | `Queen Marika` | character LoRA |
+| [Rapunzel](https://huggingface.co/ThalisAI/solstice-rapunzel-lora) | `rapunzel.safetensors` | `Rapunzel` | character LoRA |
+| [Gwen Stacy](https://huggingface.co/ThalisAI/solstice-gwen-stacy-lora) | `gwen-stacy.safetensors` | `Gwen Stacy` | character LoRA |
+| [Ellie Williams](https://huggingface.co/ThalisAI/solstice-ellie-williams-lora) | `ellie-williams.safetensors` | `Ellie Williams` | character LoRA |
+| [Helen Parr](https://huggingface.co/ThalisAI/solstice-helen-parr-lora) | `helen-parr.safetensors` | `Helen Parr` | character LoRA |
+| [Grace Ashcroft](https://huggingface.co/ThalisAI/solstice-grace-ashcroft-lora) | `grace-ashcroft.safetensors` | `Grace Ashcroft` | character LoRA |
+| [Ciri](https://huggingface.co/ThalisAI/solstice-ciri-lora) | `ciri.safetensors` | `Ciri` | character LoRA |
+| [Mavis Dracula](https://huggingface.co/ThalisAI/solstice-mavis-dracula-lora) | `mavis-dracula.safetensors` | `Mavis Dracula` | character LoRA |
 | [Light slider](https://huggingface.co/ThalisAI/solstice-light-slider) | `light-slider.safetensors` | none (a slider: the strength is the control) | -1: darker, deeper tones; +1: lighter, paler |
 | [Warm slider](https://huggingface.co/ThalisAI/solstice-warm-slider) | `warm-slider.safetensors` | none (a slider: the strength is the control) | -1: cooler, toward blue; +1: warmer, toward orange and gold |
 | [Scary slider](https://huggingface.co/ThalisAI/solstice-scary-slider) | `scary-slider.safetensors` | none (a slider: the strength is the control) | -1: cute: rounder, softer, friendly faces (-1.5 cute); +1: scary: darker, glowing eyes, fangs (+1.5 scary) |
@@ -251,10 +269,10 @@ All published files below appear in **Pixel Art Model** and download from the pi
 
 | Family | Release | Architecture | Variants (default steps, solver) | Weights | Notes |
 |---|---|---|---|---|---|
-| Solstice | **d62-1211** (current, menu default) | Core looped 3×, decoder looped 2× | Regular (30, Heun) · Guidance 40-step · Turbo 2/5/10/20-step (Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Use the [LoRAs published for this release](https://huggingface.co/models?other=base_model:adapter:ThalisAI/solstice-62m-pixel-art) and the model repo's [Ghost G1 LoRA](https://huggingface.co/ThalisAI/solstice-62m-pixel-art/tree/main/loras/d62-1211/ghost) with native weights (see [LoRAs](#loras)) |
-| Solstice | l62-1204 | 4 outer + 8 core DiT blocks, core looped **3×** (weight-tied, loop embedding), 2 pixel blocks; x0 prediction, self-conditioning | Regular (30, Heun) · Guidance 40-step (40, Euler) · Turbo 5/10/20-step (5/10/20, Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | The [Solstice LoRAs](https://huggingface.co/ThalisAI/solstice-62m-pixel-art/blob/main/docs/older-releases.md#l62-1204-previous) target this release. The Tileset, Portrait and Gradients LoRAs now target d62-1211 and keep their l62-1204 versions in an `l62-1204/` folder of their repositories |
-| Solstice | r80-1202 | 4 outer + 12 core DiT blocks, single pass; x0 prediction, self-conditioning | Regular (30, Heun) · Turbo 5/10/20-step (5/10/20, Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Has its own six LoRAs, which do not fit l62 models |
-| Solstice | s80-1201 (retired upstream) | 2 outer + 20 core DiT blocks; v prediction | Regular (40, Euler) · Guidance 40-step (40, Euler) · Turbo 5/10/20-step (Euler); ONNX: Regular, Turbo 5/10-step | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | |
+| Solstice | **d62-1211** (beta, current, menu default) | Core looped 3×, decoder looped 2× | Regular (30, Heun) · Guidance 40-step · Turbo 2/5/10/20-step (Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Use the [LoRAs published for this release](https://huggingface.co/models?other=base_model:adapter:ThalisAI/solstice-62m-pixel-art) with native weights, e.g. [Spectral](https://huggingface.co/ThalisAI/solstice-spectral-lora) (see [LoRAs](#loras)) |
+| Solstice | l62-1204 (alpha 3) | 4 outer + 8 core DiT blocks, core looped **3×** (weight-tied, loop embedding), 2 pixel blocks; x0 prediction, self-conditioning | Regular (30, Heun) · Guidance 40-step (40, Euler) · Turbo 5/10/20-step (5/10/20, Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | The [Solstice LoRAs](https://huggingface.co/ThalisAI/solstice-62m-pixel-art/blob/main/docs/older-releases.md#l62-1204-previous) target this release. The Tileset, Portrait and Gradients LoRAs now target d62-1211 and keep their l62-1204 versions in an `l62-1204/` folder of their repositories |
+| Solstice | r80-1202 (alpha 2) | 4 outer + 12 core DiT blocks, single pass; x0 prediction, self-conditioning | Regular (30, Heun) · Turbo 5/10/20-step (5/10/20, Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Has its own six LoRAs, which do not fit l62 models |
+| Solstice | s80-1201 (alpha 1, retired upstream) | 2 outer + 20 core DiT blocks; v prediction | Regular (40, Euler) · Guidance 40-step (40, Euler) · Turbo 5/10/20-step (Euler); ONNX: Regular, Turbo 5/10-step | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | |
 | Solstice | s80-1201-100k | as s80-1201 | Regular · Guidance 40-step · Turbo 5/10/20-step | safetensors | |
 | Nyx | 36m | RGBA hourglass DiT | Regular (30, Heun) | safetensors | ONNX and pickle files are not supported |
 

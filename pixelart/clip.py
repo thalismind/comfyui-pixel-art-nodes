@@ -238,11 +238,14 @@ class ClipEncode:
         family = model.family
         if getattr(clip.cond_stage_model, "family", family) != family:
             raise ValueError("Encoder family does not match the selected generator")
-        text = (
-            f"pixel art, 32px, {prompt}"
-            if family == "Solstice"
-            else wrap_prompt(prompt)
-        )
+        weights = None
+        if family == "Solstice":  # ComfyUI weight syntax (weights.py); Nyx reads brackets as text, as before
+            from . import weights as prompt_weights
+
+            (prompt,), weights = prompt_weights.prompt_token_weights(clip.tokenizer.tok, [prompt])
+            text = prompt_weights.TEMPLATE.replace("<caption>", prompt)
+        else:
+            text = wrap_prompt(prompt)
 
         # The prompt and the empty prompt in one batch, as generate.py encodes them: on CUDA a batch of one gives
         # different bf16 rounding, enough to change the sampled sprite.
@@ -265,4 +268,7 @@ class ClipEncode:
                 f"{family} requires the matching tower with token, attention mask and pooled outputs; select {wanted} in Pixel Art Text Encoder Loader"
             )
         both = x.float().cpu(), m.bool().cpu(), pool.float().cpu()
+        if weights is not None:  # row 0 is the prompt, row 1 the empty prompt (unchanged)
+            cond = prompt_weights.apply(tuple(v[0:1] for v in both), weights)
+            both = tuple(torch.cat([c, v[1:2]]) for c, v in zip(cond, both))
         return ((family, *(tuple(v[i : i + 1] for v in both) for i in range(2))),)
