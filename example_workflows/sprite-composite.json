@@ -1,0 +1,709 @@
+{
+  "last_node_id": 21,
+  "last_link_id": 19,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "PixelArtModelPicker",
+      "pos": [
+        20,
+        30
+      ],
+      "size": [
+        340,
+        174
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "PIXEL_MODEL",
+          "type": "PIXEL_MODEL",
+          "links": [
+            1,
+            2,
+            8
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtModelPicker"
+      },
+      "widgets_values": [
+        "Solstice",
+        "d62-1211",
+        "safetensors",
+        "teacher"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "PixelArtTextEncoderLoader",
+      "pos": [
+        20,
+        244
+      ],
+      "size": [
+        340,
+        148
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            3,
+            5,
+            7
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtTextEncoderLoader"
+      },
+      "widgets_values": [
+        "Solstice (HF cache)",
+        "default",
+        false
+      ]
+    },
+    {
+      "id": 2,
+      "type": "PixelArtLoRA",
+      "pos": [
+        420,
+        30
+      ],
+      "size": [
+        340,
+        144
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "PIXEL_MODEL",
+          "type": "PIXEL_MODEL",
+          "links": [
+            4,
+            6,
+            10,
+            14
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtLoRA"
+      },
+      "widgets_values": [
+        "snowy-landscape.safetensors",
+        0.75
+      ],
+      "title": "Pixel Art LoRA (snowy landscape, trigger: snowy landscape)"
+    },
+    {
+      "id": 4,
+      "type": "PixelArtClipEncode",
+      "pos": [
+        420,
+        214
+      ],
+      "size": [
+        340,
+        140
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 2
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "PIXEL_CONDITION",
+          "type": "PIXEL_CONDITION",
+          "links": [
+            9
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtClipEncode"
+      },
+      "widgets_values": [
+        "red fox sitting, side view"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "PixelArtClipEncode",
+      "pos": [
+        820,
+        30
+      ],
+      "size": [
+        340,
+        140
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 4
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "PIXEL_CONDITION",
+          "type": "PIXEL_CONDITION",
+          "links": [
+            11
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtClipEncode"
+      },
+      "widgets_values": [
+        "snowy landscape, snow-covered pine trees on a white hill under a pale blue sky"
+      ]
+    },
+    {
+      "id": 6,
+      "type": "PixelArtClipEncode",
+      "pos": [
+        820,
+        210
+      ],
+      "size": [
+        340,
+        140
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 6
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "PIXEL_CONDITION",
+          "type": "PIXEL_CONDITION",
+          "links": [
+            15
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtClipEncode"
+      },
+      "widgets_values": [
+        "snowy landscape, red fox sitting in the snow, side view"
+      ]
+    },
+    {
+      "id": 7,
+      "type": "PixelArtSampler",
+      "pos": [
+        820,
+        390
+      ],
+      "size": [
+        340,
+        400
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 8
+        },
+        {
+          "name": "conditioning",
+          "type": "PIXEL_CONDITION",
+          "link": 9
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rgba",
+          "type": "IMAGE",
+          "links": [
+            12
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtSampler"
+      },
+      "widgets_values": [
+        7,
+        "fixed",
+        0,
+        4.0,
+        2,
+        "checkpoint",
+        "pixel_art_uniform",
+        1.0,
+        false,
+        0,
+        1
+      ],
+      "title": "Sprite"
+    },
+    {
+      "id": 8,
+      "type": "PixelArtSampler",
+      "pos": [
+        1220,
+        30
+      ],
+      "size": [
+        340,
+        400
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 10
+        },
+        {
+          "name": "conditioning",
+          "type": "PIXEL_CONDITION",
+          "link": 11
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rgba",
+          "type": "IMAGE",
+          "links": [
+            13
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtSampler"
+      },
+      "widgets_values": [
+        107,
+        "fixed",
+        0,
+        4.0,
+        2,
+        "checkpoint",
+        "pixel_art_uniform",
+        1.0,
+        false,
+        0,
+        1
+      ],
+      "title": "Background (Snowy Landscape LoRA)"
+    },
+    {
+      "id": 9,
+      "type": "PixelArtSpriteComposite",
+      "pos": [
+        1620,
+        30
+      ],
+      "size": [
+        340,
+        374
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "sprite",
+          "type": "IMAGE",
+          "link": 12
+        },
+        {
+          "name": "background",
+          "type": "IMAGE",
+          "link": 13
+        }
+      ],
+      "outputs": [
+        {
+          "name": "composite",
+          "type": "IMAGE",
+          "links": [
+            16,
+            18
+          ]
+        },
+        {
+          "name": "redraw_mask",
+          "type": "MASK",
+          "links": [
+            17
+          ]
+        },
+        {
+          "name": "sprite_mask",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtSpriteComposite"
+      },
+      "widgets_values": [
+        32,
+        32,
+        "nearest",
+        "bottom",
+        1,
+        0,
+        0,
+        "keep sprite",
+        2,
+        0
+      ]
+    },
+    {
+      "id": 10,
+      "type": "PixelArtInpaint",
+      "pos": [
+        2020,
+        30
+      ],
+      "size": [
+        340,
+        444
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 14
+        },
+        {
+          "name": "conditioning",
+          "type": "PIXEL_CONDITION",
+          "link": 15
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 16
+        },
+        {
+          "name": "edit_mask",
+          "type": "MASK",
+          "link": 17
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rgba",
+          "type": "IMAGE",
+          "links": [
+            19
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtInpaint"
+      },
+      "widgets_values": [
+        2,
+        0.35,
+        true,
+        7,
+        "fixed",
+        0,
+        4.0,
+        2,
+        "checkpoint",
+        false,
+        0
+      ],
+      "title": "Cohesion pass (Pixel Art Inpaint)"
+    },
+    {
+      "id": 21,
+      "type": "SaveImage",
+      "pos": [
+        2020,
+        514
+      ],
+      "size": [
+        340,
+        118
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 18
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "composite/raw"
+      ]
+    },
+    {
+      "id": 20,
+      "type": "SaveImage",
+      "pos": [
+        2420,
+        30
+      ],
+      "size": [
+        340,
+        118
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 19
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "composite/cohesive"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      2,
+      1,
+      0,
+      4,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      1,
+      "CLIP"
+    ],
+    [
+      4,
+      2,
+      0,
+      5,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      5,
+      3,
+      0,
+      5,
+      1,
+      "CLIP"
+    ],
+    [
+      6,
+      2,
+      0,
+      6,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      7,
+      3,
+      0,
+      6,
+      1,
+      "CLIP"
+    ],
+    [
+      8,
+      1,
+      0,
+      7,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      9,
+      4,
+      0,
+      7,
+      1,
+      "PIXEL_CONDITION"
+    ],
+    [
+      10,
+      2,
+      0,
+      8,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      11,
+      5,
+      0,
+      8,
+      1,
+      "PIXEL_CONDITION"
+    ],
+    [
+      12,
+      7,
+      0,
+      9,
+      0,
+      "IMAGE"
+    ],
+    [
+      13,
+      8,
+      0,
+      9,
+      1,
+      "IMAGE"
+    ],
+    [
+      14,
+      2,
+      0,
+      10,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      15,
+      6,
+      0,
+      10,
+      1,
+      "PIXEL_CONDITION"
+    ],
+    [
+      16,
+      9,
+      0,
+      10,
+      2,
+      "IMAGE"
+    ],
+    [
+      17,
+      9,
+      1,
+      10,
+      3,
+      "MASK"
+    ],
+    [
+      18,
+      9,
+      0,
+      21,
+      0,
+      "IMAGE"
+    ],
+    [
+      19,
+      10,
+      0,
+      20,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

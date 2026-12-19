@@ -1,13 +1,16 @@
 """Heads: small modules that sit on a frozen Solstice model and draw at a larger size (Pixel Art Head Loader).
 
 A head file is a safetensors file with the head's own weights (no trunk) whose metadata names its kind in
-``model_kind`` (the release tooling writes ``head64`` for the 64 px head). ``KINDS`` maps each kind to its class, so a
+``model_kind`` (the release tooling writes ``head64`` for the 64 px head, ``head16`` for the 16 px head). ``KINDS`` maps each kind to its class, so a
 new head (another size, another design) is one more entry here, not a new loader node. A newer file of a known kind
 (the same architecture, retrained) loads as it is: the width and block count come from its tensors.
 
 The 64 px head and its cascade are ported from the head's repository (ThalisAI/solstice-62m-head64-experimental:
 head64.py and cascade64.py). The sampler, the anchor and the colour clean-ups keep the reference's arithmetic, so the
 cascade draws the same pixels as ``cascade64.py`` for the same seed and conditioning.
+
+The 16 px head (ThalisAI/solstice-62m-head16-experimental: head16.py) is the downward counterpart: it draws native
+16x16 sprites from the prompt (``sample16``), sampled freely from noise with no 32 px anchor.
 """
 
 import re
@@ -28,6 +31,11 @@ HUB_REPO = "ThalisAI/solstice-62m-head64-experimental"
 HUB_FILE = "head64.safetensors"
 HUB_REVISION = "8517c81b55fb439ca80a037bbb50ac3d8dca2534"
 
+# The built-in 16 px head (experimental), pinned the same way.
+HUB16_REPO = "ThalisAI/solstice-62m-head16-experimental"
+HUB16_FILE = "head16.safetensors"
+HUB16_REVISION = "798d65dda7c91942fca9f3c4ce670f232af85faf"
+
 
 class Head64(nn.Module):
     """The 64 px head for Solstice 62M (d62-1211): new layers around the frozen 32 px model (head64.py).
@@ -40,6 +48,8 @@ class Head64(nn.Module):
     """
 
     factor = 2
+    size = 64
+    label = "64 px"
 
     def __init__(self, trunk, width=128, blocks=4):
         super().__init__()
@@ -58,22 +68,25 @@ class Head64(nn.Module):
     @classmethod
     def check_trunk(cls, trunk):
         if not getattr(trunk, "self_cond", False) or getattr(trunk, "pred", None) != "x0" or trunk.ada_rank:
-            raise ValueError("The 64 px head needs a self-conditioning x0 Solstice model (d62-1211 Regular)")
+            raise ValueError(f"The {cls.label} head needs a self-conditioning x0 Solstice model (d62-1211 Regular)")
 
     @classmethod
     def build(cls, trunk, state):
         """A head for `trunk` with the width and block count of `state` (the head's own weights)."""
         cls.check_trunk(trunk)
         if "stem.weight" not in state:
-            raise ValueError("Not a 64 px head: no stem.weight")
+            raise ValueError(f"Not a {cls.label} head: no stem.weight")
         width = state["stem.weight"].shape[0]
         blocks = len({k.split(".")[1] for k in state if k.startswith("enc.")})
         head = cls(trunk, width, blocks)
-        res = head.load_state_dict(state, strict=False)
+        try:
+            res = head.load_state_dict(state, strict=False)
+        except RuntimeError as e:   # tensor shapes that do not fit this kind (e.g. a head file labelled as another)
+            raise ValueError(f"The head's tensors do not fit a {cls.label} head for this model: {str(e)[:200]}") from e
         missing = [k for k in res.missing_keys if not k.startswith("trunk.")]
         if res.unexpected_keys or missing:
             raise ValueError(
-                f"The head does not match a width {width}, {blocks}-block 64 px head for this model "
+                f"The head does not match a width {width}, {blocks}-block {cls.label} head for this model "
                 f"(missing {missing[:3]}, unexpected {res.unexpected_keys[:3]})"
             )
         return head
@@ -133,8 +146,105 @@ class Head64(nn.Module):
         return (x - x0) / t.float().clamp(min=0.05).to(x0.dtype)[:, None, None, None]
 
 
+def block_noise(shape16, device=None, generator=None, dtype=torch.float32):
+    """z [B, C, 2h, 2w] for a 16 px shape [B, C, h, w]: iid N(0, 1) minus its 2x2 block mean (head16.block_noise)."""
+    b, c, h, w = shape16
+    n = torch.randn((b, c, 2 * h, 2 * w), device=device, generator=generator, dtype=dtype)
+    return n - F.interpolate(F.avg_pool2d(n, 2), scale_factor=2, mode="nearest")
+
+
+def lift(x16, t, z):
+    """Noisy 16 px x_t -> (noisy 32 px state, t'): the rectified-flow state of nearest-2x(x0) at t' = 2t / (1 + t)."""
+    tf = t.float()[:, None, None, None]
+    x = F.interpolate(x16.float(), scale_factor=2, mode="nearest") / 2 + tf * z.float()
+    return (x * 2 / (1 + tf)), 2 * t.float() / (1 + t.float())
+
+
+class Head16(Head64):
+    """The 16 px head for Solstice 62M (d62-1211): new 16 px layers around the frozen 32 px model (head16.py).
+
+    The noisy 16 px image is lifted to a valid noisy 32 px image (``lift``, with block noise z fixed per sprite), so the
+    frozen model runs unchanged at t'. A 16 px conv stem (image + self-conditioning input) adds its up-convolution to
+    the model's 32 px stem; the model's last 32 px features come down (2x2 stride-2 conv), fuse with the 16 px stem
+    features and pass conv blocks to the output. The head predicts x0 as the 2x2 mean of the model's own 32 px x0 plus
+    its correction, and returns a velocity like the base model: (x_t - x0) / max(t, 0.05).
+    """
+
+    factor = 0.5
+    size = 16
+    label = "16 px"
+
+    def __init__(self, trunk, width=128, blocks=4):
+        nn.Module.__init__(self)
+        self.trunk = trunk.requires_grad_(False)
+        cd, st = trunk.time_mlp[-1].out_features, trunk.stem_conv.out_channels
+        self.t_mlp = nn.Sequential(nn.Linear(256, cd), nn.SiLU(), nn.Linear(cd, cd))
+        self.stem = nn.Conv2d(8, width, 3, padding=1)
+        self.enc = nn.ModuleList([ConvResBlock(width, cd) for _ in range(blocks)])
+        self.up = PhaseConv(width, st, False)        # 16 -> 32 px, added to the model's stem
+        self.down = nn.Conv2d(st, width, 2, stride=2)  # the model's last 32 px features -> 16 px
+        self.fuse = nn.Conv2d(2 * width, width, 1)
+        self.dec = nn.ModuleList([ConvResBlock(width, cd) for _ in range(blocks)])
+        self.norm = nn.GroupNorm(8, width)
+        self.out = nn.Conv2d(width, 4, 3, padding=1)
+
+    def forward(self, x, t, pool, tokens, mask, sc=None, z=None):
+        T, b = self.trunk, x.shape[0]
+        sc = torch.zeros_like(x) if sc is None else sc.to(x.dtype)
+        z = block_noise(x.shape, x.device) if z is None else z
+        x32, t2 = lift(x, t, z)
+        x32 = x32.to(x.dtype)
+        sc32 = F.interpolate(sc, scale_factor=2, mode="nearest")
+        mask = mask.clone()
+        mask[:, 0] = True
+        cond = T.time_mlp(sinusoidal(t2).to(x.dtype))
+        if T.pool_dim:
+            cond = cond + T.pool_mlp(T.pool_norm(pool))
+        cond_h = cond + self.t_mlp(sinusoidal(t).to(x.dtype))
+        tok = T.text_norm(tokens)
+        ctx_o, ctx_i = T.text_proj_outer(tok), T.text_proj_inner(tok)
+        a = self.stem(torch.cat([x, sc], 1))
+        for blk in self.enc:
+            a = blk(a, cond_h)
+        h = T.stem_conv(torch.cat([x32, sc32], 1)) + self.up(a)
+        for blk in T.stem_blocks:
+            h = blk(h, cond)
+        skip_32 = h
+        q = T.down_32(h).flatten(2).transpose(1, 2)
+        for blk in T.outer_encoder:
+            q = blk(q, cond, T.rope_16, ctx_o, mask, None)
+        skip_16 = q.transpose(1, 2).reshape(b, T.outer_dim, 16, 16)
+        q = T.down_16(skip_16).flatten(2).transpose(1, 2)
+        for loop in range(T.core_loops):
+            cl = cond if T.loop_emb is None else cond + T.loop_emb.weight[loop]
+            for blk in T.bottleneck:
+                q = blk(q, cl, T.rope_8, ctx_i, mask, None)
+        h = T.up_16(q.transpose(1, 2).reshape(b, T.core_dim, 8, 8))
+        q = T.fuse_16(torch.cat([h, skip_16], 1)).flatten(2).transpose(1, 2)
+        for loop in range(T.dec_loops):
+            cdl = cond if T.dec_loop_emb is None else cond + T.dec_loop_emb.weight[loop]
+            for blk in T.outer_decoder:
+                q = blk(q, cdl, T.rope_16, ctx_o, mask, None)
+        h = T.up_32(q.transpose(1, 2).reshape(b, T.outer_dim, 16, 16))
+        h = T.fuse_32(torch.cat([h, skip_32], 1))
+        if len(T.pix_blocks):
+            q = h.flatten(2).transpose(1, 2)
+            ctx_p = T.text_proj_pix(tok)
+            for blk in T.pix_blocks:
+                q = blk(q, cond, T.rope_32, ctx_p, mask)
+            h = q.transpose(1, 2).reshape(b, -1, 32, 32)
+        for blk in T.out_blocks:
+            h = blk(h, cond)
+        x0_32 = T.out_conv(F.silu(T.out_norm(h)))
+        u = self.fuse(torch.cat([self.down(h), a], 1))
+        for blk in self.dec:
+            u = blk(u, cond_h)
+        x0 = F.avg_pool2d(x0_32, 2) + self.out(F.silu(self.norm(u)))
+        return (x - x0) / t.float().clamp(min=0.05).to(x0.dtype)[:, None, None, None]
+
+
 # model_kind -> head class. Add new kinds here.
-KINDS = {"head64": Head64}
+KINDS = {"head64": Head64, "head16": Head16}
 
 
 def read_metadata(path):
@@ -164,7 +274,7 @@ def head_release(meta):
 
 
 def head_size(meta, kind):
-    return int(meta.get("output_size", 32 * KINDS[kind].factor))
+    return int(meta.get("output_size", KINDS[kind].size))
 
 
 def load_head(trunk, path, trunk_meta=None):
@@ -348,3 +458,37 @@ def cascade(trunk_fn, head_fn, cond, unc, seed, device, guidance32=4.0, guidance
              callback=callback and (lambda i, x: callback(1, i, x)), interrupt=interrupt)
     raw = to_u8(x)[0]
     return clean_up(raw, s32, snap_mode), raw, s32
+
+
+# ---------------------------------------------------------------- 16 px (head16.py, eval16.py)
+
+def noise16(seed, device):
+    """This seed's starting noise, as the head's evaluation draws it: (eps16 [1,4,16,16], z [1,4,32,32], eps32), where
+    eps32 = nearest-2x(eps16) / 2 + z is the base model's own 32 px starting noise for the same state."""
+    g = torch.Generator(device=device).manual_seed(seed)
+    e16 = torch.randn((1, 4, 16, 16), generator=g, device=device)
+    z = block_noise((1, 4, 16, 16), device, g)
+    return e16, z, F.interpolate(e16, scale_factor=2, mode="nearest") / 2 + z
+
+
+def sample16(trunk_fn, head, cond, unc, seed, device, guidance=4.0, steps=30, merge=True, guidance_32=None,
+             autocast=False, callback=None, interrupt=lambda: None):
+    """One 16 px sprite: (final uint8 RGBA [16,16,4], raw [16,16,4], 32 px sprite [32,32,4] or None).
+
+    The head samples freely from this seed's 16 px noise (Heun, guidance for t <= 0.75, self-conditioning) with z fixed,
+    then the colour merge (radius 8, no despeckle: single pixels matter at 16 px) unless merge is off. guidance_32: also
+    draw the base model's 32 px sprite from the same 32 px starting state, for comparison (a related sprite, not the
+    same design). callback(stage, i, x) after each step (stage 0: 32 px, 1: head)."""
+    e16, z, e32 = noise16(seed, device)
+    s32 = None
+    if guidance_32 is not None:
+        s32 = to_u8(heun(trunk_fn, e32, cond, unc, guidance_32, steps, autocast=autocast,
+                         callback=callback and (lambda i, x: callback(0, i, x)), interrupt=interrupt))[0]
+
+    def head_fn(x, t, pool, tokens, mask, sc=None):
+        return head(x, t, pool, tokens, mask, sc=sc, z=z if len(x) == len(z) else torch.cat([z] * (len(x) // len(z))))
+
+    x = heun(head_fn, e16, cond, unc, guidance, steps, autocast=autocast,
+             callback=callback and (lambda i, x: callback(1, i, x)), interrupt=interrupt)
+    raw = to_u8(x)[0]
+    return (merge_near(raw, 8.0) if merge else raw), raw, s32

@@ -32,8 +32,12 @@ class TextEncoder:
 
     @torch.inference_mode()
     def encode(self, prompt):
+        from . import weights as prompt_weights
+
+        # ComfyUI weight syntax: the encoder reads the prompt without it, then weighted tokens are scaled (weights.py)
+        (prompt,), weights = prompt_weights.prompt_token_weights(self.tokenizer, [prompt])
         # The empty string is deliberately unprefixed: it is the unconditional prompt.
-        strings = ["pixel art, 32px, <caption>".replace("<caption>", prompt), ""]
+        strings = [prompt_weights.TEMPLATE.replace("<caption>", prompt), ""]
         batch = self.tokenizer(
             strings,
             padding="max_length",
@@ -44,7 +48,10 @@ class TextEncoder:
         mask = batch.attention_mask.bool()
         hidden, pool = self.states(batch, mask)
         condition = (hidden, mask, pool)
-        return tuple(x[0:1] for x in condition), tuple(x[1:2] for x in condition)
+        cond, uncond = tuple(x[0:1] for x in condition), tuple(x[1:2] for x in condition)
+        if weights is not None:
+            cond = prompt_weights.apply(cond, weights)
+        return cond, uncond
 
     def states(self, batch, mask):
         hidden = self.encoder(**batch).last_hidden_state.float()
