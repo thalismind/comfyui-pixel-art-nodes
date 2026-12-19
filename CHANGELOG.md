@@ -15,6 +15,7 @@ releases may change node inputs and outputs.
 
 ### Changed
 
+- **Prompt weights** for Solstice encoders (T5Gemma and Prism): ComfyUI's own syntax, `(word)` ×1.1, `(word:1.4)`, `\(` for a literal bracket. Each weighted token is scaled against the prompt's own mean token, because ComfyUI's empty-prompt rule has no visible effect on Solstice. Weights between 0.5 and 1.6 work best. Prompts without weights draw exactly the same sprites as before. Nyx still reads brackets as text.
 - **Pixel Art Head Loader** has a second built-in entry, `Solstice 62M 16 px head (Hugging Face, experimental)`, which downloads `head16.safetensors` from [ThalisAI/solstice-62m-head16-experimental](https://huggingface.co/ThalisAI/solstice-62m-head16-experimental) at its pinned revision (`798d65d`, experimental-1) into `models/solstice_heads/solstice-62m-head16-experimental/<revision>/`. `hub_file` and `hub_revision` left at the 64 px defaults (or empty) mean the 16 px head's own pins. Head files with `model_kind` `head16` load from `models/solstice_heads/` too.
 - Pixel Art Head Sampler refuses the 16 px head and Pixel Art 16 px Head Sampler refuses the 64 px head, each pointing to the other. A head file whose tensors do not fit its kind is refused with a loader error instead of a PyTorch shape error.
 
