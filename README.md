@@ -261,6 +261,11 @@ A growing set of LoRAs is published for Solstice d62-1211: styles and materials,
 | [Grace Ashcroft](https://huggingface.co/ThalisAI/solstice-grace-ashcroft-lora) | `grace-ashcroft.safetensors` | `Grace Ashcroft` | character LoRA |
 | [Ciri](https://huggingface.co/ThalisAI/solstice-ciri-lora) | `ciri.safetensors` | `Ciri` | character LoRA |
 | [Mavis Dracula](https://huggingface.co/ThalisAI/solstice-mavis-dracula-lora) | `mavis-dracula.safetensors` | `Mavis Dracula` | character LoRA |
+| [Max Caulfield](https://huggingface.co/ThalisAI/solstice-max-caulfield-lora) | `max-caulfield.safetensors` | `Max Caulfield` | character LoRA; `game proportions` or `film proportions` after the name picks the build; start at 0.75 |
+| [Chloe Price](https://huggingface.co/ThalisAI/solstice-chloe-price-lora) | `chloe-price.safetensors` | `Chloe Price` | character LoRA; `game proportions` or `film proportions` after the name picks the build; start at 0.75 |
+| [Judy Alvarez](https://huggingface.co/ThalisAI/solstice-judy-alvarez-lora) | `judy-alvarez.safetensors` | `Judy Alvarez` | character LoRA; `game proportions` or `film proportions` after the name picks the build; start at 0.75 |
+| [Panam Palmer](https://huggingface.co/ThalisAI/solstice-panam-palmer-lora) | `panam-palmer.safetensors` | `Panam Palmer` | character LoRA; `game proportions` or `film proportions` after the name picks the build; start at 0.75 |
+| [Gemma](https://huggingface.co/ThalisAI/solstice-gemma-lora) | `gemma.safetensors` | `Gemma` | character LoRA; `game proportions` or `film proportions` after the name picks the build; start at 0.75 |
 | [Light slider](https://huggingface.co/ThalisAI/solstice-light-slider) | `light-slider.safetensors` | none (a slider: the strength is the control) | -1: darker, deeper tones; +1: lighter, paler |
 | [Warm slider](https://huggingface.co/ThalisAI/solstice-warm-slider) | `warm-slider.safetensors` | none (a slider: the strength is the control) | -1: cooler, toward blue; +1: warmer, toward orange and gold |
 | [Scary slider](https://huggingface.co/ThalisAI/solstice-scary-slider) | `scary-slider.safetensors` | none (a slider: the strength is the control) | -1: cute: rounder, softer, friendly faces (-1.5 cute); +1: scary: darker, glowing eyes, fangs (+1.5 scary) |
