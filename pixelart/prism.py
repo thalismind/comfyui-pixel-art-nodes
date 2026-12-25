@@ -18,12 +18,12 @@ import torch.nn.functional as F
 
 # Pinned upstream revisions (see NOTICE); downloads never float to a newer commit.
 SOURCES = {
-    "Solstice Prism 60M": ("ThalisAI/solstice-prism-60m-t5gemma2b", "7ad3eea2abb2c4c181ad48a847303baf5f6181a8"),
-    "Solstice Prism 140M": ("ThalisAI/solstice-prism-140m-t5gemma2b", "c623ba68f105f4e33f95fd26105facf3287e6336"),
+    "Solstice Prism 60M": ("ThalisAI/solstice-prism-60m-t5gemma2b", "6a290b0490f7b3dfd824d860019b177c57fa646a"),
+    "Solstice Prism 140M": ("ThalisAI/solstice-prism-140m-t5gemma2b", "d65f573553f0fd1a320fa0ce66d54e41c07b2a8b"),
     # pre-quantised fp8 encoders (model_fp8.safetensors, loaded by fp8.load_folder)
     "Solstice T5Gemma-2b fp8": ("ThalisAI/solstice-t5gemma-2b-encoder-fp8", "d2dee676834f70f443647ce7444cc81828431115"),
-    "Solstice Prism 60M fp8": ("ThalisAI/solstice-prism-60m-t5gemma2b-fp8", "d580c1ec8082eb105eac60960dfbe0cda72e0d57"),
-    "Solstice Prism 140M fp8": ("ThalisAI/solstice-prism-140m-t5gemma2b-fp8", "5d2ca5a133ae42b78a6d4bdc43eb8e6407d487ac"),
+    "Solstice Prism 60M fp8": ("ThalisAI/solstice-prism-60m-t5gemma2b-fp8", "294a867649743b828ba807c3229eace391e45d42"),
+    "Solstice Prism 140M fp8": ("ThalisAI/solstice-prism-140m-t5gemma2b-fp8", "6a17d5326aea41e73896b578335cdda66709f12c"),
 }
 # Everything the encoder needs, plus the Gemma terms that must travel with the weights. No ONNX, no remote code.
 FILES = (
