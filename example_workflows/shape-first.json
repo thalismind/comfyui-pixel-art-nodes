@@ -101,7 +101,7 @@
         "Node name for S&R": "PixelArtStructureGuide"
       },
       "widgets_values": [
-        "shield",
+        "circle",
         1.0,
         0.3,
         false,

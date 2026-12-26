@@ -31,7 +31,7 @@
   "4": {
     "class_type": "PixelArtStructureGuide",
     "inputs": {
-      "shape": "shield",
+      "shape": "circle",
       "strength": 1.0,
       "t_end": 0.3,
       "exact": false,

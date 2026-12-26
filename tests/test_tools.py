@@ -267,7 +267,7 @@ class ExampleTests(unittest.TestCase):
         self.assertEqual(kinds["PixelArtSampler"]["batch_size"], 32)
         self.assertEqual((kinds["PixelArtSymmetryGuide"]["strength"], kinds["PixelArtSymmetryGuide"]["t_start"]),
                          (1.0, 0.5))
-        self.assertEqual(kinds["PixelArtStructureGuide"]["shape"], "shield")
+        self.assertEqual(kinds["PixelArtStructureGuide"]["shape"], "circle")
         self.assertEqual(kinds["PixelArtReranker"]["top_k"], 4)
 
 
