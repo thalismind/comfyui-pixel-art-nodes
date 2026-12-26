@@ -2,7 +2,7 @@
 
 Download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×; tilesets 3×, the seamless sheet on the left and the 16 tiles, 0 to 15, on the right; larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt.
 
-The Solstice examples use **d62-1211**, the release that new model nodes default to (Turbo 20-step), with d62-1211 LoRAs. A LoRA works only with the release it was trained on: if you switch a workflow's release, switch its LoRAs too.
+The Solstice examples use **d62-1211** (the beta) with d62-1211 LoRAs, and the images here are beta renders. New model nodes default to **d62-1224** (Solstice 62M 1.0, Turbo 20-step). A LoRA works only with the release it was trained on: if you switch a workflow's release, switch its LoRAs too.
 
 The short list is in the [README](../README.md#example-workflows); loader and sampler options are in [docs/nodes.md](../docs/nodes.md).
 
