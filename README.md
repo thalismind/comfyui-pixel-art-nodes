@@ -30,7 +30,7 @@ For ONNX, also install **one** of `onnxruntime` (CPU) or `onnxruntime-gpu` (NVID
 
 ## Example workflows
 
-With the pack installed, every example is in ComfyUI's Templates browser (Templates, then Extensions, then comfyui-pixel-art-nodes). Or download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×; tilesets 3×, the seamless sheet on the left and the 16 tiles, 0 to 15, on the right; larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt. The Solstice, Prism and ONNX examples use Solstice 62M 1.0 (d62-1224); the other Solstice examples use d62-1211, which their LoRAs and settings were made for.
+With the pack installed, every example is in ComfyUI's Templates browser (Templates, then Extensions, then comfyui-pixel-art-nodes). Or download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×; tilesets 3×, the seamless sheet on the left and the 16 tiles, 0 to 15, on the right; larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt. The Solstice, Prism (Solstice Prism 60M version 3), ONNX and Shape first examples use Solstice 62M 1.0 (d62-1224) and are 1.0 renders; the other Solstice examples use d62-1211, which their LoRAs and settings were made for.
 
 | Solstice native | Solstice native, Prism 60M encoder | Solstice ONNX | Nyx native |
 |:---:|:---:|:---:|:---:|
@@ -65,7 +65,7 @@ With the pack installed, every example is in ComfyUI's Templates browser (Templa
 |:---:|:---:|
 | [![Shape first: four wooden shields with iron rims in a pointed heater-shield shape, the best 4 of 32 drawn into a shield silhouette with symmetry and reranked, with embedded workflow](example_workflows/shape-first.png)](example_workflows/shape-first.png) | [![Equipment swap: a knight with a sword; the same knight with a battle axe; his helmet alone; the knight bareheaded; the helmet layered back on, with embedded workflow](example_workflows/equipment-swap.png)](example_workflows/equipment-swap.png) |
 
-- **Shape first:** **Pixel Art Structure Guide** (a shield silhouette) and **Symmetry Guide** steer 32 sprites from Turbo 10-step, and **Pixel Art Reranker** keeps the best 4: "round wooden shield" comes out as heater shields. Details: [example_workflows/README.md#shape-first](example_workflows/README.md#shape-first)
+- **Shape first:** **Pixel Art Structure Guide** (a shield silhouette) and **Symmetry Guide** steer 32 sprites from Turbo 8-step, and **Pixel Art Reranker** keeps the best 4: "round wooden shield" comes out as heater shields. Details: [example_workflows/README.md#shape-first](example_workflows/README.md#shape-first)
 - **Equipment swap:** **Pixel Art Item Mask** finds an item from a changed caption, **Pixel Art Inpaint** redraws only those pixels (a sword becomes a battle axe, the rest of the knight unchanged), **Pixel Art Item Extract** lifts the helmet off as its own sprite and **Pixel Art Paper Doll** layers it back on the bareheaded knight. Recolours and weapon swaps are reliable; headgear swaps are weak, held weapons cannot be removed and worn clothing is never removed. Details: [example_workflows/README.md#equipment-swap](example_workflows/README.md#equipment-swap)
 
 | Idle animation: frames | Idle animation: GIF |

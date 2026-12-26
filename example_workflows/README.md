@@ -2,7 +2,7 @@
 
 Download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×; tilesets 3×, the seamless sheet on the left and the 16 tiles, 0 to 15, on the right; larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt.
 
-The Solstice examples use **d62-1211** (the beta) with d62-1211 LoRAs, and the images here are beta renders. New model nodes default to **d62-1224** (Solstice 62M 1.0, Turbo 20-step). A LoRA works only with the release it was trained on: if you switch a workflow's release, switch its LoRAs too.
+The basic sprites (Solstice native, Prism 60M, ONNX) and Shape first use **d62-1224** (Solstice 62M 1.0) and are 1.0 renders; the Prism example uses Solstice Prism 60M version 3. The other Solstice examples use **d62-1211** (the beta) with d62-1211 LoRAs, and their images are beta renders. New model nodes default to **d62-1224** (Turbo 20-step). A LoRA works only with the release it was trained on: if you switch a workflow's release, switch its LoRAs too.
 
 The short list is in the [README](../README.md#example-workflows); loader and sampler options are in [docs/nodes.md](../docs/nodes.md).
 
@@ -110,8 +110,8 @@ VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA
 | :---: |
 | [![Shape first: four wooden shields with iron rims in a pointed heater-shield shape, the best 4 of 32 drawn into a shield silhouette with symmetry and reranked, with embedded workflow](shape-first.png)](shape-first.png) |
 
-- **Pixel Art Structure Guide** (`shape` shield, strength 1, `t_end` 0.3) pulls the sampler's estimate into a heater-shield silhouette while the composition forms, and **Pixel Art Symmetry Guide** (strength 1 on t 0.5 to 1) makes it mirror-symmetric; both chain into the Sampler's `guides` input. The Sampler draws `batch_size` 32 sprites with Turbo 10-step, sprite i from seed 2000 + i, and **Pixel Art Reranker** (`metric` structure, with the same guides connected so silhouette match and mirror symmetry count too) keeps the best 4; its `ranked` output previews all 32 best first and `report` lists every score. "round wooden shield with an iron rim, front view" comes out as heater shields with the model's own outline on the new edge.
-- The image was rendered on a CUDA GPU; ComfyUI draws a seed's noise differently on CPU and on CUDA, so the same workflow on the CPU gives other shields. 32 Turbo 10-step sprites take under a second on a GPU.
+- **Pixel Art Structure Guide** (`shape` shield, strength 1, `t_end` 0.3) pulls the sampler's estimate into a heater-shield silhouette while the composition forms, and **Pixel Art Symmetry Guide** (strength 1 on t 0.5 to 1) makes it mirror-symmetric; both chain into the Sampler's `guides` input. The Sampler draws `batch_size` 32 sprites with d62-1224 Turbo 8-step, sprite i from seed 2000 + i, and **Pixel Art Reranker** (`metric` structure, with the same guides connected so silhouette match and mirror symmetry count too) keeps the best 4; its `ranked` output previews all 32 best first and `report` lists every score. "round wooden shield with an iron rim, front view" comes out as heater shields with the model's own outline on the new edge.
+- The image was rendered on a CUDA GPU; ComfyUI draws a seed's noise differently on CPU and on CUDA, so the same workflow on the CPU gives other shields. 32 Turbo 8-step sprites take under a second on a GPU.
 - Swap the preset for your own silhouette (`shape` mask: a MASK with 1 on the sprite, or Load Image's MASK of a shape PNG with `invert_mask` on) or a closed outline drawing (`outline (filled)`). Leave the Symmetry Guide out, or use 0.5, for characters holding something.
 
 ## Idle animation

@@ -263,7 +263,7 @@ class ExampleTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1] / "example_workflows"
         graph = json.loads((root / "api" / "shape-first.api.json").read_text())
         kinds = {n["class_type"]: n["inputs"] for n in graph.values()}
-        self.assertEqual(kinds["PixelArtModelPicker"]["student"], "student-10-step")
+        self.assertEqual(kinds["PixelArtModelPicker"]["student"], "student-8-step")
         self.assertEqual(kinds["PixelArtSampler"]["batch_size"], 32)
         self.assertEqual((kinds["PixelArtSymmetryGuide"]["strength"], kinds["PixelArtSymmetryGuide"]["t_start"]),
                          (1.0, 0.5))
