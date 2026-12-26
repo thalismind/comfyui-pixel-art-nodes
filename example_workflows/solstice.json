@@ -32,7 +32,7 @@
       },
       "widgets_values": [
         "Solstice",
-        "d62-1211",
+        "d62-1224",
         "safetensors",
         "student-20-step"
       ]
@@ -164,7 +164,7 @@
     },
     {
       "id": 4,
-      "type": "SaveImage",
+      "type": "PixelArtSaveImage",
       "pos": [
         1090,
         45
@@ -185,10 +185,11 @@
       ],
       "outputs": [],
       "properties": {
-        "Node name for S&R": "SaveImage"
+        "Node name for S&R": "PixelArtSaveImage"
       },
       "widgets_values": [
-        "PixelArt-solstice"
+        "PixelArt-solstice",
+        true
       ]
     }
   ],

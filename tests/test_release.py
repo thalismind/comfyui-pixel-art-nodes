@@ -25,6 +25,31 @@ def node_spec(class_type, optional=False):
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_d62_1224_release(self):
+        """Solstice 62M 1.0: Regular (30 Heun), Guidance 40, Turbo 20 and the recommended chain only."""
+        from pixelart import backend
+
+        chain = backend.RECOMMENDED_CHAIN_1224
+        self.assertEqual(chain, ("student-8-step", "student-4-step", "student-2-step"))
+        self.assertEqual(chain[-1], "student-2-step")  # the 2-step file name is the same for either chain
+        for variant, defaults in [("teacher", [30, "heun"]), ("guidance-40-step", [40, "euler"]),
+                                  ("student-20-step", [20, "euler"]), ("student-8-step", [8, "euler"]),
+                                  ("student-4-step", [4, "euler"]), ("student-2-step", [2, "euler"])]:
+            self.assertEqual(CATALOG[f"pytorch/d62-1224/{variant}.safetensors"], defaults)
+            for precision in ["fp32", "bf16", "bf16w", "int8_dynamic"]:
+                self.assertEqual(CATALOG[f"onnx/d62-1224/{variant}/{precision}.onnx"], defaults)
+        for variant in ["student-10-step", "student-5-step"]:
+            self.assertNotIn(f"pytorch/d62-1224/{variant}.safetensors", CATALOG)
+        # flipping the constant back to the beta-style ladder lists 10/5/2 instead
+        ladder = backend.release_1224_entries(("student-10-step", "student-5-step", "student-2-step"))
+        self.assertEqual(ladder["pytorch/d62-1224/student-5-step.safetensors"], [5, "euler"])
+        self.assertNotIn("pytorch/d62-1224/student-8-step.safetensors", ladder)
+        self.assertEqual(len(ladder), 6 * 5)
+        config = json.loads((backend.ROOT / "configs/s-d62-1224.json").read_text())
+        beta = json.loads((backend.ROOT / "configs/s-d62-1211.json").read_text())
+        self.assertEqual(config["constructor"], beta["constructor"])  # same architecture as d62-1211
+
+
     def test_published_variants(self):
         for release, variants in [
             ("s80-1201", ["teacher", "student-5-step", "student-10-step"]),
@@ -52,7 +77,7 @@ class ReleaseTests(unittest.TestCase):
             "*.api.json"
         ):
             graph = json.loads(path.read_text())
-            self.assertIn("SaveImage", [n["class_type"] for n in graph.values()])
+            self.assertTrue({"SaveImage", "PixelArtSaveImage"} & {n["class_type"] for n in graph.values()}, path.name)
             for n in graph.values():
                 spec, _ = node_spec(n["class_type"])
                 self.assertLessEqual(spec.keys(), n["inputs"].keys())

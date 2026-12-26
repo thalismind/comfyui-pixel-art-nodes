@@ -87,7 +87,7 @@ class DownloadTests(TestCase):
         from pathlib import Path
         from pixelart.picker import DEFAULT_KEY, FIELDS, release_files
 
-        self.assertEqual(DEFAULT_KEY, ("Solstice", "d62-1211", "safetensors", "student-20-step"))
+        self.assertEqual(DEFAULT_KEY, ("Solstice", "d62-1224", "safetensors", "student-20-step"))
         self.assertIn(DEFAULT_KEY, release_files())
         required = ModelPicker.INPUT_TYPES()["required"]
         self.assertEqual(tuple(required[f][1]["default"] for f in FIELDS), DEFAULT_KEY)
@@ -102,12 +102,16 @@ class DownloadTests(TestCase):
                 family, release, _weight, student = pick
                 if family != "Solstice":
                     continue
-                # Examples use d62-1211. The LoRA and tileset examples use the
+                # The default examples (solstice, prism, onnx) use the current release, d62-1224, with its Turbo
+                # 20-step model. The others stay on d62-1211: the LoRA and tileset examples use the
                 # Regular model, which their LoRAs were trained on, and the seasons,
                 # outpaint, jungle, knight, palette, idle animation, doodle, equipment, turnaround, enemy tiers, game-jam kit, walk cycle, expression sheet, NPC crowd, 64 px head, 16 px head and sprite-composite examples use it as their
                 # research runs did (the kit's turnaround, idle loops and tileset LoRA are all tuned on the Regular model).
-                # shape-first draws 32 sprites with Turbo 10-step for the reranker.
-                self.assertEqual(release, "d62-1211", path.name)
+                # shape-first draws 32 sprites with Turbo 10-step for the reranker, as in its d62-1211 research run.
+                if path.name.startswith(("solstice.", "prism.", "onnx.")):
+                    self.assertEqual(release, "d62-1224", path.name)
+                else:
+                    self.assertEqual(release, "d62-1211", path.name)
                 self.assertIn(tuple(pick), release_files(), path.name)
                 if path.name.startswith(("tileset.", "tileset-compose.", "lora.", "lora-", "seasons-", "outpaint-", "jungle-", "knight-", "palette.", "edit", "idle-", "doodle-", "equipment-", "turnaround.", "enemy-tiers.", "game-jam-", "walk-cycle.", "expression-sheet.", "npc-crowd.", "head64.", "head16.", "sprite-composite.")):
                     self.assertEqual(student, "teacher", path.name)
@@ -123,9 +127,18 @@ class DownloadTests(TestCase):
         listed = rows()
         self.assertIn(["Solstice", "r80-1202", "safetensors", "teacher", False], listed)
         self.assertIn(["Nyx", "36m", "safetensors", "base", False], listed)
-        self.assertEqual(listed[0][1], "d62-1211")
-        self.assertEqual(sum(r[1] == "d62-1211" for r in listed), 30)
+        self.assertEqual(listed[0][1], "d62-1224")
+        self.assertEqual(listed[0][2:], ["safetensors", "teacher", False])
+        self.assertEqual(sum(r[1] == "d62-1211" for r in listed), 30)  # the beta stays listed for older workflows
         self.assertIn(["Solstice", "d62-1211", "safetensors", "student-2-step", False], listed)
+        # d62-1224 lists Regular, Guidance 40-step, Turbo 20-step and the recommended chain (20/8/4/2), 5 formats each
+        self.assertEqual(sum(r[1] == "d62-1224" for r in listed), 30)
+        d1224 = [r[3] for r in listed if r[1] == "d62-1224" and r[2] == "safetensors"]
+        self.assertEqual(
+            d1224,
+            ["teacher", "guidance-40-step", "student-20-step", "student-8-step", "student-4-step", "student-2-step"],
+        )
+        self.assertNotIn(["Solstice", "d62-1224", "safetensors", "student-10-step", False], listed)
         l62 = [r[3] for r in listed if r[1] == "l62-1204" and r[2] == "safetensors"]
         self.assertEqual(
             l62,

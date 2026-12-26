@@ -30,7 +30,7 @@ For ONNX, also install **one** of `onnxruntime` (CPU) or `onnxruntime-gpu` (NVID
 
 ## Example workflows
 
-With the pack installed, every example is in ComfyUI's Templates browser (Templates, then Extensions, then comfyui-pixel-art-nodes). Or download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×; tilesets 3×, the seamless sheet on the left and the 16 tiles, 0 to 15, on the right; larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt. The Solstice examples use d62-1211 and its LoRAs.
+With the pack installed, every example is in ComfyUI's Templates browser (Templates, then Extensions, then comfyui-pixel-art-nodes). Or download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×; tilesets 3×, the seamless sheet on the left and the 16 tiles, 0 to 15, on the right; larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt. The Solstice, Prism and ONNX examples use Solstice 62M 1.0 (d62-1224); the other Solstice examples use d62-1211, which their LoRAs and settings were made for.
 
 | Solstice native | Solstice native, Prism 60M encoder | Solstice ONNX | Nyx native |
 |:---:|:---:|:---:|:---:|
@@ -139,15 +139,29 @@ VRAM is each workflow's measured peak GPU memory as shipped, rounded up to the n
 ## Setup
 
 1. **Install** the pack as [above](#install) and restart ComfyUI.
-2. **Pick a model in Pixel Art Model:** family → release → weight format → model type, **Regular**, **Guidance** or **Turbo** (see [Regular and Turbo models](#regular-and-turbo-models)). New nodes start on **d62-1211 Turbo 20-step** (Safetensors). Saved workflows keep their selected release. No weights are bundled. Each option is marked ✓ (downloaded) or ⬇ (not downloaded yet), and a ⬇ file downloads into `ComfyUI/models/pixel_art/` the first time a workflow runs it.
+2. **Pick a model in Pixel Art Model:** family → release → weight format → model type, **Regular**, **Guidance** or **Turbo** (see [Regular and Turbo models](#regular-and-turbo-models)). New nodes start on **d62-1224 Turbo 20-step** (Safetensors), from Solstice 62M 1.0. Saved workflows keep their selected release, and d62-1211 (beta) stays in the menu for them. No weights are bundled. Each option is marked ✓ (downloaded) or ⬇ (not downloaded yet), and a ⬇ file downloads into `ComfyUI/models/pixel_art/` the first time a workflow runs it.
 3. **Load a text encoder:** **Pixel Art Text Encoder Loader → CLIP → Pixel Art Text Encode**, which also takes the model. Solstice needs T5Gemma-2b or a small **Solstice Prism** encoder; Nyx needs SigLIP (see [Text encoders](#text-encoders)). For Prism, pick `Solstice Prism 60M` or `Solstice Prism 140M` as the loader's `encoder` and turn on `allow_download` the first time.
-4. **Sample.** Connect the model and the conditioning to **Pixel Art Sampler**, and the sampler to **Save Image**. The defaults (`steps=0`, `solver=checkpoint`, `scheduler=pixel_art_uniform`, `guidance=4`) use the settings each checkpoint was trained with.
+4. **Sample.** Connect the model and the conditioning to **Pixel Art Sampler**, and the sampler to **Pixel Art Save Image** (or ComfyUI's **Save Image**, without the [A1111 metadata](#png-metadata)). The defaults (`steps=0`, `solver=checkpoint`, `scheduler=pixel_art_uniform`, `guidance=4`) use the settings each checkpoint was trained with.
 5. **Add LoRAs** with **Pixel Art LoRA** right after **Pixel Art Model**. Files go in `ComfyUI/models/loras/`; put the LoRA's trigger in the prompt.
 
 ### Models and downloads
 
 - **Downloads** go through `huggingface_hub` from the pinned Hugging Face revision, keep their release path under `models/pixel_art/`, show progress on the node and are checked against the Hub's size and SHA-256 before use. Files that are already there are used without a network call. `HF_TOKEN`, `HF_ENDPOINT`, `HF_HOME` and `HF_HUB_OFFLINE` work as in other Hugging Face tools. The Hub library keeps its bookkeeping in a `.cache/huggingface` folder beside the files; an interrupted or failed download stays there as an `.incomplete` file and resumes on the next run, and Interrupt cancels a download in progress (byte progress and Interrupt during a transfer need `huggingface_hub` 1.1 or later).
 - **To install by hand,** copy the `pytorch/...` or `onnx/...` file from [Solstice](https://huggingface.co/ThalisAI/solstice-62m-pixel-art) into `ComfyUI/models/pixel_art/`, keeping its relative path. For [Nyx](https://huggingface.co/Bhoidy/nyx-image-36m), put `nyx-image-36m.safetensors` there.
+
+### PNG metadata
+
+**Pixel Art Save Image** and **Pixel Art Preview Image** save PNGs like ComfyUI's Save Image and Preview Image, with ComfyUI's own `prompt` and `workflow` chunks, and add an A1111-style `parameters` text chunk beside them, in the same layout as the Solstice 62M command line (`generate.py`). A1111 and Forge show it in PNG Info, and Civitai reads it to link an uploaded image to its model and LoRA files:
+
+```
+golden crown with rubies <lora:spectral:0.8>
+Steps: 20, Sampler: Euler, CFG scale: 4.0, Seed: 42, Size: 32x32, Model hash: 0123456789, Model: d62-1224-student-20-step, Lora hashes: "spectral: 0123456789", Text encoder: prism-60m, Version: solstice-62m d62-1224
+```
+
+- The settings are traced from the workflow: the nearest Pixel Art sampler upstream of the saved images (its seed, steps, solver and guidance; `steps=0` and `solver=checkpoint` are written as the checkpoint's own settings, e.g. 30 Heun for Regular, N Euler for Turbo N-step), its prompt and text encoder, and its model chain (Pixel Art Model and any Pixel Art LoRA nodes). Sprite i of a `batch_size` batch gets seed + i. Images with no Pixel Art sampler upstream are saved without the chunk.
+- `Model hash` and `Lora hashes` are AutoV2 hashes (the first 10 hex characters of the file's SHA-256, the short hash A1111 and Civitai use). A model's first save reads the whole file once; hashes are cached in ComfyUI's user folder by path, size and modification time. Positive LoRA strengths are also written as `<lora:name:strength>` tags on the prompt line.
+- Only file names go into the text (the release folder and file name for models, e.g. `d62-1224-teacher`), never paths, user names or hosts.
+- Turn it off with the node's `a1111_metadata` switch. ComfyUI's `--disable-metadata` turns off all PNG metadata, as for Save Image.
 
 Loader and sampler options, formats, LoRA files and the cleanup nodes are described in [docs/nodes.md](docs/nodes.md).
 
@@ -285,7 +299,8 @@ All published files below appear in **Pixel Art Model** and download from the pi
 
 | Family | Release | Architecture | Variants (default steps, solver) | Weights | Notes |
 |---|---|---|---|---|---|
-| Solstice | **d62-1211** (beta, current, menu default) | Core looped 3×, decoder looped 2× | Regular (30, Heun) · Guidance 40-step · Turbo 2/5/10/20-step (Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Use the [LoRAs published for this release](https://huggingface.co/models?other=base_model:adapter:ThalisAI/solstice-62m-pixel-art) with native weights, e.g. [Spectral](https://huggingface.co/ThalisAI/solstice-spectral-lora) (see [LoRAs](#loras)) |
+| Solstice | **d62-1224** (1.0, current, menu default) | as d62-1211 | Regular (30, Heun) · Guidance 40-step · Turbo 20/8/4/2-step (Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Same architecture as d62-1211, trained on a new, cleaner dataset. LoRAs made for d62-1211 load on it, but they were trained on the beta; use the d62-1211 model for exact results |
+| Solstice | d62-1211 (beta) | Core looped 3×, decoder looped 2× | Regular (30, Heun) · Guidance 40-step · Turbo 2/5/10/20-step (Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Use the [LoRAs published for this release](https://huggingface.co/models?other=base_model:adapter:ThalisAI/solstice-62m-pixel-art) with native weights, e.g. [Spectral](https://huggingface.co/ThalisAI/solstice-spectral-lora) (see [LoRAs](#loras)) |
 | Solstice | l62-1204 (alpha 3) | 4 outer + 8 core DiT blocks, core looped **3×** (weight-tied, loop embedding), 2 pixel blocks; x0 prediction, self-conditioning | Regular (30, Heun) · Guidance 40-step (40, Euler) · Turbo 5/10/20-step (5/10/20, Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | The [Solstice LoRAs](https://huggingface.co/ThalisAI/solstice-62m-pixel-art/blob/main/docs/older-releases.md#l62-1204-previous) target this release. The Tileset, Portrait and Gradients LoRAs now target d62-1211 and keep their l62-1204 versions in an `l62-1204/` folder of their repositories |
 | Solstice | r80-1202 (alpha 2) | 4 outer + 12 core DiT blocks, single pass; x0 prediction, self-conditioning | Regular (30, Heun) · Turbo 5/10/20-step (5/10/20, Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Has its own six LoRAs, which do not fit l62 models |
 | Solstice | s80-1201 (alpha 1, retired upstream) | 2 outer + 20 core DiT blocks; v prediction | Regular (40, Euler) · Guidance 40-step (40, Euler) · Turbo 5/10/20-step (Euler); ONNX: Regular, Turbo 5/10-step | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | |
@@ -298,12 +313,12 @@ All published files below appear in **Pixel Art Model** and download from the pi
 |---|---|---|---|
 | **Regular** | The multi-step diffusion model, with real classifier-free guidance | 30 Heun (d62, l62, r80, Nyx) or 40 Euler (s80) | Best quality and prompt binding; slowest, two model calls per step for CFG |
 | **Guidance 40-step** | The Regular model with CFG distilled in: the step between Regular and Turbo | 40 Euler | Close to Regular, one model call per step |
-| **Turbo 20-step**, **Turbo 10-step**, **Turbo 5-step** | Distilled from the Regular model to run in 20, 10 or 5 Euler steps, guidance built in | 20, 10, 5 | Each step count is its own file. Fewer steps run faster and lose more fine detail |
-| **Turbo 2-step** (d62-1211 only) | Distilled from Turbo 5-step, guidance built in | 2 Euler | Fastest for previews and bulk drafts; less fine detail than Turbo 5-step |
+| **Turbo 20-step**, **Turbo 10-step**, **Turbo 8-step**, **Turbo 5-step**, **Turbo 4-step** | Distilled from the Regular model to run in that many Euler steps, guidance built in | 20, 10, 8, 5, 4 | Each step count is its own file. Fewer steps run faster and lose more fine detail. d62-1224 lists Turbo 20, 8 and 4; d62-1211 and older list 20, 10 and 5 |
+| **Turbo 2-step** (d62-1211 and d62-1224) | Distilled from the release's smallest Turbo model above it (5-step for d62-1211, 4-step for d62-1224), guidance built in | 2 Euler | Fastest for previews and bulk drafts; less fine detail than the next Turbo model up |
 
 Turbo models are trained for Euler on the uniform grid: leave `solver=checkpoint` and `scheduler=pixel_art_uniform`. They take `guidance` as an input, as Guidance 40-step does, rather than running CFG. LoRAs trained on the Regular model also work on the Turbo models. Tested with the l62-1204 ghost, monochrome and verdigris LoRAs on Turbo 20-, 10- and 5-step, the effect is as strong as on Regular or stronger, so lower the strength if it overshoots.
 
-**Turbo models are the lower-step students** distilled from the Regular model, their teacher. The technical sections use teacher and student. Workflows, the API and file names keep `teacher` and `student-N-step`: the picker's model type is saved in the `student` input as `teacher`, `guidance-40-step` or `student-N-step` (Nyx: `base`), and the files keep their release paths (`pytorch/d62-1211/student-2-step.safetensors`).
+**Turbo models are the lower-step students** distilled from the Regular model, their teacher. The technical sections use teacher and student. Workflows, the API and file names keep `teacher` and `student-N-step`: the picker's model type is saved in the `student` input as `teacher`, `guidance-40-step` or `student-N-step` (Nyx: `base`), and the files keep their release paths (`pytorch/d62-1224/student-2-step.safetensors`).
 
 Solstice uses the `google/t5gemma-2b-2b-ul2` text encoder or a Solstice Prism (below); Nyx uses `google/siglip-base-patch16-224`. [catalog.json](pixelart/catalog.json) lists every exact path with its default steps and solver.
 

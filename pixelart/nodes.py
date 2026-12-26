@@ -1413,3 +1413,8 @@ from .composite import SpriteComposite  # noqa: E402
 
 NODE_CLASS_MAPPINGS.update(PixelArtSpriteComposite=SpriteComposite)
 NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtSpriteComposite="Pixel Art Sprite Composite")
+
+from .save_nodes import PreviewImage as PixelArtPreviewImage, SaveImage as PixelArtSaveImage  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(PixelArtSaveImage=PixelArtSaveImage, PixelArtPreviewImage=PixelArtPreviewImage)
+NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtSaveImage="Pixel Art Save Image", PixelArtPreviewImage="Pixel Art Preview Image")
