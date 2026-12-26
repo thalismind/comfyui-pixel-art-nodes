@@ -14,6 +14,31 @@ from .solstice import SolsticeGenerator
 ROOT = Path(__file__).parent
 CATALOG = json.loads((ROOT / "catalog.json").read_text())
 
+# Solstice 62M 1.0 (d62-1224). Both distillation chains are published in the model repository, but only the
+# recommended one is listed in the model picker (and in the model card and the README): 20/8/4/2. This tuple alone
+# decides which few-step students the picker lists, so going back to the beta's 10/5/2 ladder is a one-line change
+# (the commented line). The 2-step file is student-2-step.safetensors either way.
+RECOMMENDED_CHAIN_1224 = ("student-8-step", "student-4-step", "student-2-step")
+# RECOMMENDED_CHAIN_1224 = ("student-10-step", "student-5-step", "student-2-step")
+RELEASE_1224 = "d62-1224"
+ONNX_PRECISIONS = ("fp32", "bf16", "bf16w", "int8_dynamic")
+
+
+def release_1224_entries(chain=RECOMMENDED_CHAIN_1224):
+    """Catalog entries ({release path: [steps, sampler]}) for d62-1224: Regular (30 Heun), Guidance 40-step, Turbo
+    20-step and the recommended chain's students, as safetensors and as the four ONNX precisions."""
+    variants = {"teacher": [30, "heun"], "guidance-40-step": [40, "euler"], "student-20-step": [20, "euler"]}
+    variants.update({name: [int(name.split("-")[1]), "euler"] for name in chain})
+    entries = {}
+    for name, defaults in variants.items():
+        entries[f"pytorch/{RELEASE_1224}/{name}.safetensors"] = list(defaults)
+        for precision in ONNX_PRECISIONS:
+            entries[f"onnx/{RELEASE_1224}/{name}/{precision}.onnx"] = list(defaults)
+    return entries
+
+
+CATALOG.update(release_1224_entries())
+
 
 def set_core_loops(model, loops):
     """Run a looped Solstice core ``loops`` times instead of its trained count.
@@ -62,6 +87,7 @@ class Native:
                 "configs/s80-1201.json": "s-s80-1201.json",
                 "config.json": "s-config.json",
                 "configs/d62-1211.json": "s-d62-1211.json",
+                "configs/d62-1224.json": "s-d62-1224.json",  # same architecture as d62-1211
                 "configs/l62-1204.json": "s-l62-1204.json",
                 # l62-1204 files published before cce94bc name the config by its averaged checkpoints
                 "configs/l62-1204-avg230-236-244.json": "s-l62-1204.json",

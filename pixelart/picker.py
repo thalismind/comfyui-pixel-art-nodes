@@ -2,14 +2,17 @@
 
 from pathlib import Path
 import folder_paths
-from .backend import CATALOG
+from .backend import CATALOG, RELEASE_1224
 
 FIELDS = ("family", "release", "weight", "student")
 NYX_FILE = "nyx-image-36m.safetensors"
 NYX_KEY = ("Nyx", "36m", "safetensors", "base")
+# The current Solstice release, listed first. d62-1211 (beta) and older releases stay listed for older workflows.
+CURRENT_RELEASE = RELEASE_1224
 # What a new Pixel Art Model node starts on: the current release's Turbo 20-step student.
-DEFAULT_KEY = ("Solstice", "d62-1211", "safetensors", "student-20-step")
-# Pinned upstream revisions (see NOTICE); downloads never float to a newer commit.
+DEFAULT_KEY = ("Solstice", CURRENT_RELEASE, "safetensors", "student-20-step")
+# Pinned upstream revisions (see NOTICE); downloads never float to a newer commit. The Solstice pin must name a
+# commit that has the d62-1224 files before this release ships (8cdb82f has d62-1211 and older only).
 SOURCES = {
     "Solstice": ("ThalisAI/solstice-62m-pixel-art", "8cdb82f41bfa9400c7f668646fa2fd7983db72cf"),
     "Nyx": ("Bhoidy/nyx-image-36m", "3ac6af2a911f9d23525751a6bcc8689742690a0e"),
@@ -78,7 +81,7 @@ def rows():
         release_files(),
         key=lambda k: (
             k[0] != "Solstice",
-            k[1] != "d62-1211",
+            k[1] != CURRENT_RELEASE,
             k[2] != "safetensors",
             variant_order(k[3]),
             k,
