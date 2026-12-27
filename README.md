@@ -183,17 +183,17 @@ Sliders have no trigger: the strength is the control, and 0 is the base model.
 
 ## Supported models
 
-All published files below appear in **Pixel Art Model** and download from the pinned revision listed in [NOTICE](NOTICE). Default steps and solver come from each checkpoint, and `steps=0` / `solver=checkpoint` use them.
+**Pixel Art Model** lists the fp32 safetensors and every ONNX file below, and downloads them from the pinned revision listed in [NOTICE](NOTICE). The bf16 and fp8 safetensors are published for the Solstice command-line tools. Default steps and solver come from each checkpoint, and `steps=0` / `solver=checkpoint` use them.
 
-| Family | Release | Architecture | Variants (default steps, solver) | Weights | Notes |
-|---|---|---|---|---|---|
-| Solstice | **d62-1224** (1.0, current, menu default) | as d62-1211 | Regular (30, Heun) · Guidance 40-step · Turbo 20/8/4/2-step (Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Same architecture as d62-1211, trained on a new, cleaner dataset. LoRAs made for d62-1211 load on it, but they were trained on the beta; use the d62-1211 model for exact results |
-| Solstice | d62-1211 (beta) | Core looped 3×, decoder looped 2× | Regular (30, Heun) · Guidance 40-step · Turbo 2/5/10/20-step (Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Use the [LoRAs published for this release](https://huggingface.co/models?other=base_model:adapter:ThalisAI/solstice-62m-pixel-art) with native weights, e.g. [Spectral](https://huggingface.co/ThalisAI/solstice-spectral-lora) (see [LoRAs](#loras)) |
-| Solstice | l62-1204 (alpha 3) | 4 outer + 8 core DiT blocks, core looped **3×** (weight-tied, loop embedding), 2 pixel blocks; x0 prediction, self-conditioning | Regular (30, Heun) · Guidance 40-step (40, Euler) · Turbo 5/10/20-step (5/10/20, Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | The [Solstice LoRAs](https://huggingface.co/ThalisAI/solstice-62m-pixel-art/blob/main/docs/older-releases.md#l62-1204-previous) target this release. The Tileset, Portrait and Gradients LoRAs now target d62-1211 and keep their l62-1204 versions in an `l62-1204/` folder of their repositories |
-| Solstice | r80-1202 (alpha 2) | 4 outer + 12 core DiT blocks, single pass; x0 prediction, self-conditioning | Regular (30, Heun) · Turbo 5/10/20-step (5/10/20, Euler) | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | Has its own six LoRAs, which do not fit l62 models |
-| Solstice | s80-1201 (alpha 1, retired upstream) | 2 outer + 20 core DiT blocks; v prediction | Regular (40, Euler) · Guidance 40-step (40, Euler) · Turbo 5/10/20-step (Euler); ONNX: Regular, Turbo 5/10-step | safetensors · ONNX fp32 / bf16 / bf16w / int8_dynamic | |
-| Solstice | s80-1201-100k | as s80-1201 | Regular · Guidance 40-step · Turbo 5/10/20-step | safetensors | |
-| Nyx | 36m | RGBA hourglass DiT | Regular (30, Heun) | safetensors | ONNX and pickle files are not supported |
+| Family | Release | Variants (default steps, solver) | Weights | Notes |
+|---|---|---|---|---|
+| Solstice | **d62-1224** (1.0, current, menu default) | Regular (30, Heun)<br>Guidance (40, Euler)<br>Turbo 20/8/4/2-step (Euler) | safetensors fp32 / bf16 / fp8<br>ONNX fp32 / bf16 / bf16w / int8 | Same architecture as d62-1211, trained on a new, cleaner dataset |
+| Solstice | d62-1211 (beta) | Regular (30, Heun)<br>Guidance (40, Euler)<br>Turbo 20/10/5/2-step (Euler) | safetensors fp32 / bf16<br>ONNX fp32 / bf16 / bf16w / int8 | Looped core (3×) and decoder (2×) |
+| Solstice | l62-1204 (alpha 3) | Regular (30, Heun)<br>Guidance (40, Euler)<br>Turbo 20/10/5-step (Euler) | safetensors fp32<br>ONNX fp32 / bf16 / bf16w / int8 | |
+| Solstice | r80-1202 (alpha 2) | Regular (30, Heun)<br>Turbo 20/10/5-step (Euler) | safetensors fp32<br>ONNX fp32 / bf16 / bf16w / int8 | |
+| Solstice | s80-1201 (alpha 1, retired upstream) | Regular (40, Euler)<br>Guidance (40, Euler)<br>Turbo 20/10/5-step (Euler) | safetensors fp32<br>ONNX fp32 / bf16 / bf16w / int8 | ONNX: Regular and Turbo 5/10-step only |
+| Solstice | s80-1201-100k | Regular<br>Guidance<br>Turbo 20/10/5-step | safetensors fp32 | |
+| Nyx | 36m | Regular (30, Heun) | safetensors | ONNX and pickle files are not supported |
 
 ### Regular and Turbo models
 
