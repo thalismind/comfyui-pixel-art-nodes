@@ -2,7 +2,7 @@
 
 Download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×; tilesets 3×, the seamless sheet on the left and the 16 tiles, 0 to 15, on the right; larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt.
 
-The basic sprites (Solstice native, Prism 60M, ONNX) and Shape first use **d62-1224** (Solstice 62M 1.0) and are 1.0 renders. Every Solstice example uses the Solstice Prism 60M text encoder (version 3), which is ungated and downloads on first use, so the examples need no Hugging Face login. The other Solstice examples use **d62-1211** (the beta) with d62-1211 LoRAs, and their images are beta renders. New model nodes default to **d62-1224** (Turbo 20-step). A LoRA works only with the release it was trained on: if you switch a workflow's release, switch its LoRAs too.
+The basic sprites (Solstice native, Prism 60M, ONNX) and Shape first use **d62-1224** (Solstice 62M 1.0) and are 1.0 renders. The Solstice examples use the Solstice Prism 60M text encoder (version 3), which is ungated and downloads on first use, so they need no Hugging Face login, except Equipment swap, Turnaround, Walk cycle and Sprite composite, which use T5Gemma-2b (`Solstice (HF cache)`): accept Google's terms for [google/t5gemma-2b-2b-ul2](https://huggingface.co/google/t5gemma-2b-2b-ul2) on Hugging Face and log in first. The other Solstice examples use **d62-1211** (the beta) with d62-1211 LoRAs, and their images are beta renders. New model nodes default to **d62-1224** (Turbo 20-step). A LoRA works only with the release it was trained on: if you switch a workflow's release, switch its LoRAs too.
 
 The short list is in the [README](../README.md#example-workflows); loader and sampler options are in [docs/nodes.md](../docs/nodes.md).
 
@@ -15,7 +15,7 @@ The short list is in the [README](../README.md#example-workflows); loader and sa
 
 ### VRAM
 
-VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA context included), rounded up to the next GB (Solstice, Prism and ONNX: ComfyUI 0.50.0 on an RTX A6000, 2026-12-27). The examples use Solstice Prism 60M. The T5Gemma-2b encoder (`Solstice (HF cache)`; gated: accept its terms on Hugging Face and log in first) takes about 4.9 GB of GPU memory in bf16 or 2.4 GB with `weight_dtype` fp8, against 0.27 GB for Prism 60M. Prism 140M in place of the 60M needs 2 GB.
+VRAM is each workflow's measured peak GPU memory as shipped (CUDA, batch 1, CUDA context included), rounded up to the next GB (Solstice, Prism and ONNX: ComfyUI 0.50.0 on an RTX A6000, 2026-12-27). Most examples use Solstice Prism 60M. The T5Gemma-2b encoder (`Solstice (HF cache)`; gated: accept its terms on Hugging Face and log in first) takes about 4.9 GB of GPU memory in bf16 or 2.4 GB with `weight_dtype` fp8, against 0.27 GB for Prism 60M. Prism 140M in place of the 60M needs 2 GB.
 
 ## LoRA
 

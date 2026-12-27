@@ -64,9 +64,7 @@
         "Node name for S&R": "PixelArtTextEncoderLoader"
       },
       "widgets_values": [
-        "Solstice Prism 60M",
-        "default",
-        true
+        "Solstice (HF cache)"
       ]
     },
     {

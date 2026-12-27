@@ -6,7 +6,7 @@ Writes example_workflows/sprite-composite.json (canvas), example_workflows/api/s
 and example_workflows/sprite-composite.png: the sprite, the background, the raw composite and the cohesive result,
 each at 8x, with both graphs embedded as ComfyUI saves them. The nodes run here outside a ComfyUI server, with
 `--models` as ComfyUI's models folder (pixel_art/pytorch/d62-1211/teacher.safetensors and
-loras/snowy-landscape.safetensors must be there) and Solstice Prism 60M, which downloads on first use.
+loras/snowy-landscape.safetensors must be there) and the T5Gemma-2b encoder from the Hugging Face cache.
 """
 
 import argparse
@@ -30,8 +30,7 @@ def api_prompt(protect="keep sprite", strength=0.35):
         "1": {"class_type": "PixelArtModelPicker",
               "inputs": {"family": "Solstice", "release": "d62-1211", "weight": "safetensors", "student": "teacher"}},
         "2": {"class_type": "PixelArtLoRA", "inputs": {"model": ["1", 0], "adapter": LORA, "strength": 0.75}},
-        "3": {"class_type": "PixelArtTextEncoderLoader",
-             "inputs": {"encoder": "Solstice Prism 60M", "allow_download": True}},
+        "3": {"class_type": "PixelArtTextEncoderLoader", "inputs": {"encoder": "Solstice (HF cache)"}},
         "4": {"class_type": "PixelArtClipEncode", "inputs": {"model": ["1", 0], "clip": ["3", 0], "prompt": SPRITE}},
         "5": {"class_type": "PixelArtClipEncode",
               "inputs": {"model": ["2", 0], "clip": ["3", 0], "prompt": BACKGROUND}},

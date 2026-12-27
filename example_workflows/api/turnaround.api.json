@@ -11,8 +11,7 @@
   "2": {
     "class_type": "PixelArtTextEncoderLoader",
     "inputs": {
-      "encoder": "Solstice Prism 60M",
-      "allow_download": true
+      "encoder": "Solstice (HF cache)"
     }
   },
   "3": {
