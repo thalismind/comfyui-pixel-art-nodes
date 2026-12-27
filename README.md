@@ -264,7 +264,7 @@ A growing set of LoRAs is published for Solstice d62-1211: styles and materials,
 | [Jill Valentine](https://huggingface.co/ThalisAI/solstice-jill-valentine-lora) | `jill-valentine.safetensors` | `Jill Valentine` | character LoRA |
 | [Lady Dimitrescu](https://huggingface.co/ThalisAI/solstice-lady-dimitrescu-lora) | `lady-dimitrescu.safetensors` | `Lady Dimitrescu` | character LoRA |
 | [Morrigan Aensland](https://huggingface.co/ThalisAI/solstice-morrigan-aensland-lora) | `morrigan-aensland.safetensors` | `Morrigan Aensland` | character LoRA |
-| [The Witcher](https://huggingface.co/ThalisAI/solstice-witcher-lora) | `witcher.safetensors` | `Yennefer of Vengerberg`, `Triss Merigold` | character LoRA |
+| [The Witcher](https://huggingface.co/ThalisAI/solstice-witcher-lora) | `witcher.safetensors` | `Ciri`, `Yennefer of Vengerberg`, `Triss Merigold` | character LoRA |
 | [Pyramid Head](https://huggingface.co/ThalisAI/solstice-pyramid-head-lora) | `pyramid-head.safetensors` | `Pyramid Head` | character LoRA |
 | [Pinhead](https://huggingface.co/ThalisAI/solstice-pinhead-lora) | `pinhead.safetensors` | `Pinhead` | character LoRA |
 | [Queen Marika](https://huggingface.co/ThalisAI/solstice-queen-marika-lora) | `queen-marika.safetensors` | `Queen Marika` | character LoRA |
