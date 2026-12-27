@@ -6,7 +6,7 @@ Writes example_workflows/head16.json (canvas), example_workflows/api/head16.api.
 example_workflows/head16.png: the base model's 32 px sprite from the same starting noise at 8x beside the 16 px sprite
 at 16x, with both graphs embedded as ComfyUI saves them. The nodes run here outside a ComfyUI server, with `--models` as
 ComfyUI's models folder (pixel_art/pytorch/d62-1211/teacher.safetensors must be there; the head downloads into
-solstice_heads/ on first use) and the T5Gemma-2b encoder from the Hugging Face cache. --sheet PATH also draws a sheet
+solstice_heads/ on first use) and Solstice Prism 60M, which downloads on first use. --sheet PATH also draws a sheet
 of more prompts (32 px | 16 px pairs) for checking by eye; it is not part of the example.
 """
 
@@ -40,7 +40,8 @@ def api_prompt(prompt=PROMPT, seed=SEED):
         "2": {"class_type": "PixelArtHeadLoader",
               "inputs": {"model": ["1", 0], "head": BUILTIN16, "hub_file": heads.HUB16_FILE,
                          "hub_revision": heads.HUB16_REVISION}},
-        "3": {"class_type": "PixelArtTextEncoderLoader", "inputs": {"encoder": "Solstice (HF cache)"}},
+        "3": {"class_type": "PixelArtTextEncoderLoader",
+             "inputs": {"encoder": "Solstice Prism 60M", "allow_download": True}},
         "4": {"class_type": "PixelArtClipEncode", "inputs": {"model": ["1", 0], "clip": ["3", 0], "prompt": prompt}},
         "5": {"class_type": "PixelArtHead16Sampler",
               "inputs": {"model": ["2", 0], "conditioning": ["4", 0], "seed": seed, "steps": 30, "guidance": 4.0,

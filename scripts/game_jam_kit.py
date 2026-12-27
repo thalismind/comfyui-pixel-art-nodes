@@ -57,7 +57,8 @@ def build_api(theme_text, folder=None, release=RELEASE, tileset_lora="tileset.sa
     api = {
         "1": {"class_type": "PixelArtModelPicker", "inputs": dict(zip(("family", "release", "weight", "student"),
                                                                        release))},
-        "2": {"class_type": "PixelArtTextEncoderLoader", "inputs": {"encoder": "Solstice (HF cache)"}},
+        "2": {"class_type": "PixelArtTextEncoderLoader",
+             "inputs": {"encoder": "Solstice Prism 60M", "allow_download": True}},
         "3": {"class_type": "PixelArtLoRA", "inputs": {"model": ["1", 0], "adapter": tileset_lora, "strength": 1.0}},
         T: {"class_type": "PixelArtGameJamTheme", "inputs": {"theme": theme_text}},
         # hero: four views, then an idle loop of the front view

@@ -6,7 +6,7 @@ Writes example_workflows/head64.json (canvas), example_workflows/api/head64.api.
 example_workflows/head64.png: the 32 px sprite at 8x beside the 64 px sprite at 4x, with both graphs embedded as
 ComfyUI saves them. The nodes run here outside a ComfyUI server, with `--models` as ComfyUI's models folder
 (pixel_art/pytorch/d62-1211/teacher.safetensors must be there; the head downloads into solstice_heads/ on first use)
-and the T5Gemma-2b encoder from the Hugging Face cache.
+and Solstice Prism 60M, which downloads on first use.
 """
 
 import argparse
@@ -30,7 +30,8 @@ def api_prompt():
         "2": {"class_type": "PixelArtHeadLoader",
               "inputs": {"model": ["1", 0], "head": BUILTIN, "hub_file": heads.HUB_FILE,
                          "hub_revision": heads.HUB_REVISION}},
-        "3": {"class_type": "PixelArtTextEncoderLoader", "inputs": {"encoder": "Solstice (HF cache)"}},
+        "3": {"class_type": "PixelArtTextEncoderLoader",
+             "inputs": {"encoder": "Solstice Prism 60M", "allow_download": True}},
         "4": {"class_type": "PixelArtClipEncode", "inputs": {"model": ["1", 0], "clip": ["3", 0], "prompt": PROMPT}},
         "5": {"class_type": "PixelArtHeadSampler",
               "inputs": {"model": ["2", 0], "conditioning": ["4", 0], "seed": SEED, "steps": 30, "guidance": 3.0,

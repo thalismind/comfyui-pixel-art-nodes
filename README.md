@@ -30,12 +30,12 @@ For ONNX, also install **one** of `onnxruntime` (CPU) or `onnxruntime-gpu` (NVID
 
 ## Example workflows
 
-With the pack installed, every example is in ComfyUI's Templates browser (Templates, then Extensions, then comfyui-pixel-art-nodes). Or download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×; tilesets 3×, the seamless sheet on the left and the 16 tiles, 0 to 15, on the right; larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt. The Solstice, Prism (Solstice Prism 60M version 3), ONNX and Shape first examples use Solstice 62M 1.0 (d62-1224) and are 1.0 renders; the other Solstice examples use d62-1211, which their LoRAs and settings were made for.
+With the pack installed, every example is in ComfyUI's Templates browser (Templates, then Extensions, then comfyui-pixel-art-nodes). Or download an example PNG and drag it onto the ComfyUI canvas to load its workflow. These are the verified outputs enlarged with nearest-neighbor sampling (sprites 8×; tilesets 3×, the seamless sheet on the left and the 16 tiles, 0 to 15, on the right; larger canvases and frame strips 4×); each PNG embeds its canvas graph and API prompt. Every Solstice example uses the Solstice Prism 60M text encoder (version 3), which is ungated and downloads on first use, so the examples need no Hugging Face login. The Solstice, Prism, ONNX and Shape first examples use Solstice 62M 1.0 (d62-1224) and are 1.0 renders; the other Solstice examples use d62-1211, which their LoRAs and settings were made for.
 
 | Solstice native | Solstice native, Prism 60M encoder | Solstice ONNX | Nyx native |
 |:---:|:---:|:---:|:---:|
 | [![Solstice native: golden crown sprite with embedded workflow](example_workflows/solstice.png)](example_workflows/solstice.png) | [![Solstice native with the Solstice Prism 60M text encoder: golden crown sprite with embedded workflow](example_workflows/prism.png)](example_workflows/prism.png) | [![Solstice ONNX: golden crown sprite with embedded workflow](example_workflows/onnx.png)](example_workflows/onnx.png) | [![Nyx native: golden crown sprite with embedded workflow](example_workflows/nyx.png)](example_workflows/nyx.png) |
-| **VRAM: 6 GB** | **VRAM: 2 GB** | **VRAM: 6 GB** | **VRAM: 1 GB** |
+| **VRAM: 1 GB** | **VRAM: 1 GB** | **VRAM: 1 GB** | **VRAM: 1 GB** |
 
 | LoRA | LoRA strength: none, 0.5, 1.0 | Tileset, sheet mode | Tileset, compose mode |
 |:---:|:---:|:---:|:---:|
@@ -94,7 +94,7 @@ With the pack installed, every example is in ComfyUI's Templates browser (Templa
 
 | Expression sheet: neutral, happy, sad, angry, surprised, scared, laughing, sleepy |
 |:---:|
-| [![Pixel Art Expression Sheet: a red-haired woman's portrait in eight expressions, neutral, happy, sad with tears, angry with furrowed brows, surprised, scared, laughing with closed eyes and sleepy, hair and dress identical in every cell, with embedded workflow](example_workflows/expression-sheet.png)](example_workflows/expression-sheet.png) |
+| [![Pixel Art Expression Sheet: a red-haired woman's portrait in eight expressions, neutral, happy, sad, angry with furrowed brows, surprised, scared, laughing with closed eyes and sleepy, hair and dress identical in every cell, with embedded workflow](example_workflows/expression-sheet.png)](example_workflows/expression-sheet.png) |
 
 - **Expression sheet:** **Pixel Art Expression Sheet** draws one character in eight facial expressions with the [Portrait LoRA](https://huggingface.co/ThalisAI/solstice-portrait-lora): each expression is drawn from the same seed with reference attention to the neutral sprite and pasted inside a face mask the model finds, so the hair, outfit and colours stay pixel for pixel. Details: [example_workflows/README.md#expression-sheet](example_workflows/README.md#expression-sheet)
 
