@@ -54,7 +54,8 @@ class HeadLoader:
         "before or after this node apply to the 32 px model and the head draws on top. Draw with Pixel Art Head "
         "Sampler (64 px head) or Pixel Art 16 px Head Sampler (16 px head). The head's kind and size come from its "
         "file. The built-in entries download the head from Hugging Face at hub_revision into models/solstice_heads; "
-        "other entries are your own files in models/solstice_heads. Both heads need the d62-1211 Regular model."
+        "other entries are your own files in models/solstice_heads. The 16 px and 64 px heads have not been retrained "
+        "for 1.0 (d62-1224) yet, so they work with the d62-1211 beta Regular model only."
     )
 
     @classmethod
