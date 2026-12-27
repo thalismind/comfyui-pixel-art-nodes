@@ -53,7 +53,7 @@
   "5": {
     "class_type": "PixelArtTextEncoderLoader",
     "inputs": {
-      "encoder": "Solstice Prism 60M",
+      "encoder": "Solstice T5Gemma-2b fp8",
       "allow_download": true
     }
   }
