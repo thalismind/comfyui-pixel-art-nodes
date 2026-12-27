@@ -11,7 +11,7 @@
 
 Generate native 32×32 transparent pixel-art sprites in ComfyUI with [Solstice 62M](https://huggingface.co/ThalisAI/solstice-62m-pixel-art) or [Nyx Image 36M](https://huggingface.co/Bhoidy/nyx-image-36m). No VAE or KSampler is needed. The pack downloads the models for you, loads LoRAs, draws 16-tile terrain sets and includes sprite cleanup nodes.
 
-Solstice runs in 1 to 2 GB of GPU memory with a Solstice Prism text encoder, and its LoRAs can be trained on a 4 GB card ([4 GB cards](https://huggingface.co/ThalisAI/solstice-62m-pixel-art#4-gb-cards)).
+Solstice runs in 0.6 to 2.2 GB of GPU memory with the Solstice Prism 60M text encoder (the example workflows' measured peaks), and its LoRAs can be trained on a 4 GB card ([4 GB cards](https://huggingface.co/ThalisAI/solstice-62m-pixel-art#4-gb-cards)).
 
 ## Install
 

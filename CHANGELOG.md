@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/); while the version is 0.x, minor
 releases may change node inputs and outputs.
 
+## [Unreleased]
+
+### Changed
+
+- **Prism 60M example image redrawn** from the pinned published Turbo 20-step file through ComfyUI `9e7bef5`, the revision CI tests; the old image had been drawn from a local copy of the release on a newer ComfyUI and PyTorch, and 239 of its 1,024 pixels differed from what the shipped workflow draws there. The ONNX and Shape first renders already matched and are unchanged. The Prism thumbnail and the registry banner and icon are rebuilt from the current example images.
+- **README:** Solstice's GPU memory with Prism 60M is given as 0.6 to 2.2 GB, the example workflows' measured peaks, in place of "1 to 2 GB".
+
 ## [0.6.0] - 2026-12-27
 
 ### Added
