@@ -26,7 +26,7 @@ Solstice runs in 1 to 2 GB of GPU memory with a Solstice Prism text encoder, and
   python -m pip install -r requirements.txt
   ```
 
-For ONNX, also install **one** of `onnxruntime` (CPU) or `onnxruntime-gpu` (NVIDIA CUDA), version 1.18 or newer (the exports are ONNX IR version 10). Restart ComfyUI.
+For ONNX, also install **one** of `onnxruntime` (CPU) or `onnxruntime-gpu` (NVIDIA CUDA), version 1.18 or newer (the exports are ONNX IR version 10). The `onnxruntime-gpu` build must match the CUDA version of ComfyUI's PyTorch: for example, `onnxruntime-gpu` 1.32 needs CUDA 13, and with a CUDA 12.8 PyTorch `onnxruntime-gpu==1.23.2` works. Restart ComfyUI.
 
 ## Example workflows
 

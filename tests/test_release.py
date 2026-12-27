@@ -96,3 +96,37 @@ class ReleaseTests(unittest.TestCase):
             self.assertIn("nodes", json.loads(path.read_text()), path.name)  # canvas format, not API
             self.assertTrue(path.with_suffix(".jpg").is_file(), path.name)
             self.assertTrue((root / "api" / f"{path.stem}.api.json").is_file(), path.name)
+
+    def test_onnx_cuda_provider_failure_message(self):
+        """A CUDA provider that fails to load (onnxruntime-gpu built for another CUDA) falls back to the CPU, where a
+        bf16 graph has no kernels: the error names the CUDA provider and the fix, not only ONNX Runtime's own error."""
+        import sys
+        import types
+        from unittest.mock import patch
+
+        import torch
+        from pixelart.backend import CUDA_EP_HINT, Graph
+
+        def session(fail):
+            class Session:
+                def __init__(self, *a, **k):
+                    if fail:
+                        raise RuntimeError("NOT_IMPLEMENTED : Could not find an implementation for Expand(13)")
+
+                def get_providers(self):
+                    return ["CPUExecutionProvider"]
+
+            return Session
+
+        for fail, expected in ((True, "could not open bf16.onnx with CUDAExecutionProvider"),
+                               (False, "failed to initialize CUDAExecutionProvider")):
+            ort = types.SimpleNamespace(
+                get_available_providers=lambda: ["CUDAExecutionProvider", "CPUExecutionProvider"],
+                SessionOptions=lambda: types.SimpleNamespace(intra_op_num_threads=1),
+                InferenceSession=session(fail),
+            )
+            with self.subTest(fail=fail), patch.dict(sys.modules, onnxruntime=ort):
+                with self.assertRaises(RuntimeError) as caught:
+                    Graph("onnx/d62-1224/student-20-step/bf16.onnx", torch.device("cuda"))
+                self.assertIn(expected, str(caught.exception))
+                self.assertIn(CUDA_EP_HINT, str(caught.exception))

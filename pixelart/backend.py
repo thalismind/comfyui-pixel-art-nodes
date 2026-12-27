@@ -201,6 +201,13 @@ def merge(model, path, strength):
 BF16_WARNING = "BF16 compute requires CUDA ONNX Runtime. On CPU choose fp32, int8_dynamic, or bf16w (FP32 compute)."
 
 
+CUDA_EP_HINT = (
+    "If ONNX Runtime's log above says CUDAExecutionProvider failed to load, the installed onnxruntime-gpu was built "
+    "for other CUDA or cuDNN versions (the log names the ones it needs): install the onnxruntime-gpu build for your "
+    "PyTorch's CUDA version, or choose int8_dynamic, which runs on the CPU."
+)
+
+
 class Graph:
     def __init__(self, path, device):
         import onnxruntime as ort
@@ -215,11 +222,19 @@ class Graph:
             raise RuntimeError(f"Install an ONNX Runtime build with {provider}")
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = min(4, torch.get_num_threads())
-        self.session = ort.InferenceSession(
-            str(path), sess_options=opts, providers=[provider]
-        )
+        try:
+            self.session = ort.InferenceSession(
+                str(path), sess_options=opts, providers=[provider]
+            )
+        except Exception as e:
+            # A CUDA provider that fails to load falls back to the CPU, where bf16 graphs have no kernels
+            if cuda:
+                raise RuntimeError(
+                    f"ONNX Runtime could not open {path.name} with CUDAExecutionProvider: {e}. {CUDA_EP_HINT}"
+                ) from e
+            raise
         if self.session.get_providers()[0] != provider:
-            raise RuntimeError(f"ONNX Runtime failed to initialize {provider}")
+            raise RuntimeError(f"ONNX Runtime failed to initialize {provider}." + (f" {CUDA_EP_HINT}" if cuda else ""))
         names = {i.name for i in self.session.get_inputs()}
         self.device = torch.device("cpu")  # host-side sampler passes numpy arrays
         self.guided, self.self_cond = "w" in names, "sc" in names
