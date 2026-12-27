@@ -181,7 +181,8 @@ class PrismOfflineTests(unittest.TestCase):
         save_tiny(self.root / "mine" / "prism")
         with patch("folder_paths.get_folder_paths", return_value=[str(self.root)]):
             menu = installed()
-        self.assertEqual(list(menu)[0], "Solstice (HF cache)")
+        self.assertEqual(list(menu)[0], "Solstice Prism 60M")   # the default: ungated
+        self.assertIn("Solstice (HF cache)", menu)
         self.assertEqual(menu["Solstice Prism 60M"], ("Solstice", "Solstice Prism 60M"))
         self.assertEqual(menu["Solstice Prism 140M"], ("Solstice", "Solstice Prism 140M"))
         for name in ("Solstice T5Gemma-2b fp8", "Solstice Prism 60M fp8", "Solstice Prism 140M fp8"):
@@ -191,7 +192,7 @@ class PrismOfflineTests(unittest.TestCase):
         self.assertIn("Nyx (HF cache)", menu)
         optional = ClipLoader.INPUT_TYPES()["optional"]
         self.assertEqual(optional["allow_download"][0], "BOOLEAN")
-        self.assertIs(optional["allow_download"][1]["default"], False)
+        self.assertIs(optional["allow_download"][1]["default"], True)
         self.assertEqual(optional["weight_dtype"][0], ["default", "fp32", "bf16", "fp16", "fp8"])
 
     def test_resolve(self):

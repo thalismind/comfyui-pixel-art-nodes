@@ -94,7 +94,7 @@ class NPCCrowd:
                                             "bottom)"}),
                 "siglip_model": ("STRING", {"default": crowd.SIGLIP_DEFAULT,
                                             "tooltip": "Hugging Face id or local folder of a SigLIP model"}),
-                "allow_download": ("BOOLEAN", {"default": False,
+                "allow_download": ("BOOLEAN", {"default": True,
                                                "tooltip": "let transformers fetch the SigLIP model (about 0.8 GB) "
                                                "into the HF cache; off = local files only"}),
                 "batch_size": ("INT", {"default": 32, "min": 1, "max": 256,
@@ -110,7 +110,7 @@ class NPCCrowd:
                  builds=None, skins=None, hair_colours=None, hair_styles=None, garments=None, garment_colours=None,
                  accessories=None, view=crowd.VIEW, palette=None, skin_ramp=False, dedupe="auto",
                  dedupe_threshold=crowd.EMB_DUP, full_figure=True, siglip_model=crowd.SIGLIP_DEFAULT,
-                 allow_download=False, batch_size=32, solver="checkpoint", scheduler="pixel_art_uniform",
+                 allow_download=True, batch_size=32, solver="checkpoint", scheduler="pixel_art_uniform",
                  core_loops=0):
         from comfy import model_management as mm
 

@@ -15,9 +15,11 @@ MODELS = {
 
 
 def installed():
-    """Menu label -> (family, source). Prism labels resolve (and download) at load time."""
-    sources = {"Solstice (HF cache)": ("Solstice", MODELS["Solstice"])}
-    sources.update((name, ("Solstice", name)) for name in prism.SOURCES)
+    """Menu label -> (family, source). Prism labels resolve (and download) at load time. Solstice Prism 60M comes
+    first, so it is the default: it is ungated and downloads without a Hugging Face login. google/t5gemma-2b-2b-ul2
+    (the "Solstice (HF cache)" entry) is gated: accept its terms on Hugging Face and log in before using it."""
+    sources = {name: ("Solstice", name) for name in prism.SOURCES}
+    sources["Solstice (HF cache)"] = ("Solstice", MODELS["Solstice"])
     sources["Nyx (HF cache)"] = ("Nyx", MODELS["Nyx"])
     import json
 
@@ -162,7 +164,7 @@ class ClipLoader:
                 "allow_download": (
                     "BOOLEAN",
                     {
-                        "default": False,
+                        "default": True,
                         "tooltip": "Download a missing encoder: Solstice Prism from its pinned Hugging Face "
                         "revision into models/text_encoders, HF cache entries into the HF cache.",
                     },
@@ -170,7 +172,7 @@ class ClipLoader:
             },
         }
 
-    def load(self, encoder, weight_dtype="default", allow_download=False):
+    def load(self, encoder, weight_dtype="default", allow_download=True):
         from comfy.sd import CLIP
         from comfy import model_management as mm
 

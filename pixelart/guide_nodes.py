@@ -282,7 +282,7 @@ class Reranker:
                 "conditioning": ("PIXEL_CONDITION", {"tooltip": "self-loss: the sprites' prompt encoded for model"}),
                 "siglip_model": ("STRING", {"default": rr.SIGLIP_DEFAULT,
                                             "tooltip": "Hugging Face id or local folder of a SigLIP model"}),
-                "allow_download": ("BOOLEAN", {"default": False,
+                "allow_download": ("BOOLEAN", {"default": True,
                                                "tooltip": "let transformers fetch the SigLIP model into the HF "
                                                "cache (about 3.5 GB); off = local files only"}),
             },
@@ -290,7 +290,7 @@ class Reranker:
 
     @torch.inference_mode()
     def rank(self, images, metric, top_k, prompt, guides=None, model=None, conditioning=None,
-             siglip_model=rr.SIGLIP_DEFAULT, allow_download=False):
+             siglip_model=rr.SIGLIP_DEFAULT, allow_download=True):
         from comfy import model_management as mm
 
         if images.shape[-1] != 4:

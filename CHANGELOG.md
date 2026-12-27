@@ -7,6 +7,10 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+### Changed
+
+- **The default Solstice text encoder is Solstice Prism 60M, and `allow_download` is on by default.** Google's T5Gemma-2b repository is gated (manual approval), so ComfyUI could not download it on a fresh install. The Text Encoder Loader lists the ungated Prism encoders first, and an empty `encoder_path` on the legacy Text Encode node now means Prism 60M. `allow_download` defaults to on in the Text Encoder Loader, the legacy Text Encode node, the crowd and guide nodes. `Solstice (HF cache)` (T5Gemma-2b) still works after accepting its terms and logging in. Graphs saved with an explicit encoder or `allow_download` keep their values.
+
 ### New nodes
 
 - **Pixel Art Save Image** and **Pixel Art Preview Image**: ComfyUI's Save Image and Preview Image with an A1111-style `parameters` PNG text chunk beside ComfyUI's own `prompt` and `workflow` chunks, in the layout of the Solstice 62M command line: prompt (with `<lora:name:strength>` tags), steps, sampler, CFG scale, seed, size, `Model hash` and `Model`, `Lora hashes`, text encoder and version. A1111/Forge show it in PNG Info and Civitai links the model and LoRAs by their AutoV2 hashes (first 10 hex characters of the file's SHA-256, cached by path, size and modification time). The settings are traced from the nearest Pixel Art sampler upstream; only file names are written, never paths. `a1111_metadata` turns it off. The Solstice, Prism and ONNX example workflows save with it.

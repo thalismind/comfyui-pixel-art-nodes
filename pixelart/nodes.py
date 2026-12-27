@@ -147,6 +147,9 @@ class FlareNode:
         return (replace(model, flare=options),)
 
 
+DEFAULT_ENCODER = "Solstice Prism 60M"   # ungated: downloads without a Hugging Face login
+
+
 class Encode:
     CATEGORY = "Pixel Art"
     FUNCTION = "encode"
@@ -162,18 +165,20 @@ class Encode:
                     "STRING",
                     {
                         "default": "",
-                        "tooltip": "Empty for the default encoder. For Solstice also: Solstice Prism 60M, "
+                        "tooltip": "Empty for the default encoder (Solstice: Solstice Prism 60M, ungated, downloads "
+                        "on first use; google/t5gemma-2b-2b-ul2 is gated and needs a Hugging Face login). For "
+                        "Solstice also: Solstice Prism 60M, "
                         "Solstice Prism 140M, the fp8 encoders Solstice T5Gemma-2b fp8, Solstice Prism 60M fp8 "
                         "and Solstice Prism 140M fp8 (or their repo ids), or a local Prism or fp8 folder.",
                     },
                 ),
-                "allow_download": ("BOOLEAN", {"default": False}),
+                "allow_download": ("BOOLEAN", {"default": True}),
             },
             "optional": {"weight_dtype": (["default", "fp8"], {"default": "default"})},
         }
 
     @torch.inference_mode()
-    def encode(self, model, prompt, encoder_path="", allow_download=False, weight_dtype="default"):
+    def encode(self, model, prompt, encoder_path="", allow_download=True, weight_dtype="default"):
         from comfy import model_management as mm
 
         device = mm.text_encoder_device()
@@ -182,7 +187,7 @@ class Encode:
             from .t5 import PrismEncoder, TextEncoder
 
             name = next(
-                (n for n, (repo, _) in prism.SOURCES.items() if encoder_path in (n, repo)),
+                (n for n, (repo, _) in prism.SOURCES.items() if (encoder_path or DEFAULT_ENCODER) in (n, repo)),
                 None,
             )
             if name:  # a Prism, or a pre-quantised fp8 encoder: its pinned download folder
