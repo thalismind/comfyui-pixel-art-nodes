@@ -5,11 +5,17 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/); while the version is 0.x, minor
 releases may change node inputs and outputs.
 
-## [Unreleased]
+## [0.6.0] - 2026-12-27
 
 ### Added
 
 - **Pixel Art Model lists the bf16 and fp8 safetensors.** The `weight` menu offers `safetensors bf16` and `safetensors fp8` beside `safetensors` (fp32) and the ONNX precisions, wherever the model repository publishes them: d62-1224 (1.0) bf16 and fp8, d62-1211 (beta) bf16. They download from the same pinned revision and use the fp32 file's default steps and solver. The bf16 file runs like the fp32 one; the weight-only fp8 file (one bf16 scale per output row) is dequantised to fp32 on load exactly as the Solstice `generate.py` does, on CUDA or the CPU. Against the fp32 file (CPU, Turbo 2- and 20-step, 16 sprites each), bf16 kept 99.8–99.9% silhouette overlap and fp8 98.7–98.9%, with 0.3–0.7 and 3.9–5.1 levels of colour difference on opaque pixels.
+
+### Changed
+
+- **README: LoRAs as short category lists.** The LoRA table is replaced with short category lists for Solstice 1.0 and a link to browse all LoRAs.
+- **README: shorter Supported models table.** No Architecture column, variants on separate lines, the fp8 weights listed and no LoRA notes.
+- **The Solstice basic sprite example loads Solstice T5Gemma-2b fp8** (ungated, `allow_download` on), with the same model, prompt and seed, so all four basic sprites run without a Hugging Face login. Its images are redrawn; headers and alt texts name the encoders. VRAM is re-measured for all example workflows as shipped (process peak in `nvidia-smi`, CUDA context included), and the VRAM note states the method.
 
 ## [0.5.0] - 2026-12-27
 
