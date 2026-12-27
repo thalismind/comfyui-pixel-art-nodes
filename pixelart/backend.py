@@ -8,6 +8,7 @@ import torch
 from safetensors import safe_open
 from safetensors.torch import load_file
 
+from .fp8 import load_generator_state
 from .nyx import NyxRGBAHourglassDiT
 from .solstice import SolsticeGenerator
 
@@ -37,7 +38,26 @@ def release_1224_entries(chain=RECOMMENDED_CHAIN_1224):
     return entries
 
 
+# Reduced-precision copies of the native files that the model repository publishes beside them, as
+# pytorch/<release>/<precision>/<variant>.safetensors with the fp32 file's name: bf16 (same steps and solver, cast to
+# fp32 when loaded, bf16 autocast on CUDA as for every native file) and weight-only fp8 (dequantised to fp32 on load,
+# see fp8.load_generator_state). The picker lists them as "safetensors bf16" / "safetensors fp8".
+SAFETENSORS_PRECISIONS = {RELEASE_1224: ("bf16", "fp8"), "d62-1211": ("bf16",)}
+
+
+def precision_entries(catalog, precisions=SAFETENSORS_PRECISIONS):
+    """Catalog entries for the published bf16 / fp8 copies of every listed fp32 safetensors file, with its defaults."""
+    entries = {}
+    for path, defaults in catalog.items():
+        kind, release, *rest = path.split("/")
+        if kind == "pytorch" and len(rest) == 1:
+            for precision in precisions.get(release, ()):
+                entries[f"pytorch/{release}/{precision}/{rest[0]}"] = list(defaults)
+    return entries
+
+
 CATALOG.update(release_1224_entries())
+CATALOG.update(precision_entries(CATALOG))
 
 
 def set_core_loops(model, loops):
@@ -107,13 +127,16 @@ class Native:
             # the l62 guidance model stores sampling_steps 0; its catalog entry has the trained count
             self.steps = int(
                 meta.get("sampling_steps", config["sampling"]["teacher_steps"])
-            ) or CATALOG.get("/".join(Path(path).parts[-3:]), [40])[0]
+            ) or next(
+                (CATALOG[k] for k in ("/".join(Path(path).parts[-n:]) for n in (4, 3)) if k in CATALOG), [40]
+            )[0]
             self.sampler = (
                 "euler"
                 if self.guided
                 else meta.get("sampler", config["sampling"].get("solver", "euler"))
             )
-        model.load_state_dict(load_file(str(path)), strict=True)
+        state = load_file(str(path)) if family == "Nyx" else load_generator_state(path, meta)
+        model.load_state_dict(state, strict=True)
         for adapter, strength in adapters:
             merge(model, adapter, strength)
         if loops:

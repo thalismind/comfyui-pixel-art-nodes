@@ -19,17 +19,21 @@ SOURCES = {
 }
 
 
+# Weight menu order: native fp32, its bf16 and fp8 copies, then the ONNX precisions.
+WEIGHT_ORDER = ("safetensors", "safetensors bf16", "safetensors fp8")
+
+
 def catalog_key(relpath):
-    """Map an upstream release path to its (family, release, weight, student)."""
+    """Map an upstream release path to its (family, release, weight, student): pytorch/<release>/<variant>.safetensors
+    -> "safetensors", pytorch/<release>/<precision>/<variant>.safetensors -> "safetensors <precision>",
+    onnx/<release>/<variant>/<precision>.onnx -> "<precision>"."""
     if relpath == NYX_FILE:
         return NYX_KEY
     kind, release, *rest = relpath.split("/")
-    return (
-        "Solstice",
-        release,
-        "safetensors" if kind == "pytorch" else Path(rest[-1]).stem,
-        Path(rest[0]).stem,
-    )
+    if kind == "pytorch":
+        weight = " ".join(["safetensors", *rest[:-1]])
+        return ("Solstice", release, weight, Path(rest[-1]).stem)
+    return ("Solstice", release, Path(rest[-1]).stem, Path(rest[0]).stem)
 
 
 def release_files():
@@ -82,7 +86,7 @@ def rows():
         key=lambda k: (
             k[0] != "Solstice",
             k[1] != CURRENT_RELEASE,
-            k[2] != "safetensors",
+            WEIGHT_ORDER.index(k[2]) if k[2] in WEIGHT_ORDER else len(WEIGHT_ORDER),
             variant_order(k[3]),
             k,
         ),

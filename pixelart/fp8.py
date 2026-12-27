@@ -147,3 +147,54 @@ def load_folder(folder, dtype):
         config.is_encoder_decoder = False
         model = empty(lambda: T5GemmaEncoderModel(config))
     return load(model, file(folder), dtype)
+
+
+# Weight-only fp8 image-model files (Solstice release_model.py fp8, pytorch/<release>/fp8/<variant>.safetensors):
+# metadata weight_dtype=GENERATOR_WEIGHTS, every Linear and Conv2d weight float8_e4m3fn with <name>.weight_scale
+# bfloat16 ([out, 1] for a Linear, [out, 1, 1, 1] for a conv), every other tensor as in the bf16 file. As in the
+# Solstice generate.py (dequantise_fp8 / load_generator_state), they are dequantised to fp32 on load, on any device:
+# they halve the download, not the memory in use, and need no fp8 support on the GPU.
+GENERATOR_WEIGHTS = "fp8_e4m3fn_rowscale"
+
+
+def need_float8(what="fp8 weights"):
+    """Refuse clearly when this PyTorch has no float8_e4m3fn dtype (added in PyTorch 2.1)."""
+    if not hasattr(torch, "float8_e4m3fn"):
+        raise RuntimeError(f"{what} need PyTorch 2.1 or newer (torch.float8_e4m3fn); this is PyTorch "
+                           f"{torch.__version__}. Choose the safetensors or safetensors bf16 file instead.")
+
+
+def dequantise_state(state, dtype=torch.float32):
+    """A plain state dict from a weight-only fp8 one: <name>.weight = weight.float() * weight_scale in `dtype`, the
+    <name>.weight_scale entries dropped, every other tensor unchanged (generate.py dequantise_fp8)."""
+    out = {}
+    for key, value in state.items():
+        if key.endswith(".weight_scale"):
+            if key[: -len("_scale")] not in state:
+                raise ValueError(f"{key} has no {key[:-len('_scale')]}")
+            continue
+        if value.dtype == torch.float8_e4m3fn:
+            scale = state.get(f"{key}_scale")
+            if scale is None:
+                raise ValueError(f"{key} is float8_e4m3fn but the file has no {key}_scale")
+            value = (value.float() * scale.float()).to(dtype)
+        out[key] = value
+    return out
+
+
+def load_generator_state(path, metadata=None):
+    """The state dict of an image-model .safetensors file: fp32, bf16 (cast when loaded into the fp32 model) or
+    weight-only fp8, dequantised to fp32 (generate.py load_generator_state)."""
+    from safetensors import safe_open
+    from safetensors.torch import load_file
+
+    if metadata is None:
+        with safe_open(str(path), framework="pt", device="cpu") as f:
+            metadata = f.metadata() or {}
+    if metadata.get("weight_dtype") == GENERATOR_WEIGHTS:
+        need_float8(f"{Path(path).name} (weight-only fp8)")
+        return dequantise_state(load_file(str(path)))
+    if metadata.get("weight_dtype"):
+        raise ValueError(f"{Path(path).name}: unknown weight_dtype {metadata['weight_dtype']!r} (this node pack reads "
+                         f"{GENERATOR_WEIGHTS}); update the node pack or choose the safetensors or safetensors bf16 file")
+    return load_file(str(path))

@@ -299,11 +299,12 @@ def checkpoint_defaults(path, catalog):
     """(steps, sampler) a checkpoint runs with when the sampler says 0 / checkpoint, as the backends pick them."""
     path = Path(path)
     if path.suffix == ".onnx":
-        key = "onnx/" + "/".join(path.parts[-3:])
-    else:
-        key = "pytorch/" + "/".join(path.parts[-2:])
-    if key in catalog:
-        return tuple(catalog[key])
+        keys = ["onnx/" + "/".join(path.parts[-3:])]
+    else:  # pytorch/<release>/<precision>/<variant> (bf16, fp8), then pytorch/<release>/<variant>
+        keys = ["pytorch/" + "/".join(path.parts[-n:]) for n in (3, 2)]
+    for key in keys:
+        if key in catalog:
+            return tuple(catalog[key])
     if path.suffix == ".safetensors" and path.is_file():
         try:
             from safetensors import safe_open

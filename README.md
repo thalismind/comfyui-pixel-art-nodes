@@ -183,7 +183,7 @@ Sliders have no trigger: the strength is the control, and 0 is the base model.
 
 ## Supported models
 
-**Pixel Art Model** lists the fp32 safetensors and every ONNX file below, and downloads them from the pinned revision listed in [NOTICE](NOTICE). The bf16 and fp8 safetensors are published for the Solstice command-line tools. Default steps and solver come from each checkpoint, and `steps=0` / `solver=checkpoint` use them.
+**Pixel Art Model** lists every file below, and downloads them from the pinned revision listed in [NOTICE](NOTICE): the fp32 safetensors as `safetensors`, the bf16 and fp8 copies as `safetensors bf16` and `safetensors fp8` (d62-1224: both; d62-1211: bf16), and the ONNX precisions. Default steps and solver come from each checkpoint, and `steps=0` / `solver=checkpoint` use them; the bf16 and fp8 files have the same defaults as the fp32 file.
 
 | Family | Release | Variants (default steps, solver) | Weights | Notes |
 |---|---|---|---|---|

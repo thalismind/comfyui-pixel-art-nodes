@@ -129,10 +129,12 @@ class DownloadTests(TestCase):
         self.assertIn(["Nyx", "36m", "safetensors", "base", False], listed)
         self.assertEqual(listed[0][1], "d62-1224")
         self.assertEqual(listed[0][2:], ["safetensors", "teacher", False])
-        self.assertEqual(sum(r[1] == "d62-1211" for r in listed), 30)  # the beta stays listed for older workflows
+        # the beta stays listed for older workflows: 6 variants as safetensors, safetensors bf16 and 4 ONNX precisions
+        self.assertEqual(sum(r[1] == "d62-1211" for r in listed), 36)
         self.assertIn(["Solstice", "d62-1211", "safetensors", "student-2-step", False], listed)
-        # d62-1224 lists Regular, Guidance 40-step, Turbo 20-step and the recommended chain (20/8/4/2), 5 formats each
-        self.assertEqual(sum(r[1] == "d62-1224" for r in listed), 30)
+        # d62-1224 lists Regular, Guidance 40-step, Turbo 20-step and the recommended chain (20/8/4/2), 7 formats each
+        # (safetensors, safetensors bf16, safetensors fp8 and the 4 ONNX precisions)
+        self.assertEqual(sum(r[1] == "d62-1224" for r in listed), 42)
         d1224 = [r[3] for r in listed if r[1] == "d62-1224" and r[2] == "safetensors"]
         self.assertEqual(
             d1224,
