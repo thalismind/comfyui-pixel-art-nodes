@@ -116,7 +116,7 @@ Most examples use the ungated Solstice Prism 60M text encoder. Equipment swap, T
 |:---:|
 | [![Pixel Art Head Sampler: a red potion bottle with a cork, the 32x32 sprite and the 64x64 sprite the 64 px head redrew from it, with embedded workflow](example_workflows/head64.png)](example_workflows/head64.png) |
 
-- **64 px head:** **Pixel Art Head Loader** attaches the experimental [64 px head](https://huggingface.co/ThalisAI/solstice-62m-head64-experimental) to the d62-1211 Regular model, and **Pixel Art Head Sampler** draws the 32 px sprite and redraws it at 64×64 with the same design and new 64 px texture, or upscales your own 32 px sprites. LoRAs work under the head. The 16 px and 64 px heads have not been retrained for 1.0 (d62-1224) yet, so they work with the d62-1211 beta Regular model only. Details: [example_workflows/README.md#64-px-head](example_workflows/README.md#64-px-head)
+- **64 px head:** **Pixel Art Head Loader** attaches the experimental [64 px head](https://huggingface.co/ThalisAI/solstice-62m-head64-experimental) to the d62-1211 Regular model, and **Pixel Art Head Sampler** draws the 32 px sprite and redraws it at 64×64 with the same design and new 64 px texture, or upscales your own 32 px sprites. LoRAs work under the head. The 64 px head has not been retrained for 1.0 (d62-1224) yet, so it works with the d62-1211 beta Regular model only. Details: [example_workflows/README.md#64-px-head](example_workflows/README.md#64-px-head)
 
 | Sprite on a background: sprite, background, composite, cohesive |
 |:---:|
@@ -128,7 +128,7 @@ Most examples use the ungated Solstice Prism 60M text encoder. Equipment swap, T
 |:---:|
 | [![Pixel Art 16 px Head Sampler: a red potion bottle with a cork, the base model's 32x32 sprite from the same starting noise and the native 16x16 sprite the 16 px head drew, with embedded workflow](example_workflows/head16.png)](example_workflows/head16.png) |
 
-- **16 px head (experimental):** the same **Pixel Art Head Loader** attaches the experimental [16 px head](https://huggingface.co/ThalisAI/solstice-62m-head16-experimental), and **Pixel Art 16 px Head Sampler (experimental)** draws native 16×16 sprites from the prompt, with binary transparency, a 1 px outline and a colour merge. LoRAs work under the head. The 16 px and 64 px heads have not been retrained for 1.0 (d62-1224) yet, so they work with the d62-1211 beta Regular model only. Details: [example_workflows/README.md#16-px-head](example_workflows/README.md#16-px-head)
+- **16 px head (experimental):** the same **Pixel Art Head Loader** attaches the experimental [16 px head](https://huggingface.co/ThalisAI/solstice-62m-head16-experimental), and **Pixel Art 16 px Head Sampler (experimental)** draws native 16×16 sprites from the prompt, with binary transparency, a 1 px outline and a colour merge. LoRAs work under the head. The built-in menu entry is the d62-1211 beta head (pinned); a 1.0 (d62-1224) 16 px head is the file at the root of the [head repository](https://huggingface.co/ThalisAI/solstice-62m-head16-experimental): download its `head16.safetensors` into `models/solstice_heads/` and pick it as your own head with the d62-1224 Regular model (the loader checks that the head and the model are the same release). Details: [example_workflows/README.md#16-px-head](example_workflows/README.md#16-px-head)
 
 | NPC crowd: 48 townsfolk from one theme |
 |:---:|
