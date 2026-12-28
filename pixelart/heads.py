@@ -34,7 +34,8 @@ HUB_REVISION = "8517c81b55fb439ca80a037bbb50ac3d8dca2534"
 # The built-in 16 px head (experimental), pinned the same way.
 HUB16_REPO = "ThalisAI/solstice-62m-head16-experimental"
 HUB16_FILE = "head16.safetensors"
-HUB16_REVISION = "798d65dda7c91942fca9f3c4ce670f232af85faf"
+# 1.0 (d62-1224) head, experimental-2. The d62-1211 beta head is revision 798d65dda7c91942fca9f3c4ce670f232af85faf.
+HUB16_REVISION = "47e1780873d93d60920c0a75b21c838a41e008ca"
 
 
 class Head64(nn.Module):

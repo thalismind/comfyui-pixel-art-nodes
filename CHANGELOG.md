@@ -9,6 +9,7 @@ releases may change node inputs and outputs.
 
 ### Changed
 
+- **Built-in 16 px head is now the 1.0 head:** `Solstice 62M 16 px head (Hugging Face, experimental)` downloads the d62-1224 head (revision `47e1780`) for the 1.0 Regular model. For the d62-1211 beta model, set `hub_revision` to `798d65dda7c91942fca9f3c4ce670f232af85faf`; the head16 example workflow already pins it.
 - **Prism 60M example image redrawn** from the pinned published Turbo 20-step file through ComfyUI `9e7bef5`, the revision CI tests; the old image had been drawn from a local copy of the release on a newer ComfyUI and PyTorch, and 239 of its 1,024 pixels differed from what the shipped workflow draws there. The ONNX and Shape first renders already matched and are unchanged. The Prism thumbnail and the registry banner and icon are rebuilt from the current example images.
 - **README:** Solstice's GPU memory with Prism 60M is given as 0.6 to 2.2 GB, the example workflows' measured peaks, in place of "1 to 2 GB".
 
