@@ -234,6 +234,49 @@ class PrismOfflineTests(unittest.TestCase):
             self.assertEqual([c[2] for c in calls], list(prism.files(name)))
             self.assertEqual({c[:2] for c in calls}, {prism.SOURCES[name]})
 
+    def test_resolve_updates_an_earlier_release(self):
+        """Our own earlier weights are replaced by the pinned release; anything else in the folder is left alone."""
+        import hashlib
+
+        name = "Solstice Prism 60M"
+        path = self.root / "solstice-prism-60m-t5gemma2b"
+        path.mkdir()
+        roots, weights = [str(self.root)], path / "model.safetensors"
+
+        def install():
+            for f in prism.FILES:
+                (path / f).write_bytes(b"old")
+
+        def fake(repo, revision, relpath, dest, progress, check):
+            self.assertEqual((repo, revision), prism.SOURCES[name])
+            Path(dest).parent.mkdir(parents=True, exist_ok=True)
+            Path(dest).write_bytes(b"newer")
+
+        old = {hashlib.sha256(b"old").hexdigest()}
+        install()
+        with patch("folder_paths.get_user_directory", return_value=str(self.root / "user")), patch(
+            "pixelart.download.download", side_effect=fake
+        ) as get:
+            self.assertEqual(prism.resolve(name, roots, True), path)  # someone's own weights: not ours to replace
+            get.assert_not_called()
+            with patch.object(prism, "SUPERSEDED", old):
+                with self.assertLogs("pixelart.prism", "WARNING") as logs:
+                    self.assertEqual(prism.resolve(name, roots), path)  # downloads off: warn, keep working
+                self.assertIn("allow_download", logs.output[0])
+                self.assertEqual(weights.read_bytes(), b"old")
+                get.side_effect = OSError("offline")
+                with self.assertLogs("pixelart.prism", "WARNING"):
+                    self.assertEqual(prism.resolve(name, roots, True), path)  # a failed download changes nothing
+                self.assertEqual({(path / f).read_bytes() for f in prism.FILES}, {b"old"})
+                get.side_effect = fake
+                with self.assertLogs("pixelart.prism", "WARNING"):
+                    self.assertEqual(prism.resolve(name, roots, True), path)
+                self.assertEqual({(path / f).read_bytes() for f in prism.FILES}, {b"newer"})
+                self.assertFalse((path / ".update").exists())
+                get.reset_mock()
+                prism.resolve(name, roots, True)
+                get.assert_not_called()
+
     def test_fp8_entry_through_loader(self):
         """A named fp8 entry, already downloaded, loads through the Text Encoder Loader node as fp8 modules."""
         from transformers import BatchEncoding

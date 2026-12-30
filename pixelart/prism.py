@@ -11,10 +11,15 @@ Use; they are not part of this pack and are downloaded with their terms beside t
 """
 
 import json
+import logging
+import shutil
 from pathlib import Path
 
 import torch
 import torch.nn.functional as F
+from huggingface_hub.errors import HfHubHTTPError
+
+log = logging.getLogger(__name__)
 
 # Pinned upstream revisions (see NOTICE); downloads never float to a newer commit.
 SOURCES = {
@@ -39,6 +44,16 @@ FILES = (
 # The fp8 repos: the same files with model_fp8.safetensors as the weights (T5Gemma also has special_tokens_map.json).
 FP8_FILES = FILES[:-1] + ("model_fp8.safetensors",)
 T5GEMMA_FP8_FILES = FILES[:4] + ("special_tokens_map.json",) + FILES[4:-1] + ("model_fp8.safetensors",)
+# SHA-256 of the weights in earlier releases of the same repositories. The folder name did not change between releases,
+# so an install from before an update still holds one of these; resolve() replaces only these exact files.
+SUPERSEDED = {
+    "638911dd81acf463bbd7298d58b7f310755985197eb7f763ae785eb242652a31",  # 60M, 2026-12-09
+    "deb2837eb97a004c48092205d5eb28d9630b173ad2bb7ecb6fbd682ab9253702",  # 60M, 2026-12-11
+    "42340e92c7aa83adcff53f4c30712d21963117e6f688f4f94f9ec30869256054",  # 140M, 2026-12-09
+    "66536de655cc4ba13a7172cce884754fa5aa8465d4642d4153fe1e9f57037e7d",  # 140M, 2026-12-11
+    "956ff5ffb2f68a297590615dcaed4425e2bdcb359398a94e0e8ddebbb413b71d",  # 60M fp8, 2026-12-15
+    "026e4bafa7fb81630c87c50d38325a44fa3d3389a6e1a08fdfe37f71e9ddc7ae",  # 140M fp8, 2026-12-15
+}
 MODEL_TYPE = "solstice_prism"
 
 
@@ -70,12 +85,44 @@ def complete(path, wanted=FILES):
     return all((Path(path) / f).is_file() for f in wanted)
 
 
+def superseded(weights):
+    """True when the weights file is one of our earlier releases (hashed once, then cached by size and time)."""
+    from .a1111 import file_sha256
+
+    return file_sha256(weights) in SUPERSEDED
+
+
+def update(name, path, wanted, allow_download, progress, check):
+    """Replace an earlier release in ``path`` with the pinned one. If that is not possible, warn and keep the old files."""
+    repo, revision = SOURCES[name]
+    old = f"{name} in {path} is an earlier release and draws some subjects and LoRAs wrong"
+    if not allow_download:
+        log.warning("%s. Turn on allow_download to update it, or replace the folder with the files of %s", old, repo)
+        return
+    from .download import download
+
+    log.warning("%s; downloading the current release", old)
+    staged = path / ".update"
+    try:
+        for f in wanted:
+            quiet = f != wanted[-1]
+            download(repo, revision, f, staged / f, (lambda d, t: None) if quiet else progress, check)
+        for f in wanted:  # every file is here and checked: swap them in, the weights last
+            (staged / f).replace(path / f)
+    except (OSError, HfHubHTTPError) as e:  # offline, no space, read-only folder
+        log.warning("%s was not updated (%s); using the earlier release", name, e)
+        return
+    shutil.rmtree(staged, ignore_errors=True)
+
+
 def resolve(name, roots, allow_download=False, progress=lambda done, total: None, check=lambda: None):
     """Return the local directory of a named Prism, downloading the pinned revision when allowed."""
     targets = folder(name, roots)
     wanted = files(name)
     for path in targets:
         if complete(path, wanted):
+            if superseded(path / wanted[-1]):
+                update(name, path, wanted, allow_download, progress, check)
             return path
     repo, revision = SOURCES[name]
     if not allow_download:
