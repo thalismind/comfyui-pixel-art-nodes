@@ -7,9 +7,12 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-30
+
 ### Fixed
 
 - **Prism updates itself.** An earlier release of the Solstice Prism text encoder in the models folder is replaced by the current one when the loader runs with `allow_download` on; with it off, or if the download fails, the loader warns that the copy is old. Before, an old copy was used without a message.
+- **`protobuf` is now a requirement.** The Nyx text encoder's tokenizer needs it, and on an install without it the Nyx example stopped with an error.
 
 ### Changed
 
