@@ -33,9 +33,9 @@
     "class_type": "PixelArtModelPicker",
     "inputs": {
       "family": "Solstice",
-      "release": "d62-1211",
+      "release": "d62-1224",
       "weight": "safetensors",
-      "student": "teacher"
+      "student": "student-20-step"
     }
   },
   "5": {
@@ -86,7 +86,7 @@
         0
       ],
       "mode": "sdedit",
-      "strength": 0.7,
+      "strength": 0.85,
       "eta": 0.9,
       "eta_steps": 3,
       "gamma": 0.5,

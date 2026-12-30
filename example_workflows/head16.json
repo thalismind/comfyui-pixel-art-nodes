@@ -32,7 +32,7 @@
       },
       "widgets_values": [
         "Solstice",
-        "d62-1211",
+        "d62-1224",
         "safetensors",
         "teacher"
       ]
@@ -106,7 +106,7 @@
       "widgets_values": [
         "Solstice 62M 16 px head (Hugging Face, experimental)",
         "head16.safetensors",
-        "798d65dda7c91942fca9f3c4ce670f232af85faf"
+        "47e1780873d93d60920c0a75b21c838a41e008ca"
       ]
     },
     {

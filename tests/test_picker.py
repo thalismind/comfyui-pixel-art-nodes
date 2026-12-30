@@ -102,18 +102,12 @@ class DownloadTests(TestCase):
                 family, release, _weight, student = pick
                 if family != "Solstice":
                     continue
-                # The default examples (solstice, prism, onnx) use the current release, d62-1224, with its Turbo
-                # 20-step model, and shape-first uses its Turbo 8-step. The others stay on d62-1211: the LoRA and tileset examples use the
-                # Regular model, which their LoRAs were trained on, and the seasons,
-                # outpaint, jungle, knight, palette, idle animation, doodle, equipment, turnaround, enemy tiers, game-jam kit, walk cycle, expression sheet, NPC crowd, 64 px head, 16 px head and sprite-composite examples use it as their
-                # research runs did (the kit's turnaround, idle loops and tileset LoRA are all tuned on the Regular model).
-                # shape-first draws 32 sprites with Turbo 8-step for the reranker (Turbo 10-step in its d62-1211 research run).
-                if path.name.startswith(("solstice.", "prism.", "onnx.", "shape-first.")):
-                    self.assertEqual(release, "d62-1224", path.name)
-                else:
-                    self.assertEqual(release, "d62-1211", path.name)
+                # Every example uses 1.0 (d62-1224) with Turbo 20-step, except: the 64 px head, which only has a
+                # d62-1211 file; the 16 px head and outpaint, which use the Regular model; and shape-first, which draws
+                # 32 sprites with Turbo 8-step for the reranker.
+                self.assertEqual(release, "d62-1211" if path.name.startswith("head64.") else "d62-1224", path.name)
                 self.assertIn(tuple(pick), release_files(), path.name)
-                if path.name.startswith(("tileset.", "tileset-compose.", "lora.", "lora-", "seasons-", "outpaint-", "jungle-", "knight-", "palette.", "edit", "idle-", "doodle-", "equipment-", "turnaround.", "enemy-tiers.", "game-jam-", "walk-cycle.", "expression-sheet.", "npc-crowd.", "head64.", "head16.", "sprite-composite.")):
+                if path.name.startswith(("head64.", "head16.", "outpaint-")):
                     self.assertEqual(student, "teacher", path.name)
                 elif path.name.startswith("shape-first."):  # Turbo 8-step x 32 + rerank
                     self.assertEqual(student, "student-8-step", path.name)

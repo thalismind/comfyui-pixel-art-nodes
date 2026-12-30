@@ -5,7 +5,7 @@
 Writes example_workflows/head16.json (canvas), example_workflows/api/head16.api.json (API prompt) and
 example_workflows/head16.png: the base model's 32 px sprite from the same starting noise at 8x beside the 16 px sprite
 at 16x, with both graphs embedded as ComfyUI saves them. The nodes run here outside a ComfyUI server, with `--models` as
-ComfyUI's models folder (pixel_art/pytorch/d62-1211/teacher.safetensors must be there; the head downloads into
+ComfyUI's models folder (pixel_art/pytorch/d62-1224/teacher.safetensors must be there; the head downloads into
 solstice_heads/ on first use) and Solstice Prism 60M, which downloads on first use. --sheet PATH also draws a sheet
 of more prompts (32 px | 16 px pairs) for checking by eye; it is not part of the example.
 """
@@ -36,7 +36,7 @@ def api_prompt(prompt=PROMPT, seed=SEED):
 
     return {
         "1": {"class_type": "PixelArtModelPicker",
-              "inputs": {"family": "Solstice", "release": "d62-1211", "weight": "safetensors", "student": "teacher"}},
+              "inputs": {"family": "Solstice", "release": "d62-1224", "weight": "safetensors", "student": "teacher"}},
         "2": {"class_type": "PixelArtHeadLoader",
               "inputs": {"model": ["1", 0], "head": BUILTIN16, "hub_file": heads.HUB16_FILE,
                          "hub_revision": heads.HUB16_REVISION}},
@@ -73,7 +73,7 @@ def run(api, models, prompts=None):
 
     with patch("folder_paths.get_folder_paths", side_effect=folders), \
             patch("folder_paths.get_full_path_or_raise", side_effect=full), \
-            patch("folder_paths.get_filename_list", return_value=["pytorch/d62-1211/teacher.safetensors"]), \
+            patch("folder_paths.get_filename_list", return_value=["pytorch/d62-1224/teacher.safetensors"]), \
             patch("comfy.utils.ProgressBar"):
         i = {k: v["inputs"] for k, v in api.items()}
         model = ModelPicker().load(**{k: i["1"][k] for k in ("family", "release", "weight", "student")})[0]

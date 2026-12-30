@@ -33,7 +33,7 @@ For ONNX, also install **one** of `onnxruntime` (CPU) or `onnxruntime-gpu` (NVID
 
 Every example is in ComfyUI's Templates browser (Templates, then Extensions, then comfyui-pixel-art-nodes), or drag an example PNG onto the canvas to load its workflow. The images are the verified outputs, enlarged with nearest-neighbour sampling.
 
-Most examples use the ungated Solstice Prism 60M text encoder. Equipment swap, Turnaround, Walk cycle and Sprite composite use the gated T5Gemma-2b: accept Google's terms for [google/t5gemma-2b-2b-ul2](https://huggingface.co/google/t5gemma-2b-2b-ul2) and log in to Hugging Face first. The basic sprites and Shape first use Solstice 62M 1.0 (d62-1224); the rest use the d62-1211 beta their LoRAs were made for.
+The Solstice examples use Solstice 62M 1.0 (d62-1224) with the ungated Solstice Prism 60M text encoder, so they need no Hugging Face login. The 64 px head example uses d62-1211, the release that head was trained on.
 
 | Solstice, Prism 60M | Solstice, T5Gemma-2b fp8 | Solstice ONNX int8, Prism 60M | Nyx |
 |:---:|:---:|:---:|:---:|
@@ -42,12 +42,12 @@ Most examples use the ungated Solstice Prism 60M text encoder. Equipment swap, T
 
 | LoRA | LoRA strength: none, 0.5, 1.0 | Tileset, sheet mode | Tileset, compose mode |
 |:---:|:---:|:---:|:---:|
-| [![Solstice Regular with the Spectral LoRA: a spectral apple sprite with embedded workflow](example_workflows/lora.png)](example_workflows/lora.png) | [![Gold LoRA strength: one red mushroom drawn with no LoRA, then with the Gold LoRA at strength 0.5 and 1.0, with embedded workflow](example_workflows/lora-gold.png)](example_workflows/lora-gold.png) | [![Tileset sheet mode: grey cobblestones on green moss, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](example_workflows/tileset.png)](example_workflows/tileset.png) | [![Tileset compose mode: grey cobblestones on green moss, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](example_workflows/tileset-compose.png)](example_workflows/tileset-compose.png) |
+| [![Solstice Turbo 20-step with the Spectral LoRA: a spectral apple sprite with embedded workflow](example_workflows/lora.png)](example_workflows/lora.png) | [![Gold LoRA strength: one red mushroom drawn with no LoRA, then with the Gold LoRA at strength 0.5 and 1.0, with embedded workflow](example_workflows/lora-gold.png)](example_workflows/lora-gold.png) | [![Tileset sheet mode: grey cobblestones on green moss, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](example_workflows/tileset.png)](example_workflows/tileset.png) | [![Tileset compose mode: grey cobblestones on green moss, the wrap-around sheet and its 16 Wang tiles, with embedded workflow](example_workflows/tileset-compose.png)](example_workflows/tileset-compose.png) |
 
 - **Solstice + Prism 60M, Solstice + T5Gemma-2b fp8, ONNX, Nyx:** one golden crown with each text encoder, the ONNX weights and the Nyx model, with the workflow's measured peak VRAM. Details: [example_workflows/README.md#basic-sprites](example_workflows/README.md#basic-sprites)
-- **LoRA:** the d62-1211 Regular model with the [Spectral LoRA](https://huggingface.co/ThalisAI/solstice-spectral-lora) (trigger `spectral style`). Details: [example_workflows/README.md#lora](example_workflows/README.md#lora)
+- **LoRA:** the d62-1224 Turbo 20-step model with the [Spectral LoRA](https://huggingface.co/ThalisAI/solstice-spectral-lora) (trigger `spectral style`). Details: [example_workflows/README.md#lora](example_workflows/README.md#lora)
 - **LoRA strength:** one prompt and seed drawn three times: without a LoRA, and with the [Gold LoRA](https://huggingface.co/ThalisAI/solstice-gold-lora) (trigger `solid gold`) at strength 0.5 and 1.0. Details: [example_workflows/README.md#lora-strength](example_workflows/README.md#lora-strength)
-- **Tileset:** the **Pixel Art Tileset Sampler** draws 16 terrain tiles from two material names, with the [Solstice Tileset LoRA](https://huggingface.co/ThalisAI/solstice-tileset-lora), in sheet, compose or plain mode. Use the Regular model for tilesets: on Turbo the cobblestones come out mushy. Details: [example_workflows/README.md#tileset](example_workflows/README.md#tileset)
+- **Tileset:** the **Pixel Art Tileset Sampler** draws 16 terrain tiles from two material names, with the [Solstice Tileset LoRA](https://huggingface.co/ThalisAI/solstice-tileset-lora), in sheet, compose or plain mode. Details: [example_workflows/README.md#tileset](example_workflows/README.md#tileset)
 
 | Region grid, jungle trees | Region grid, seasons village | Region grid, tall figure | Outpaint | Prompt blend |
 |:---:|:---:|:---:|:---:|:---:|
@@ -73,7 +73,7 @@ Most examples use the ungated Solstice Prism 60M text encoder. Equipment swap, T
 
 | Idle animation: frames | Idle animation: GIF |
 |:---:|:---:|
-| [![Pixel Art Idle Animation: a black cat sitting, four frames: the base twice, the upper body 1 px lower, then the same with one eye closed, with embedded workflow](example_workflows/idle-animation.png)](example_workflows/idle-animation.png) | ![Pixel Art Idle Animation: the black cat loop as an animated GIF at 6 fps](example_workflows/idle-animation.gif) |
+| [![Pixel Art Idle Animation: a black cat sitting, four frames: the base twice, the upper body 1 px lower, then the same with its eyes closed, with embedded workflow](example_workflows/idle-animation.png)](example_workflows/idle-animation.png) | ![Pixel Art Idle Animation: the black cat loop as an animated GIF at 6 fps](example_workflows/idle-animation.gif) |
 
 - **Idle animation:** **Pixel Art Idle Animation** turns one sprite into a 4-frame idle loop (breathing and a blink, a bob, a flickering flame, a bubbling potion or a swaying plant) that keeps the sprite's pixels and colours, and **Pixel Art Save GIF** writes it as a transparent GIF. Details: [example_workflows/README.md#idle-animation](example_workflows/README.md#idle-animation)
 
@@ -87,11 +87,11 @@ Most examples use the ungated Solstice Prism 60M text encoder. Equipment swap, T
 |:---:|
 | [![Doodle to sprite: a marker doodle of a red mushroom on the 32x32 grid, then the sprite drawn from it with the Doodle LoRA, with embedded workflow](example_workflows/doodle-to-sprite.png)](example_workflows/doodle-to-sprite.png) |
 
-- **Doodle to sprite:** **Pixel Art Image To Sprite Grid** puts a doodle or a cut-out picture on the 32×32 grid, and **Pixel Art Edit** (`sdedit`, strength 0.7) redraws it as a clean sprite with the [Doodle LoRA](https://huggingface.co/ThalisAI/solstice-doodle-lora) at 0.6, keeping its shape, pose and colours. Details: [example_workflows/README.md#doodle-to-sprite](example_workflows/README.md#doodle-to-sprite)
+- **Doodle to sprite:** **Pixel Art Image To Sprite Grid** puts a doodle or a cut-out picture on the 32×32 grid, and **Pixel Art Edit** (`sdedit`, strength 0.85) redraws it as a clean sprite with the [Doodle LoRA](https://huggingface.co/ThalisAI/solstice-doodle-lora) at 0.6, keeping its shape, pose and colours. Details: [example_workflows/README.md#doodle-to-sprite](example_workflows/README.md#doodle-to-sprite)
 
 | Turnaround: front, left, right, back, three-quarter |
 |:---:|
-| [![Pixel Art Turnaround: a knight in silver armour with a red cape and a sword, drawn from the front, both sides, the back (red cape, plumed helmet) and three-quarter, with embedded workflow](example_workflows/turnaround.png)](example_workflows/turnaround.png) |
+| [![Pixel Art Turnaround: an astronaut in a white space suit with a gold visor and a red backpack, drawn from the front, both sides, the back (the whole red backpack) and three-quarter, with embedded workflow](example_workflows/turnaround.png)](example_workflows/turnaround.png) |
 
 - **Turnaround:** **Pixel Art Turnaround** draws one character in front, side, back and three-quarter views from the same seed, with reference attention to the front sprite late in sampling so every view keeps its colours and details; the left side is the mirrored right side. PyTorch only. Details: [example_workflows/README.md#turnaround](example_workflows/README.md#turnaround)
 
@@ -103,7 +103,7 @@ Most examples use the ungated Solstice Prism 60M text encoder. Equipment swap, T
 
 | Enemy tiers: green, blue, red, purple, gold, with flames |
 |:---:|
-| [![Pixel Art Enemy Tiers: a green slime with a crown in green, blue, red, purple and gold tiers, each with flames around it, with embedded workflow](example_workflows/enemy-tiers.png)](example_workflows/enemy-tiers.png) |
+| [![Pixel Art Enemy Tiers: a green slime in green, blue, red, purple and gold tiers, each with flames around it, with embedded workflow](example_workflows/enemy-tiers.png)](example_workflows/enemy-tiers.png) |
 
 - **Enemy tiers:** **Pixel Art Enemy Tiers** recolours one monster into colour tiers (green / blue / red / purple / gold, or normal / elite / boss) by turning its main hue in OKLab: the shape, outline, eyes and accents stay exactly as drawn. An effect (aura, flames, frost, poison, shadow) can be drawn around it, and with a model the ring around the body is redrawn so the effect looks drawn rather than stamped. Details: [example_workflows/README.md#enemy-tiers](example_workflows/README.md#enemy-tiers)
 

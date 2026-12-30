@@ -6,7 +6,7 @@ process (the pack and a ComfyUI checkout on PYTHONPATH, no server) or on a runni
     # in-process, with release files you already have (a ComfyUI checkout on PYTHONPATH; no server)
     PYTHONPATH=/path/to/ComfyUI python scripts/game_jam_kit.py run \\
         example_workflows/game-jam-kit/themes/haunted-forest.txt --out kits/haunted-forest \\
-        --checkpoint /path/to/d62-1211/teacher.safetensors --lora-dir /path/to/loras
+        --checkpoint /path/to/d62-1224/student-20-step.safetensors --lora-dir /path/to/loras
 
     # or queue it on your ComfyUI server (outputs land in its output folder, under game-jam/<theme>)
     python scripts/game_jam_kit.py run my-theme.txt --server http://127.0.0.1:8188
@@ -18,7 +18,7 @@ process (the pack and a ComfyUI checkout on PYTHONPATH, no server) or on a runni
 Theme files: see pixelart/gamejam.py (theme, seed, palette, hero, enemies, items, tiles, torch, ui, npcs, npc_theme,
 npc_professions). `palette:` names a Pixel Art Palette preset (PICO-8, NES, Game Boy, Endesga 32) for a palette lock on
 the whole set, or none. `npcs: N` adds a Pixel Art NPC Crowd of N townsfolk (the `npcs` group of the pack).
-The tileset needs tileset.safetensors (d62-1211) from ThalisAI/solstice-tileset-lora in the LoRA folder.
+The tileset needs tileset.safetensors (d62-1224) from ThalisAI/solstice-tileset-lora in the LoRA folder.
 """
 
 import argparse
@@ -33,7 +33,7 @@ sys.path.insert(0, str(ROOT))
 
 from pixelart import gamejam as gj  # noqa: E402
 
-RELEASE = ("Solstice", "d62-1211", "safetensors", "teacher")
+RELEASE = ("Solstice", "d62-1224", "safetensors", "student-20-step")
 VIEWS = "front, left, right, back"
 T = "4"  # the theme node's id
 TIERS = ("purple", "gold")  # tiers 2 and 3 (Enemy Tiers' normal / elite / boss set; the base sprites are tier 1)
@@ -433,8 +433,8 @@ def main(argv=None):
     r.add_argument("--checkpoint", type=Path, help="native safetensors release file (else the picker's file)")
     r.add_argument("--lora-dir", type=Path, help="folder holding tileset.safetensors")
     r.add_argument("--server", help="queue on this ComfyUI server instead of running in-process")
-    r.add_argument("--release", default="d62-1211")
-    r.add_argument("--student", default="teacher", help="teacher (Regular, as tuned) or a Turbo student")
+    r.add_argument("--release", default="d62-1224")
+    r.add_argument("--student", default="student-20-step", help="a Turbo student, or teacher (Regular)")
     a = sub.add_parser("api", help="print the API prompt for a theme file")
     a.add_argument("theme", type=Path)
     e = sub.add_parser("example", help="write example_workflows/game-jam-kit.json and api/game-jam-kit.api.json")

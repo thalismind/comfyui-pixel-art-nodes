@@ -33,9 +33,9 @@
       },
       "widgets_values": [
         "Solstice",
-        "d62-1211",
+        "d62-1224",
         "safetensors",
-        "teacher"
+        "student-20-step"
       ]
     },
     {
@@ -285,7 +285,7 @@
       "type": "PixelArtSaveGif",
       "pos": [
         1500,
-        280
+        340
       ],
       "size": [
         300,

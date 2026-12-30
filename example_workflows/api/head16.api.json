@@ -3,7 +3,7 @@
     "class_type": "PixelArtModelPicker",
     "inputs": {
       "family": "Solstice",
-      "release": "d62-1211",
+      "release": "d62-1224",
       "weight": "safetensors",
       "student": "teacher"
     }
@@ -17,7 +17,7 @@
       ],
       "head": "Solstice 62M 16 px head (Hugging Face, experimental)",
       "hub_file": "head16.safetensors",
-      "hub_revision": "798d65dda7c91942fca9f3c4ce670f232af85faf"
+      "hub_revision": "47e1780873d93d60920c0a75b21c838a41e008ca"
     }
   },
   "3": {

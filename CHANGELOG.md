@@ -7,9 +7,14 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Prism updates itself.** An earlier release of the Solstice Prism text encoder in the models folder is replaced by the current one when the loader runs with `allow_download` on; with it off, or if the download fails, the loader warns that the copy is old. Before, an old copy was used without a message.
+
 ### Changed
 
-- **Built-in 16 px head is now the 1.0 head:** `Solstice 62M 16 px head (Hugging Face, experimental)` downloads the d62-1224 head (revision `47e1780`) for the 1.0 Regular model. For the d62-1211 beta model, set `hub_revision` to `798d65dda7c91942fca9f3c4ce670f232af85faf`; the head16 example workflow already pins it.
+- **The Solstice example workflows use Solstice 62M 1.0 (d62-1224)** with the Prism 60M text encoder, most of them on Turbo 20-step, and their images are redrawn. None of them needs a Hugging Face login. The 64 px head example stays on d62-1211, the release that head was trained on. The Turnaround example now draws an astronaut, and Doodle to sprite uses strength 0.85, the Turbo setting.
+- **Built-in 16 px head is now the 1.0 head:** `Solstice 62M 16 px head (Hugging Face, experimental)` downloads the d62-1224 head (revision `47e1780`) for the 1.0 Regular model. For the d62-1211 beta model, set `hub_revision` to `798d65dda7c91942fca9f3c4ce670f232af85faf`.
 - **Prism 60M example image redrawn** from the pinned published Turbo 20-step file through ComfyUI `9e7bef5`, the revision CI tests; the old image had been drawn from a local copy of the release on a newer ComfyUI and PyTorch, and 239 of its 1,024 pixels differed from what the shipped workflow draws there. The ONNX and Shape first renders already matched and are unchanged. The Prism thumbnail and the registry banner and icon are rebuilt from the current example images.
 - **README:** Solstice's GPU memory with Prism 60M is given as 0.6 to 2.2 GB, the example workflows' measured peaks, in place of "1 to 2 GB".
 

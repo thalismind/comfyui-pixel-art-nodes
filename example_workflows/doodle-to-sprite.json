@@ -160,9 +160,9 @@
       },
       "widgets_values": [
         "Solstice",
-        "d62-1211",
+        "d62-1224",
         "safetensors",
-        "teacher"
+        "student-20-step"
       ]
     },
     {
@@ -331,7 +331,7 @@
       },
       "widgets_values": [
         "sdedit",
-        0.7,
+        0.85,
         0.9,
         3,
         0.5,

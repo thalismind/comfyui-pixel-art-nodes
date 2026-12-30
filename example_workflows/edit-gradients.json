@@ -33,9 +33,9 @@
       },
       "widgets_values": [
         "Solstice",
-        "d62-1211",
+        "d62-1224",
         "safetensors",
-        "teacher"
+        "student-20-step"
       ]
     },
     {
@@ -204,7 +204,7 @@
         "Node name for S&R": "PixelArtSampler"
       },
       "widgets_values": [
-        1,
+        5,
         "fixed",
         0,
         4.0,
@@ -275,7 +275,7 @@
         0.9,
         3,
         0.5,
-        1,
+        5,
         "fixed",
         0,
         4.0,

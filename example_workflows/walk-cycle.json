@@ -31,9 +31,9 @@
       },
       "widgets_values": [
         "Solstice",
-        "d62-1211",
+        "d62-1224",
         "safetensors",
-        "teacher"
+        "student-20-step"
       ]
     },
     {
@@ -64,7 +64,7 @@
         "Node name for S&R": "PixelArtTextEncoderLoader"
       },
       "widgets_values": [
-        "Solstice (HF cache)"
+        "Solstice Prism 60M"
       ]
     },
     {

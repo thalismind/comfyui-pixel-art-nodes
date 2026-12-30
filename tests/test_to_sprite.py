@@ -73,7 +73,7 @@ class ImageToSpriteTests(unittest.TestCase):
         for node_id, n in graph.items():
             by_type.setdefault(n["class_type"], []).append((node_id, n))
         (edit_id, edit), = by_type["PixelArtEdit"]
-        self.assertEqual((edit["inputs"]["mode"], edit["inputs"]["strength"]), ("sdedit", 0.7))
+        self.assertEqual((edit["inputs"]["mode"], edit["inputs"]["strength"]), ("sdedit", 0.85))
         (grid_id, _), = by_type["PixelArtImageToSprite"]
         self.assertEqual(edit["inputs"]["image"][0], grid_id)
         (_, lora), = by_type["PixelArtLoRA"]
