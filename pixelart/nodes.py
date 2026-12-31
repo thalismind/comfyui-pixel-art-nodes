@@ -1330,6 +1330,7 @@ from .guide_nodes import (  # noqa: E402
     AutoguidanceNode,
     ItemSetSampler,
     Reranker,
+    ShadingGuide,
     StructureGuide,
     SymmetryGuide,
 )
@@ -1337,6 +1338,7 @@ from .sprite_tools import Atlas, AtlasSplit, BorderPreset, NinePatch, Recolour  
 
 NODE_CLASS_MAPPINGS.update(
     PixelArtStructureGuide=StructureGuide,
+    PixelArtShadingGuide=ShadingGuide,
     PixelArtSymmetryGuide=SymmetryGuide,
     PixelArtAutoguidance=AutoguidanceNode,
     PixelArtItemSetSampler=ItemSetSampler,
@@ -1349,6 +1351,7 @@ NODE_CLASS_MAPPINGS.update(
 )
 NODE_DISPLAY_NAME_MAPPINGS.update(
     PixelArtStructureGuide="Pixel Art Structure Guide",
+    PixelArtShadingGuide="Pixel Art Shading Guide",
     PixelArtSymmetryGuide="Pixel Art Symmetry Guide",
     PixelArtAutoguidance="Pixel Art Autoguidance",
     PixelArtItemSetSampler="Pixel Art Item Set Sampler",

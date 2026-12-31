@@ -1,4 +1,6 @@
-"""Picture or doodle -> the 32x32 sprite grid that Pixel Art Edit (sdedit) starts from."""
+"""Picture or doodle -> the 32x32 sprite grid that Pixel Art Edit (sdedit) and the source guides start from."""
+
+import math
 
 import numpy as np
 import torch
@@ -36,6 +38,43 @@ def to_grid(pixels, cells=28, alpha_cut=0.5):
     out[:3, top:top + h, left:left + w] = rgb * opaque
     out[3, top:top + h, left:left + w] = opaque
     return out.permute(1, 2, 0).numpy()
+
+
+def unscale(pixels):
+    """Pixel art saved enlarged by a whole number (8x, 16x) -> its own pixels. pixels [H, W, 4]; anything else, a
+    photo or a smoothly resized picture, comes back as it is."""
+    p = np.where(pixels[..., 3:] > 0, pixels, 0)
+    rows = np.flatnonzero((p[1:] != p[:-1]).any((1, 2))) + 1
+    cols = np.flatnonzero((p[:, 1:] != p[:, :-1]).any((0, 2))) + 1
+    k = math.gcd(*p.shape[:2], *rows.tolist(), *cols.tolist())
+    return pixels[::k, ::k]
+
+
+def source_sprite(image, mask=None, who="This node"):
+    """A finished sprite as the user has it (IMAGE, first of a batch, with Load Image's MASK for RGB) -> RGBA
+    [32, 32, 4] in 0..1 with binary alpha. An enlarged sprite is read at its own size, and up to 32x32 (or up to 32x32
+    of visible pixels on a larger canvas) every pixel is kept; only a larger one is shrunk, as Image To Sprite Grid
+    does. A picture with nothing transparent or nothing visible is an error: its silhouette would be useless."""
+    pixels = _rgba(image[:1], mask if image.shape[-1] == 3 else None)[0]
+    visible = pixels[..., 3] > 0.5
+    if visible.all():
+        raise ValueError(
+            f"{who}: the source picture has no transparent pixels, so its shape can't be read. Remove the background "
+            "first (Connected Corner Chroma Key removes a plain one), or, with Load Image, connect its MASK output "
+            "too. If the sprite really fills the whole picture, add a transparent margin.")
+    if not visible.any():
+        raise ValueError(f"{who}: the source picture is completely transparent. If you connected a mask, it may be "
+                         "inverted: 1 means transparent, as in Load Image's MASK output.")
+    if max(pixels.shape[:2]) > 32:
+        pixels = unscale(pixels)
+    if max(pixels.shape[:2]) > 32:
+        ys, xs = np.nonzero(pixels[..., 3] > 0.5)
+        crop = pixels[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        pixels = crop if max(crop.shape[:2]) <= 32 else pixels
+    out = torch.from_numpy(to_grid(pixels))
+    if not (out[..., 3] > 0).any():
+        raise ValueError(f"{who}: the source picture is too thin to keep any pixels at 32x32")
+    return out
 
 
 class ImageToSprite:

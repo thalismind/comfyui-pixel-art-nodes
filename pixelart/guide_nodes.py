@@ -10,6 +10,7 @@ from . import palette as pal
 from . import rerank as rr
 from .clip import ClipEncode
 from .sampling import native, sample
+from .to_sprite import source_sprite
 
 
 def _core():
@@ -33,7 +34,8 @@ class StructureGuide:
         "transparency with invert on), a closed outline drawing that is filled into a silhouette (thin lines alone "
         "are ignored by the model), or a preset. Research defaults: strength 1, t_end 0.2 (held-out silhouette IoU "
         "0.70 -> 0.91 on the Regular model, 0.90 on Turbo 10-step). Masks the subject cannot fill (a thin star) are "
-        "partly resisted. Connect to Pixel Art Sampler's guides input."
+        "partly resisted. To give a finished sprite another material, connect it to source, turn exact on and prompt "
+        "'<subject> made of <material>, <view>'. Connect to Pixel Art Sampler's guides input."
     )
 
     @classmethod
@@ -64,12 +66,19 @@ class StructureGuide:
                                              "tooltip": "the layout guides k x k block means; detail inside a block "
                                              "stays free"}),
                 "guides": GUIDE,
+                "source": ("IMAGE", {"tooltip": "Optional: a finished sprite to give another material. Its dark "
+                                     "outline is kept, and with shape 'mask' and no mask connected its silhouette is "
+                                     "the shape. Turn exact on. RGBA, or RGB with source_mask"}),
+                "source_mask": ("MASK", {"tooltip": "Load Image's MASK for the source (1 = transparent); invert_mask "
+                                         "does not apply to it"}),
             },
         }
 
     def build(self, shape, strength, t_end, exact, invert_mask, mask=None, layout=None, layout_mask=None,
-              layout_strength=1.0, layout_block=4, guides=None):
-        sil = None
+              layout_strength=1.0, layout_block=4, guides=None, source=None, source_mask=None):
+        sil = src = None
+        if source is not None:
+            src = source_sprite(source, source_mask, "Pixel Art Structure Guide")
         if shape in gd.PRESETS:
             sil = gd.preset(shape)
         elif mask is not None:
@@ -78,12 +87,60 @@ class StructureGuide:
             sil = gd.to_canvas(m, outline)
             if outline:
                 sil = gd.fill_closed(sil)
+        elif src is not None and shape == "mask":
+            sil = src[..., 3] > 0
         lay = None if layout is None else gd.layout_target(layout, layout_mask)
         if sil is None and lay is None:
-            raise ValueError("Pixel Art Structure Guide needs a mask (or a preset shape) or a layout image")
-        hook = gd.structure_hook(sil, lay, strength, t_end, exact, layout_strength, int(layout_block))
+            raise ValueError("Pixel Art Structure Guide needs a mask (or a preset shape), a source sprite or a "
+                             "layout image")
+        hook = gd.structure_hook(sil, lay, strength, t_end, exact, layout_strength, int(layout_block),
+                                 source=None if src is None else gd.model_space(src))
         out = sil if sil is not None else torch.zeros(gd.SIZE, gd.SIZE, dtype=torch.bool)
         return gd.chain(guides, gd.X0Guide("structure", hook, sil)), out.float()[None]
+
+
+class ShadingGuide:
+    CATEGORY = "Pixel Art/Guides"
+    FUNCTION = "build"
+    RETURN_TYPES = ("PIXEL_GUIDE", "IMAGE")
+    RETURN_NAMES = ("guides", "source_32")
+    SEARCH_ALIASES = ["recolor", "recolour", "colour variant", "color variant", "shading guide"]
+    DESCRIPTION = (
+        "Recolour a finished sprite with a prompt: the sampler keeps the source's silhouette and its light and dark, "
+        "and the prompt supplies the colours. Prompt the new colour and the subject, '<new colour> <subject>, <view>' "
+        "('blue dragon, side view'). Connect to Pixel Art Sampler's guides input and draw a few seeds. The sprite is "
+        "redrawn, so small details can change. It changes the whole sprite: for one part, use Pixel Art Item Mask with "
+        "Inpaint; to turn one colour's hue without a model, use Pixel Art Recolour. The source is read at 32x32: "
+        "enlarged pixel art is reduced exactly, larger pictures are shrunk, and the background must be transparent."
+    )
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "source": ("IMAGE", {"tooltip": "The sprite to recolour: RGBA (a Sampler's output), or RGB with "
+                                     "source_mask (Load Image). The first image of a batch"}),
+                "strength": ("FLOAT", {"default": 0.7, "min": 0.0, "max": 1.0, "step": 0.05,
+                                       "tooltip": "how firmly the source's light and dark are kept; 0 keeps only the "
+                                       "silhouette"}),
+            },
+            "optional": {
+                "source_mask": ("MASK", {"tooltip": "Load Image's MASK (1 = transparent)"}),
+                "t_end": ("FLOAT", {"default": 0.2, "min": 0.0, "max": 1.0, "step": 0.05, "advanced": True,
+                                    "tooltip": "the guide acts from t = 1 (noise) down to t_end, then the model "
+                                    "finishes the details"}),
+                "match_brightness": ("BOOLEAN", {"default": True, "advanced": True,
+                                                 "tooltip": "on: the source's shading is made lighter or darker as a "
+                                                 "whole to suit the new colour, so a dark sprite can turn yellow. off: "
+                                                 "its brightness is kept as it is"}),
+                "guides": GUIDE,
+            },
+        }
+
+    def build(self, source, strength, source_mask=None, t_end=0.2, match_brightness=True, guides=None):
+        src = source_sprite(source, source_mask, "Pixel Art Shading Guide")
+        hook = gd.shading_hook(gd.model_space(src), strength, t_end, match_brightness)
+        return gd.chain(guides, gd.X0Guide("shading", hook, src[..., 3] > 0)), src[None]
 
 
 class SymmetryGuide:
@@ -275,8 +332,8 @@ class Reranker:
                                       "hands check)"}),
             },
             "optional": {
-                "guides": ("PIXEL_GUIDE", {"tooltip": "The guides the sprites were drawn with: a Structure Guide "
-                           "adds silhouette match, a Symmetry Guide adds mirror symmetry"}),
+                "guides": ("PIXEL_GUIDE", {"tooltip": "The guides the sprites were drawn with: a Structure or "
+                           "Shading Guide adds silhouette match, a Symmetry Guide adds mirror symmetry"}),
                 "model": ("PIXEL_MODEL", {"tooltip": "self-loss: native safetensors Solstice, ideally the Regular "
                           "model"}),
                 "conditioning": ("PIXEL_CONDITION", {"tooltip": "self-loss: the sprites' prompt encoded for model"}),

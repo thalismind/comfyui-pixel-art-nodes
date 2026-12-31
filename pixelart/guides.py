@@ -1,4 +1,4 @@
-"""Sampler guides: x0 hooks (structure, symmetry) and autoguidance, chained as one PIXEL_GUIDE value.
+"""Sampler guides: x0 hooks (structure, shading, symmetry) and autoguidance, chained as one PIXEL_GUIDE value.
 
 Every hook edits the guided x0 estimate (x - t v) of each evaluation inside a t window, like palette guidance
 (palette.py); the sampler recomputes the velocity and the self-conditioning input from the edited estimate. Written
@@ -10,6 +10,13 @@ with exact=True):
     silhouette M in {0, 1}:  alpha <- a + lam ((2M - 1) - a), RGB outside M pulled toward 0 with the same weight
     layout C (RGBA, whole canvas): the k x k block means of x0 move toward C's, x0 <- x0 + lam (P(C) - P(x0)), where
         P is the exact block-mean projection (P(P(x)) = P(x)), so detail below the block size is untouched
+    source sprite S (optional): on the 1 px inner edge of M where S is opaque and dark, RGB <- RGB + lam (S - RGB),
+        which keeps the finished sprite's own outline while the prompt refills the inside. Edge pixels that are not
+        dark (art without an outline) are left to the model: held, they would leave a rim of the old colour
+Shading guide (recolour; after Geng, Park and Owens 2024, "Factorized Diffusion": hold one component of a picture and
+let the prompt draw the rest), for t >= t_end, with y(.) the mean of R, G and B in [0, 1]:
+    g = mean of y(x0) over the source's silhouette / mean of y(S), in [0.4, 3] (1 with match_brightness off)
+    RGB <- RGB + strength (clip(g y(S)) - y(x0)) on every channel;  alpha <- S's;  RGB outside the silhouette <- 0
 Symmetry guide: x0 <- x0 + s ((x0 + mirror(x0)) / 2 - x0) inside [t_start, t_end]; at s = 1 the estimate is exactly
 mirror-symmetric.
 """
@@ -20,6 +27,7 @@ import torch
 import torch.nn.functional as F
 
 SIZE = 32
+DARK = 0.25  # an edge pixel is outline below this mean of R, G and B (99% of the edge of Solstice's own sprites)
 
 
 @dataclass(frozen=True)
@@ -182,11 +190,48 @@ def layout_target(image, mask=None):
     return torch.cat([(rgba[:, :3] * 2 - 1) * opaque, opaque * 2 - 1], 1)
 
 
+def inner_edge(silhouette):
+    """The silhouette's pixels with an empty pixel (or the canvas border) above, below, left or right. bool [H, W]."""
+    p = F.pad(silhouette.bool(), (1, 1, 1, 1))
+    return p[1:-1, 1:-1] & ~(p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:])
+
+
+def model_space(rgba):
+    """RGBA [32, 32, 4] in 0..1 with binary alpha -> [1, 4, 32, 32] in -1..1, RGB 0 where transparent."""
+    x = rgba.permute(2, 0, 1)[None].float()
+    return torch.cat([(x[:, :3] * 2 - 1) * x[:, 3:], x[:, 3:] * 2 - 1], 1)
+
+
+def shading_hook(source, strength=0.7, t_end=0.2, match_brightness=True):
+    """source: model-space [1, 4, 32, 32] (see model_space). The silhouette is held whatever the strength."""
+    m = (source[:, 3:] > 0).float()
+    y = (source[:, :3].mean(1, keepdim=True) + 1) / 2 * m
+    mean = y.sum() / m.sum().clamp(min=1)
+
+    def hook(x0, t):
+        if t < t_end - 1e-6:
+            return x0
+        mm, target = m.to(x0), y.to(x0)
+        own = x0[:, :3].mean(1, keepdim=True)
+        if match_brightness:
+            want = ((own.clamp(-1, 1) + 1) / 2 * mm).sum((1, 2, 3), keepdim=True) / mm.sum().clamp(min=1)
+            target = target * (want / mean.to(x0).clamp(min=0.02)).clamp(0.4, 3.0)
+        rgb = (x0[:, :3] + strength * (target.clamp(0, 1) * 2 - 1 - own)) * mm
+        return torch.cat([rgb, (mm * 2 - 1).expand_as(own)], 1)
+
+    return hook
+
+
 def structure_hook(silhouette=None, layout=None, strength=1.0, t_end=0.2, exact=False, layout_strength=1.0,
-                   block=4, clear_rgb=True):
-    """silhouette bool [32, 32] or None; layout model-space [1, 4, 32, 32] or None (see layout_target)."""
+                   block=4, clear_rgb=True, source=None):
+    """silhouette bool [32, 32] or None; layout model-space [1, 4, 32, 32] or None (see layout_target); source
+    model-space [1, 4, 32, 32] or None: its dark outline is held on the silhouette's 1 px inner edge."""
     ramp = not exact
     m = None if silhouette is None else silhouette.float()[None, None]
+    edge = None
+    if m is not None and source is not None:
+        dark = (source[:, 3:] > 0) & ((source[:, :3].mean(1, keepdim=True) + 1) / 2 < DARK)
+        edge = (inner_edge(silhouette) & dark).float()
     lay = None if layout is None else block_project(layout, block)
 
     def hook(x0, t):
@@ -197,6 +242,8 @@ def structure_hook(silhouette=None, layout=None, strength=1.0, t_end=0.2, exact=
                 mm = m.to(x0)
                 a = out[:, 3:4] + lam * ((2 * mm - 1) - out[:, 3:4])
                 rgb = out[:, :3] - lam * (1 - mm) * out[:, :3] if clear_rgb else out[:, :3]
+                if edge is not None:
+                    rgb = rgb + lam * edge.to(x0) * (source[:, :3].to(x0) - rgb)
                 out = torch.cat([rgb, a], 1)
         if lay is not None:
             lam = weight(t, t_end, 1.0, layout_strength, ramp)
