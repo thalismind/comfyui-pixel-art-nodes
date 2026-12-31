@@ -114,6 +114,29 @@ VRAM is each workflow's measured peak GPU memory as shipped: the ComfyUI process
 - The image was rendered on a CUDA GPU; ComfyUI draws a seed's noise differently on CPU and on CUDA, so the same workflow on the CPU gives other shields. 32 Turbo 8-step sprites take under a second on a GPU.
 - Swap the preset for your own silhouette (`shape` mask: a MASK with 1 on the sprite, or Load Image's MASK of a shape PNG with `invert_mask` on) or a closed outline drawing (`outline (filled)`). Leave the Symmetry Guide out, or use 0.5, for characters holding something.
 
+## Recolour
+
+| Recolour: source, then four seeds |
+| :---: |
+| [![Recolour: a green dragon and four red versions of it with the same outline and shading; below, a hand-drawn white and red rocket and four purple versions, with embedded workflow](recolour.png)](recolour.png) |
+
+- **Pixel Art Shading Guide** keeps a finished sprite's outline and its light and dark while the prompt gives the new colour. The guide goes into the Sampler's `guides` input.
+- **Top row:** the d62-1224 Turbo 20-step model draws "green dragon with spread wings, side view" (seed 42), and the guide redraws it as "red dragon with spread wings, side view". **Bottom row:** Load Image opens your own PNG, here a hand-drawn rocket saved at 8×, redrawn as "purple rocket, front view". Copy [recolour-retexture-input.png](recolour-retexture-input.png) to `ComfyUI/input/`, or pick your own picture. It needs a transparent background.
+- **Prompt:** `<new colour> <subject>, <view>`. Put the colour first and leave the old one out.
+- Each sampler draws 4 seeds (`batch_size` 4, seeds 1 to 4). They differ in small things: here one rocket keeps its orange flame. Keep the one you like or change `seed`.
+- For white, pink or yellow versions of a near-black sprite, lower `strength` to 0.1-0.3. All settings and limits: [docs/nodes.md#recolour-a-sprite-with-a-prompt](../docs/nodes.md#recolour-a-sprite-with-a-prompt).
+
+## Retexture
+
+| Retexture: source, then four seeds |
+| :---: |
+| [![Retexture: a green dragon and four versions of it made of pale blue ice; below, a hand-drawn white and red rocket and four gold versions, two of them with a red nose, with embedded workflow](retexture.png)](retexture.png) |
+
+- **Pixel Art Structure Guide** with the sprite on its `source` input keeps the shape and the dark outline, and the prompt fills it with another material. `exact` is on; leave it on.
+- **Top row:** the same dragon, redrawn as "dragon with spread wings made of ice, side view". **Bottom row:** the same rocket PNG as "rocket made of solid gold, front view".
+- **Prompt:** `<subject> made of <material>, <view>`. Always name the subject.
+- Everything inside the outline is redrawn: the rocket loses its window, and two of the four keep a red nose. Expect to pick from a few seeds. Autumn leaves, and thin weapons and tools, often miss. All settings and limits: [docs/nodes.md#retexture-a-sprite](../docs/nodes.md#retexture-a-sprite).
+
 ## Idle animation
 
 | Idle animation: frames | Idle animation: GIF |

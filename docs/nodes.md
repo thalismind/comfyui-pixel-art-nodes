@@ -102,17 +102,59 @@ The experimental [Solstice 62M 16 px head](https://huggingface.co/ThalisAI/solst
 
 ## Guides
 
-Guides steer sampling without retraining. Each guide node outputs `PIXEL_GUIDE` and takes an optional `guides` input, so they chain; connect the end of the chain to the `guides` input of Pixel Art Sampler or Item Set Sampler (and, for the silhouette and symmetry terms, Pixel Art Reranker). Structure and Symmetry edit the sampler's estimate of the finished sprite (x - t v) inside a t window, like palette guidance, at no extra model calls; they work on the Regular, Guidance 40-step and Turbo models alike with the same settings. Under **Pixel Art → Guides**.
+Guides steer sampling without retraining. Each guide node outputs `PIXEL_GUIDE` and takes an optional `guides` input, so they chain; connect the end of the chain to the `guides` input of Pixel Art Sampler or Item Set Sampler (and, for the silhouette and symmetry terms, Pixel Art Reranker). Structure, Shading and Symmetry edit the sampler's estimate of the finished sprite (x - t v) inside a t window, like palette guidance, at no extra model calls; they work on the Regular, Guidance 40-step and Turbo models alike with the same settings. Under **Pixel Art → Guides**.
 
 - **Pixel Art Structure Guide** pulls the sprite's transparency toward a silhouette from t = 1 down to `t_end`, and the colour outside it toward empty, then lets the model draw the details and its own outline on the new edge.
   - **`shape`:** `mask` (the `mask` input: 1 on the sprite; any size, reduced to 32×32 by area), `outline (filled)` (the mask is a closed line drawing; everything the border cannot reach becomes the silhouette, and a thin line on a larger canvas is kept), or a preset: `circle`, `shield`, `tall bar`, `wide bar`. Turn on **`invert_mask`** for Load Image's MASK of a shape PNG (1 = transparent). A thin outline on its own is ignored by the model, which is why outlines are filled.
   - **`strength`** (default 1) and **`t_end`** (default 0.2): held-out silhouette IoU 0.70 → 0.91 on the Regular model and 0.70 → 0.90 on Turbo 10-step at these settings; `t_end` 0.4 → 0.89, 0.6 → 0.85. **`exact`** keeps full strength down to `t_end` instead of fading out (hits the mask exactly; outlines are still drawn). Shapes the subject cannot fill (a thin star) are partly resisted.
   - **`layout`** (optional IMAGE, RGBA or RGB with `layout_mask`): a colour layout for the whole canvas. The k×k block means of the estimate (`layout_block`, default 4) move toward the layout's, detail inside a block stays free, and transparent layout areas are guided to stay empty. Red top / blue bottom gives red hoods over blue armour, red potion necks over blue bodies; block 4 with the fade to 0.2 keeps the prompt's materials.
+  - **`source`** (optional IMAGE, with `source_mask` for Load Image's MASK): a finished sprite to give [another material](#retexture-a-sprite). Its dark outline is kept, and with `shape` `mask` and nothing connected to `mask` its silhouette is the shape. Turn `exact` on. Without a source the node works as before.
   - The `silhouette` output is the 32×32 mask used, for Preview.
+- **Pixel Art Shading Guide** [recolours a finished sprite](#recolour-a-sprite-with-a-prompt): the sampler keeps the source's silhouette and its light and dark, and the prompt gives the colours.
 - **Pixel Art Symmetry Guide** averages the estimate with its mirror image for `t_start` ≤ t ≤ `t_end` (defaults 0.5 and 1). At strength 1 the estimate is exactly symmetric inside the window: dominoes straight with a centred line, gates with centred doors, symmetric crab claws, level chests and shields; late details stay free (mirror IoU 0.90 → 0.99 on the Regular model, 0.88 → 0.93 on Turbo 10-step). **Characters holding something** grow a second sword at 1: use 0.5, or leave the guide out. `t_start` 0 also mirrors the fine detail. `axis` horizontal mirrors left and right; vertical (top and bottom) is untested.
 - **Pixel Art Autoguidance** (opt-in; the Regular model only, native safetensors): each evaluation also runs a weaker version of the same model on the prompt, and the velocity moves away from it: v += `scale` (v − v_weak), for `t_start` ≤ t ≤ `t_end` (defaults 0.4 and 1; below 0.4 it changes nothing and costs a pass).
   - **`weak_model`:** an early checkpoint of the same release (e.g. its EMA after 30k steps), saved as native safetensors with the release files' `config` metadata and loaded with a second model node (Pixel Art Model (legacy) lists any file in `models/pixel_art`). The early EMAs are not published yet. Empty: the same model with its looped core run once, the milder fallback (keeps hands cleaner, does less for dominoes).
   - It acts at high noise (t > 0.75, where the Regular model's own guidance is off), so it changes composition, not detail: more side dominoes with their dividing line, steadier back views, teapot variety kept. **`scale`** 0.5–1 (default 1); 2 over-cooks (blotches, more colours). It can drift off-prompt on rare prompts ("spider face with eight eyes" became a goblin face on 2 of 8 seeds at 1): use 0.5 there. About +55% sampling time and a second model copy in memory.
+
+### Recolour a sprite with a prompt
+
+**Pixel Art Shading Guide** takes a finished sprite and holds two things while a new prompt is drawn: the silhouette, and how light or dark each pixel is. The colours come from the prompt. It costs the same as a normal draw. Example workflow: [`recolour`](../example_workflows/README.md#recolour).
+
+- **Prompt:** `<new colour> <subject>, <view>`, such as "blue dragon, side view". Put the new colour first. Leave the old colour out: "red armchair recoloured blue" mixes the two. Name the subject; a colour on its own gives blotches. Only about the first 60 words or word pieces of a prompt are read, so a colour at the end of a long prompt is ignored.
+- **`source`** (IMAGE) and **`source_mask`** (Load Image's MASK, 1 = transparent): see [Source pictures](#source-pictures).
+- **`strength`** (default 0.7): how firmly the light and dark are kept. 0 keeps only the silhouette.
+- **`match_brightness`** (default on): makes the source's shading lighter or darker as a whole to suit the new colour. Off, its brightness stays as it is, so a dark sprite can't turn yellow and a white one turns pink instead of red.
+- **`t_end`** (default 0.2): the guide lets go here and the model finishes the details. 0 to 0.4 give the same results.
+- **`source_32`** output: the 32×32 sprite the guide used.
+- **How often it works:** RATE_RECOLOUR
+- **What works less well:**
+  - Near-black sprites come out too dark in pale colours. Lower `strength`: 0.3 for yellow, 0.1 for white or pink.
+  - Yellow is the least reliable colour, and can land on orange or gold, or on green. Draw a few seeds.
+  - It changes the whole sprite, skin included, and small details can change. A second colour in the prompt spreads to the wrong places. For one part, use [Item Mask and Inpaint](#equipment-item-mask-inpaint-item-extract-paper-doll); to turn one colour's hue with every other pixel kept, use [Recolour](#recolour).
+
+### Retexture a sprite
+
+**Pixel Art Structure Guide** with a sprite on its `source` input keeps the sprite's shape and dark outline and lets the prompt fill it with another material. It costs the same as a normal draw. Example workflow: [`retexture`](../example_workflows/README.md#retexture).
+
+- **Settings:** `shape` `mask`, `strength` 1, `t_end` 0.2 and **`exact` on**. `exact` is off by default, and off it works much less often (51% against 77% in the test below).
+- **Prompt:** `<subject> made of <material>, <view>`, such as "owl made of green emerald, front view". Name the subject: with only the material, anything more complex than a shield or a bottle loses its features.
+- **How often it works:** RATE_RETEXTURE
+- **What works less well:**
+  - Everything inside the outline is redrawn, so details such as a window or a face can move or go.
+  - Autumn leaves rarely work (21%): they come out as rust. Dark chocolate, brick and water are weaker than ice, snow, gold, emerald and flowers.
+  - Weapons and tools work about half the time: the head takes the material and the handle stays wood, or the shape is too thin to show it.
+  - Belts, boots, skin and other parts can keep their own material on people.
+
+### Source pictures
+
+Shading Guide and Structure Guide's `source` read the same pictures:
+
+- **Transparent background needed.** A picture with nothing transparent stops with an error. Remove a plain background with **Connected Corner Chroma Key** first. With Load Image, connect its MASK too.
+- **Size:** a picture up to 32×32 is used pixel for pixel, centred. A larger one that is pixel art enlarged by a whole number (2×, 8×) is first read back at its own size. If the visible part then fits 32×32 it is also used pixel for pixel; if not, it is shrunk to 28 pixels on its long side, as [Image To Sprite Grid](#image-to-sprite-grid) does, and loses detail. The result is always 32×32.
+- **Small sprites** (16×16 and under) stay small in the middle of the canvas. Recolouring keeps their details; retexturing often loses eyes and other 1-2 pixel features.
+- **No outline:** art without a dark outline works too. Only the dark pixels of the edge are kept, so no rim of the old colour is left; the model usually adds an outline when it retextures.
+- **Touching the edge** of the canvas, or cut off by it, is fine.
+- Only the first image of a batch is used.
 
 ## Item Set Sampler
 
@@ -142,6 +184,8 @@ Guides steer sampling without retraining. Each guide node outputs `PIXEL_GUIDE` 
 - **Turbo models:** FlowEdit works with the defaults on Turbo 20-, 10-, 5- and 2-step (recolours, swaps, closed eyes, coins in a chest); on 2-step, additions such as a hat come out faint. `rf_inversion` needs fewer pulled steps on Turbo: `eta_steps` 2-3 on 20-step, 1-3 on 10-step, 1 on 5-step (the default 3 pulls every step back to the original, so nothing changes). On Turbo 2-step `rf_inversion` either does nothing or oversaturates: use `flowedit` there. `sdedit` on Turbo keeps more of the sprite at the same `strength` than the Regular model: add about 0.15.
 
 ## Recolour
+
+This node turns one colour of a sprite without a model. To recolour a whole sprite with a prompt, use the [Shading Guide](#recolour-a-sprite-with-a-prompt).
 
 **Pixel Art Recolour** swaps the colours of one cluster in OKLab: every opaque pixel with colour (OKLab chroma above 0.04) whose hue is within **`tolerance`** degrees (default 40) of the source hue has its hue rotated by **`hue_shift`** and its chroma scaled by **`chroma_scale`**; lightness is kept, so every shading step keeps its rank. Every other pixel, and the alpha channel, is returned unchanged bit for bit. `recoloured` is 1 on the changed pixels.
 

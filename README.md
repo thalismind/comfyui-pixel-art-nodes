@@ -71,6 +71,18 @@ The Solstice examples use Solstice 62M 1.0 (d62-1224) with the ungated Solstice 
 - **Shape first:** **Pixel Art Structure Guide** (a circle silhouette) and **Symmetry Guide** steer 32 sprites from Turbo 8-step, and **Pixel Art Reranker** keeps the best 4: round wooden shields with iron rims. Details: [example_workflows/README.md#shape-first](example_workflows/README.md#shape-first)
 - **Equipment swap:** **Pixel Art Item Mask** finds an item from a changed caption, **Pixel Art Inpaint** redraws only those pixels (a sword becomes a battle axe, the rest of the knight unchanged), **Pixel Art Item Extract** lifts the helmet off as its own sprite and **Pixel Art Paper Doll** layers it back on the bareheaded knight. Recolours and weapon swaps are reliable; headgear swaps are weak, held weapons cannot be removed and worn clothing is never removed. Details: [example_workflows/README.md#equipment-swap](example_workflows/README.md#equipment-swap)
 
+| Recolour: source, then four seeds |
+|:---:|
+| [![Recolour: a green dragon and four red versions of it with the same outline and shading; below, a hand-drawn white and red rocket and four purple versions, with embedded workflow](example_workflows/recolour.png)](example_workflows/recolour.png) |
+
+- **Recolour:** **Pixel Art Shading Guide** keeps a finished sprite's outline and shading while a prompt gives it a new colour, for a sprite drawn in the workflow or your own PNG. Details: [example_workflows/README.md#recolour](example_workflows/README.md#recolour)
+
+| Retexture: source, then four seeds |
+|:---:|
+| [![Retexture: a green dragon and four versions of it made of pale blue ice; below, a hand-drawn white and red rocket and four gold versions, two of them with a red nose, with embedded workflow](example_workflows/retexture.png)](example_workflows/retexture.png) |
+
+- **Retexture:** **Pixel Art Structure Guide** keeps a finished sprite's shape and dark outline while a prompt fills it with another material, such as ice or gold. Misses are more common than with Recolour, so it draws four seeds. Details: [example_workflows/README.md#retexture](example_workflows/README.md#retexture)
+
 | Idle animation: frames | Idle animation: GIF |
 |:---:|:---:|
 | [![Pixel Art Idle Animation: a black cat sitting, four frames: the base twice, the upper body 1 px lower, then the same with its eyes closed, with embedded workflow](example_workflows/idle-animation.png)](example_workflows/idle-animation.png) | ![Pixel Art Idle Animation: the black cat loop as an animated GIF at 6 fps](example_workflows/idle-animation.gif) |
@@ -244,7 +256,7 @@ All 27 example workflows of 0.3.0 (d62-1211; Nyx 36M for the Nyx example), the 2
 - **Sampler options** (`steps`, `solver`, `scheduler`, `guidance`, `cuda_graph`, `core_loops`, previews, outputs, caching): [docs/nodes.md#sampler-options](docs/nodes.md#sampler-options)
 - **Flare** (faster sampling for d62-1211 Turbo and Guidance models on NVIDIA Blackwell and newer cards, with the optional `solstice_flare` package; what it covers, `if_unsupported`, the allocator flag): [docs/nodes.md#flare-faster-sampling-on-blackwell-cards](docs/nodes.md#flare-faster-sampling-on-blackwell-cards)
 - **Formats and LoRA files:** [docs/nodes.md#formats](docs/nodes.md#formats)
-- **Guides** (Structure Guide, Symmetry Guide, Autoguidance), **Item Set Sampler**, **Reranker**, **Edit `flowedit`**, **Recolour** and **Atlas / Atlas Split**: [docs/nodes.md#guides](docs/nodes.md#guides)
+- **Guides** (Structure Guide, Shading Guide, Symmetry Guide, Autoguidance), **Item Set Sampler**, **Reranker**, **Edit `flowedit`**, **Recolour** and **Atlas / Atlas Split**: [docs/nodes.md#guides](docs/nodes.md#guides)
 - **Experimental sprite cleanup** (grid and outline-aware downsampling, border repair, chroma key, silhouette masks): [docs/nodes.md#experimental-sprite-cleanup](docs/nodes.md#experimental-sprite-cleanup)
 - **Equipment** (Item Mask, Inpaint, Item Extract, Paper Doll: settings and limits): [docs/nodes.md#equipment-item-mask-inpaint-item-extract-paper-doll](docs/nodes.md#equipment-item-mask-inpaint-item-extract-paper-doll)
 - **9-Patch Border** and **Border Preset** (a 9-slice border inside the canvas or around it, tiled or stretched with nearest sampling): [docs/nodes.md#9-patch-border](docs/nodes.md#9-patch-border)

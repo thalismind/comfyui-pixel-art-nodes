@@ -63,6 +63,8 @@ def thumb_content(name):
     image = native(image, BLOCKS.get(name, 8))
     if name in ("palette", "shape-first", "idle-animation", "sprite-composite"):
         return grid(panels(image, 4), 2)
+    if name in ("recolour", "retexture"):  # source and first result, for the drawn sprite and the input picture
+        return image.crop((0, 0, 64, 64))
     if name == "seasons-gradient":
         return grid(panels(image, 8), 4)
     if name in ("turnaround", "enemy-tiers"):

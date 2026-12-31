@@ -1,0 +1,179 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "d62-1224",
+      "weight": "safetensors",
+      "student": "student-20-step"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice Prism 60M",
+      "allow_download": true
+    }
+  },
+  "4": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "green dragon with spread wings, side view"
+    }
+  },
+  "5": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "4",
+        0
+      ],
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 0
+    }
+  },
+  "6": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "dragon with spread wings made of ice, side view"
+    }
+  },
+  "7": {
+    "class_type": "PixelArtStructureGuide",
+    "inputs": {
+      "shape": "mask",
+      "strength": 1.0,
+      "t_end": 0.2,
+      "exact": true,
+      "invert_mask": false,
+      "source": [
+        "5",
+        0
+      ]
+    }
+  },
+  "8": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "6",
+        0
+      ],
+      "seed": 1,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 0,
+      "guides": [
+        "7",
+        0
+      ],
+      "batch_size": 4
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "8",
+        0
+      ],
+      "filename_prefix": "retexture/drawn"
+    }
+  },
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "recolour-retexture-input.png"
+    }
+  },
+  "11": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "rocket made of solid gold, front view"
+    }
+  },
+  "12": {
+    "class_type": "PixelArtStructureGuide",
+    "inputs": {
+      "shape": "mask",
+      "strength": 1.0,
+      "t_end": 0.2,
+      "exact": true,
+      "invert_mask": false,
+      "source": [
+        "10",
+        0
+      ],
+      "source_mask": [
+        "10",
+        1
+      ]
+    }
+  },
+  "13": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "11",
+        0
+      ],
+      "seed": 1,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 0,
+      "guides": [
+        "12",
+        0
+      ],
+      "batch_size": 4
+    }
+  },
+  "14": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "13",
+        0
+      ],
+      "filename_prefix": "retexture/own"
+    }
+  }
+}

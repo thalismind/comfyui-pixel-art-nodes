@@ -85,6 +85,28 @@ class WorkflowWidgetTests(unittest.TestCase):
             with self.subTest(png=path.name), Image.open(path) as image:
                 self.assertEqual(json.loads(image.info["workflow"]), json.loads(canvas.read_text()))
 
+    def test_recolour_and_retexture_examples(self):
+        """Both run the settings the docs give, on a drawn sprite and on the shipped picture, four seeds each."""
+        from PIL import Image
+
+        for name, guide, want in (
+            ("recolour", "PixelArtShadingGuide", {"strength": 0.7, "t_end": 0.2, "match_brightness": True}),
+            ("retexture", "PixelArtStructureGuide", {"shape": "mask", "strength": 1.0, "t_end": 0.2, "exact": True}),
+        ):
+            with self.subTest(workflow=name):
+                api = json.loads((EXAMPLES / "api" / f"{name}.api.json").read_text())
+                guides = [n["inputs"] for n in api.values() if n["class_type"] == guide]
+                self.assertEqual([api[g["source"][0]]["class_type"] for g in guides], ["PixelArtSampler", "LoadImage"])
+                self.assertIn("source_mask", guides[1])  # Load Image keeps the transparency in its MASK
+                for g in guides:
+                    self.assertEqual({k: g[k] for k in want}, want)
+                guided = [n["inputs"] for n in api.values() if "guides" in n["inputs"]]
+                self.assertEqual([n["batch_size"] for n in guided], [4, 4])
+                shipped = next(n for n in api.values() if n["class_type"] == "LoadImage")["inputs"]["image"]
+                with Image.open(EXAMPLES / shipped) as image:
+                    self.assertEqual(image.mode, "RGBA")
+                    self.assertEqual(image.getchannel("A").getextrema(), (0, 255))
+
 
 if __name__ == "__main__":
     unittest.main()

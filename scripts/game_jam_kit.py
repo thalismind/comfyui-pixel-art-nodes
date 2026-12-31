@@ -206,7 +206,8 @@ def _is_link(v):
 
 def canvas(api, mappings):
     """API prompt -> a canvas workflow: nodes laid out in columns by depth, widgets in INPUT_TYPES order."""
-    builtin = {"SaveImage": ([("images", ("IMAGE",)), ("filename_prefix", ("STRING", {}))], (), ())}
+    builtin = {"SaveImage": ([("images", ("IMAGE",)), ("filename_prefix", ("STRING", {}))], (), ()),
+               "LoadImage": ([("image", ("STRING", {}))], ("IMAGE", "MASK"), ("IMAGE", "MASK"))}
 
     def info(ct):
         if ct in builtin:

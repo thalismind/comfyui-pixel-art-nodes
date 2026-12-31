@@ -7,6 +7,12 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+### Added
+
+- **Pixel Art Shading Guide**: recolours a finished sprite with a prompt. The sampler keeps the source's outline and its light and dark, and the prompt gives the colours ("red dragon, side view"). It works on sprites drawn in the workflow and on your own PNGs, at the cost of a normal draw. Example workflow **Recolour** (`recolour`).
+- **Structure Guide takes a finished sprite** on the new optional `source` input (with `source_mask` for Load Image), to give it another material: the sprite's silhouette is the shape and its dark outline is kept ("owl made of green emerald, front view"). Workflows without it draw the same sprites as before. Example workflow **Retexture** (`retexture`).
+- Both read enlarged pixel art at its own size, shrink larger pictures to 32×32, and stop with an error that says what to do when a picture has no transparent background. Settings, success rates and limits: [docs/nodes.md#guides](docs/nodes.md#guides).
+
 ## [0.6.1] - 2026-12-30
 
 ### Fixed
