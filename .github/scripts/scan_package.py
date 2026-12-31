@@ -30,6 +30,8 @@ PATTERNS = {
     "getenv": r"\bgetenv\b",
     "pickle": r"\bpickle\b",
     "torch.load": r"\btorch\.load\b",
+    # Reported as "sensitive file access" (0.6.1), whatever the file is. path.read_text() is not.
+    "Path().read_text": r"\bPath\([^)]*\)\.read_(?:text|bytes)\b",
 }
 # Builtin eval()/exec() are found by parsing, so model.eval() and docstrings that mention eval() pass.
 BUILTIN_CALLS = ("eval", "exec")

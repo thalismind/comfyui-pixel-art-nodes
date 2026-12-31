@@ -54,6 +54,16 @@ def default_cache():
     return Path(folder_paths.get_user_directory()) / "pixel_art" / "file-hashes.json"
 
 
+def _read_cache(cache):
+    """The cached entries, {} when the file is missing or unreadable."""
+    file = Path(cache)
+    try:
+        entries = json.loads(file.read_text())
+    except (OSError, ValueError):
+        return {}
+    return entries if isinstance(entries, dict) else {}
+
+
 def file_sha256(path, cache="default"):
     """SHA-256 (hex) of a whole file, cached by absolute path, size and modification time so each file is read
     once. cache=None skips the cache file (the in-process memo still applies)."""
@@ -66,11 +76,7 @@ def file_sha256(path, cache="default"):
     if memo in _HASH_MEMO:
         return _HASH_MEMO[memo]
     if cache is not None:
-        try:
-            entries = json.loads(Path(cache).read_text())
-        except (OSError, ValueError):
-            entries = {}
-        hit = entries.get(key) if isinstance(entries, dict) else None
+        hit = _read_cache(cache).get(key)
         if isinstance(hit, dict) and hit.get("size") == st.st_size and hit.get("mtime_ns") == st.st_mtime_ns:
             _HASH_MEMO[memo] = hit["sha256"]
             return hit["sha256"]
@@ -82,11 +88,7 @@ def file_sha256(path, cache="default"):
     _HASH_MEMO[memo] = sha
     if cache is not None:
         with _LOCK:
-            try:
-                entries = json.loads(Path(cache).read_text())
-                entries = entries if isinstance(entries, dict) else {}
-            except (OSError, ValueError):
-                entries = {}
+            entries = _read_cache(cache)
             entries[key] = {"size": st.st_size, "mtime_ns": st.st_mtime_ns, "sha256": sha}
             try:
                 cache = Path(cache)
