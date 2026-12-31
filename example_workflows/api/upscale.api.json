@@ -1,0 +1,131 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "d62-1224",
+      "weight": "safetensors",
+      "student": "student-20-step"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice Prism 60M",
+      "allow_download": true
+    }
+  },
+  "4": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "green frog sitting, front view"
+    }
+  },
+  "5": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "4",
+        0
+      ],
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 0
+    }
+  },
+  "6": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "5",
+        0
+      ],
+      "filename_prefix": "upscale/sprite"
+    }
+  },
+  "7": {
+    "class_type": "PixelArtUpscale",
+    "inputs": {
+      "image": [
+        "5",
+        0
+      ],
+      "method": "MMPX",
+      "scale": 2,
+      "match_similar": true,
+      "hard_alpha": true,
+      "snap_palette": false
+    }
+  },
+  "8": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "7",
+        0
+      ],
+      "filename_prefix": "upscale/mmpx-2x"
+    }
+  },
+  "9": {
+    "class_type": "PixelArtUpscale",
+    "inputs": {
+      "image": [
+        "5",
+        0
+      ],
+      "method": "thin lines (Scale2x / Scale3x)",
+      "scale": 3,
+      "match_similar": true,
+      "hard_alpha": true,
+      "snap_palette": false
+    }
+  },
+  "10": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "9",
+        0
+      ],
+      "filename_prefix": "upscale/thin-3x"
+    }
+  },
+  "11": {
+    "class_type": "PixelArtUpscale",
+    "inputs": {
+      "image": [
+        "5",
+        0
+      ],
+      "method": "xBR",
+      "scale": 4,
+      "match_similar": true,
+      "hard_alpha": true,
+      "snap_palette": false
+    }
+  },
+  "12": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "11",
+        0
+      ],
+      "filename_prefix": "upscale/xbr-4x"
+    }
+  }
+}

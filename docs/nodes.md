@@ -1,6 +1,6 @@
 # Node options
 
-Options for the loaders and the sampler, Flare, weight formats and LoRA files, the 64 px head, the guides, item sets, reranking, recolouring and atlas nodes, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit, Doodle to sprite) are in [example_workflows/README.md](../example_workflows/README.md).
+Options for the loaders and the sampler, Flare, weight formats and LoRA files, the 64 px head, the guides, item sets, reranking, recolouring, upscaling and atlas nodes, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit, Doodle to sprite) are in [example_workflows/README.md](../example_workflows/README.md).
 
 ## Palettes
 
@@ -258,6 +258,42 @@ For masking before or after conversion:
 - **The cohesion pass:** Pixel Art Inpaint with `image` = `composite`, `edit_mask` = `redraw_mask`, `strength` 0.25-0.35 (higher redraws more of the background), `resample` 2 (blends the seam) and `keep_silhouette` on, which keeps the tile opaque. Prompt the scene and the subject ("snowy landscape, red fox sitting in the snow, side view"). Drawing it with the scene LoRA keeps the background in that style. Pixels outside `redraw_mask` are returned exactly.
 - **Palette:** connect a **Pixel Art Palette** in `snap` mode to Inpaint's `palette` to snap the redrawn pixels (the sprite keeps its colours with `keep sprite` and `edge ring`); `source` `reference image` with the composite as `image` keeps the result in the composite's own colours. **Pixel Art Palette Snap** after Inpaint snaps every pixel, the sprite too.
 - **Batches:** a batch of sprites over one background, one sprite over a batch of backgrounds, or equal batches pair by pair.
+
+## Upscale
+
+**Pixel Art Upscale** (under Pixel Art) enlarges finished pixel art without a model. Pick a `method` and a `scale`. Example workflow: [`upscale`](../example_workflows/README.md#upscale).
+
+![Pixel Art Upscale: a fox, a wizard and a dragon enlarged with nearest, Scale2x, Scale3x, MMPX, xBR and thin lines at 2x and 3x, shown at the same size](../images/upscale-methods.png)
+
+| `method` | `scale` | What it does | Adds colours |
+|---|---|---|---|
+| `nearest` | 1 to 32 | Every pixel becomes a block | no |
+| `Scale2x` | 2, 4 | Rounds corners and diagonals (the same rules as EPX). 4 is Scale2x run twice | no |
+| `Scale3x` | 3 | The same idea at 3× | no |
+| `MMPX` | 2, 4 | Smooths diagonals and 2:1 slopes on the side of the lighter colour, and keeps square corners. 4 is MMPX run twice | no |
+| `xBR` | 2, 3, 4 | Finds the edges and blends along them, for the smoothest curves | yes; `snap_palette` turns them back |
+| `thin lines (Scale2x / Scale3x)` | 2, 3 | Scale2x or Scale3x, then dark lines thinned to 1 pixel: a 32×32 sprite becomes 64×64 or 96×96 with a 1 pixel outline | no |
+
+Another pair stops with an error that names the sizes that method takes and the methods that take that size.
+
+- **Input:** `image` is one sprite or a batch, of any size and shape: RGBA, or RGB with Load Image's `mask`. Give it the sprite at its real size. In an enlarged copy each pixel is a block, and only the blocks' corners would change.
+- **Outputs:** `image` (RGBA) and `transparency` (1 = transparent).
+- **`match_similar`** (default on): the rules look for pixels of the same colour, but a sampler's sprite can have hundreds of almost equal shades. With this on, a colour within 8 RGB levels of a more common one counts as that colour when pixels are compared. The output keeps the original colours. Turn it off to compare exact colours only, as the methods were published. For pixel art with a small fixed palette the two are the same, unless two of its colours are that close.
+- **Transparency:** alpha is cut at 0.5. All transparent pixels count as one colour, whatever colour is stored in them, so none of it reaches the edges. Every output pixel is opaque or transparent. For xBR, turn `hard_alpha` off to get partly transparent edges; they carry the sprite's colour only.
+- **`snap_palette`** (xBR only, default off): every blended colour becomes the nearest colour of the same source sprite.
+
+**Good to know**
+
+- **Small details:** Scale2x, Scale3x and xBR round single pixels too. xBR shrinks or fades marks 1 pixel wide, such as eyes and nostrils, most of all at 2×. MMPX changes the fewest pixels.
+- **Thin lines** treats a pixel as part of a line when it is dark, not in a solid 2×2 dark block, and either on the sprite's edge or in a row of three. So dark fills stay solid, and short marks such as eyes keep their size unless they touch a longer line. Where an outline runs into a dark area it can stay thick. The silhouette is the one Scale2x or Scale3x gives: the outline keeps its outer pixel and the freed pixels take the colour beside them. At 2× a line inside the sprite sits half a source pixel to one side, because two pixels have no middle.
+- **Large batches:** NumPy runs small jobs and PyTorch runs batches of 48 or more 32×32 sprites (or the same number of pixels), because each is faster there. Both give the same pixels.
+
+**Sources.** The code was written for this pack from the published descriptions:
+
+- **EPX / Scale2x / Scale3x:** EPX is by Eric Johnston; Scale2x and Scale3x are by Andrea Mazzoleni, from the rules on [scale2x.it](https://www.scale2x.it/algorithm).
+- **MMPX:** Morgan McGuire and Mara Gagiu, [MMPX Style-Preserving Pixel Art Magnification](https://casual-effects.com/research/McGuire2021PixelArt/McGuire2021PixelArt.pdf), Journal of Computer Graphics Techniques 10(2), 2021. The paper explains one rule of each kind and says the rest are its rotations and reflections; this node builds them that way and applies the 2:1 rules at the same time, so a flipped sprite gives the flipped result. Transparent pixels always count as the light side.
+- **xBR:** Hyllian, [xBR algorithm tutorial](https://forums.libretro.com/t/xbr-algorithm-tutorial/123): the edge rule, both interpolation levels and the colour distance. The amounts to blend are the exact areas under the tutorial's lines. When both level 2 rules apply, the two regions are joined, as in the tutorial's pseudo-code. Where the regions of two corners overlap, their weights are added. Later xBR shaders add more corner rules and look different.
+- **Thin lines:** this pack's own method.
 
 ## Idle animation
 

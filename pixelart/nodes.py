@@ -1426,3 +1426,8 @@ from .save_nodes import PreviewImage as PixelArtPreviewImage, SaveImage as Pixel
 
 NODE_CLASS_MAPPINGS.update(PixelArtSaveImage=PixelArtSaveImage, PixelArtPreviewImage=PixelArtPreviewImage)
 NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtSaveImage="Pixel Art Save Image", PixelArtPreviewImage="Pixel Art Preview Image")
+
+from .upscale import Upscale  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(PixelArtUpscale=Upscale)
+NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtUpscale="Pixel Art Upscale")

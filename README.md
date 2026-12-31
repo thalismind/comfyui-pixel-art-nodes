@@ -143,6 +143,12 @@ The Solstice examples use Solstice 62M 1.0 (d62-1224) with the ungated Solstice 
 
 - **16 px head:** the same **Pixel Art Head Loader** attaches the [16 px head](https://huggingface.co/ThalisAI/solstice-62m-head16), and **Pixel Art 16 px Head Sampler** draws native 16×16 sprites from the prompt, with binary transparency, a 1 px outline and a colour merge. LoRAs work under the head. The built-in menu entry is the 1.0 (d62-1224) head, for the d62-1224 Regular model. For the d62-1211 beta model, set the loader's `hub_revision` to `798d65dda7c91942fca9f3c4ce670f232af85faf` (the beta head, now in the repository's `d62-1211/` folder); the loader checks that the head and the model are the same release. Details: [example_workflows/README.md#16-px-head](example_workflows/README.md#16-px-head)
 
+| Upscale: 32 px sprite, MMPX 64 px, thin lines 96 px, xBR 128 px |
+|:---:|
+| [![Pixel Art Upscale: a green frog sitting, the 32x32 sprite, then 64x64 with MMPX (smoother diagonals), 96x96 with thin lines (a 1 pixel outline) and 128x128 with xBR (smooth, blended edges), with embedded workflow](example_workflows/upscale.png)](example_workflows/upscale.png) |
+
+- **Upscale:** **Pixel Art Upscale** enlarges finished pixel art without a model, with one of six methods: nearest, Scale2x, Scale3x, MMPX, xBR, or Scale2x / Scale3x with the outline thinned back to 1 px. It works on sprites drawn in the workflow and on your own PNGs. Details: [example_workflows/README.md#upscale](example_workflows/README.md#upscale)
+
 | NPC crowd: 48 townsfolk from one theme |
 |:---:|
 | [![Pixel Art NPC Crowd: 48 different market-town NPCs in one drawing style, bakers, guards, farmers, scholars, nobles and more, of every build, age and skin tone, each holding a prop, with embedded workflow](example_workflows/npc-crowd.png)](example_workflows/npc-crowd.png) |
@@ -269,6 +275,7 @@ All 27 example workflows of 0.3.0 (d62-1211; Nyx 36M for the Nyx example), the 2
 - **NPC Crowd** (theme presets and lines, attribute lists, clean and near-duplicate checks, palette and skin ramp, the manifest, `npcs:` in the game-jam kit): [docs/nodes.md#npc-crowd](docs/nodes.md#npc-crowd)
 - **Head Loader** and **Head Sampler** (64×64 sprites with the experimental 64 px head: head files and versions, LoRAs under the head, the cascade, anchoring, colour clean-up, upscaling your own 32 px sprites): [docs/nodes.md#heads-64-px-sprites](docs/nodes.md#heads-64-px-sprites)
 - **Sprite Composite** (placement, resizing, the protect modes and the cohesion pass with Inpaint): [docs/nodes.md#sprite-composite](docs/nodes.md#sprite-composite)
+- **Upscale** (the six methods and their sizes, matching similar colours, transparency, sources): [docs/nodes.md#upscale](docs/nodes.md#upscale)
 - **16 px Head Sampler** (native 16×16 sprites with the 16 px head: the built-in download, sampling, the colour merge, limits): [docs/nodes.md#16-px-head](docs/nodes.md#16-px-head)
 
 ## Tests and CI

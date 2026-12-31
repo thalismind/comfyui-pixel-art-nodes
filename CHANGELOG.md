@@ -7,6 +7,10 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+### Added
+
+- **Pixel Art Upscale**: enlarges finished pixel art without a model, with nearest (any whole number), Scale2x (2×, 4×), Scale3x (3×), MMPX (2×, 4×), xBR (2×, 3×, 4×), or Scale2x / Scale3x with dark lines thinned back to 1 pixel (2×, 3×). It takes batches and sprites of any size. Only xBR adds colours, and it can snap them back to the sprite's own. Example workflow **Upscale** (`upscale`); methods, limits and sources: [docs/nodes.md#upscale](docs/nodes.md#upscale).
+
 ### Changed
 
 - **Built-in 16 px head is now version 1.0**, the first stable one, from [ThalisAI/solstice-62m-head16](https://huggingface.co/ThalisAI/solstice-62m-head16) (revision `c14cfc0`). The menu entry is now `Solstice 62M 16 px head (Hugging Face)`, and Pixel Art 16 px Head Sampler is no longer marked experimental. Saved workflows still load, and one with a `hub_revision` filled in keeps that version: clear the field to get the new head. The example workflow uses the new head.

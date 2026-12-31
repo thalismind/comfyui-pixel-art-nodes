@@ -53,7 +53,7 @@ def grid(tiles, cols, gap=0):
 
 # Upscale factor of each example PNG (the rest are 8x).
 BLOCKS = {"jungle-trees": 4, "seasons-village": 4, "knight-tall": 4, "outpaint-cottage": 4, "seasons-gradient": 4,
-          "game-jam-kit": 4, "npc-crowd": 4}
+          "game-jam-kit": 4, "npc-crowd": 4, "upscale": 3}
 
 
 def thumb_content(name):
@@ -61,7 +61,7 @@ def thumb_content(name):
     if name in ("tileset", "tileset-compose"):
         return native(image, 3, (0, 0, 384, 384))  # the wrap-around sheet
     image = native(image, BLOCKS.get(name, 8))
-    if name in ("palette", "shape-first", "idle-animation", "sprite-composite"):
+    if name in ("palette", "shape-first", "idle-animation", "sprite-composite", "upscale"):
         return grid(panels(image, 4), 2)
     if name in ("recolour", "retexture"):  # source and first result, for the drawn sprite and the input picture
         return image.crop((0, 0, 64, 64))
