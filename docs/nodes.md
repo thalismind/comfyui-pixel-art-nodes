@@ -126,10 +126,10 @@ Guides steer sampling without retraining. Each guide node outputs `PIXEL_GUIDE` 
 - **`match_brightness`** (default on): makes the source's shading lighter or darker as a whole to suit the new colour. Off, its brightness stays as it is, so a dark sprite can't turn yellow and a white one turns pink instead of red.
 - **`t_end`** (default 0.2): the guide lets go here and the model finishes the details. 0 to 0.4 give the same results.
 - **`source_32`** output: the 32×32 sprite the guide used.
-- **How often it works:** RATE_RECOLOUR
+- **How often it works:** 98% of sprites got the asked colour and kept their outline and shading (28 subjects drawn by Solstice, eight colours, four seeds each, Turbo 20-step, judged by an automatic check). Turbo 2- to 10-step give the same rate with the same settings, and so does the Regular model. Other people's pixel art was checked by eye only, and works the same way.
 - **What works less well:**
   - Near-black sprites come out too dark in pale colours. Lower `strength`: 0.3 for yellow, 0.1 for white or pink.
-  - Yellow is the least reliable colour, and can land on orange or gold, or on green. Draw a few seeds.
+  - Yellow is the least reliable colour (91%), and can land on orange or gold, or on green. Draw a few seeds.
   - It changes the whole sprite, skin included, and small details can change. A second colour in the prompt spreads to the wrong places. For one part, use [Item Mask and Inpaint](#equipment-item-mask-inpaint-item-extract-paper-doll); to turn one colour's hue with every other pixel kept, use [Recolour](#recolour).
 
 ### Retexture a sprite
@@ -138,10 +138,10 @@ Guides steer sampling without retraining. Each guide node outputs `PIXEL_GUIDE` 
 
 - **Settings:** `shape` `mask`, `strength` 1, `t_end` 0.2 and **`exact` on**. `exact` is off by default, and off it works much less often (51% against 77% in the test below).
 - **Prompt:** `<subject> made of <material>, <view>`, such as "owl made of green emerald, front view". Name the subject: with only the material, anything more complex than a shield or a bottle loses its features.
-- **How often it works:** RATE_RETEXTURE
+- **How often it works:** about three in four sprites got the right material, kept their outline and were still recognisable (28 subjects, eight materials, four seeds each, Turbo 20-step, judged by an automatic check). Animals and people about 85%, buildings, vehicles and furniture about 80%, plants and food about 70%, weapons and tools about half. Turbo 4- to 10-step give the same rates; 2-step is slightly lower (71%). The Regular model is about the same (80%).
 - **What works less well:**
   - Everything inside the outline is redrawn, so details such as a window or a face can move or go.
-  - Autumn leaves rarely work (21%): they come out as rust. Dark chocolate, brick and water are weaker than ice, snow, gold, emerald and flowers.
+  - Autumn leaves rarely work (21%): they come out plain orange or rusty. Dark chocolate, brick and water are weaker than ice, snow, gold, emerald and flowers.
   - Weapons and tools work about half the time: the head takes the material and the handle stays wood, or the shape is too thin to show it.
   - Belts, boots, skin and other parts can keep their own material on people.
 
