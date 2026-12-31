@@ -124,7 +124,7 @@ VRAM is each workflow's measured peak GPU memory as shipped: the ComfyUI process
 - **Top row:** the d62-1224 Turbo 20-step model draws "green dragon with spread wings, side view" (seed 42), and the guide redraws it as "red dragon with spread wings, side view". **Bottom row:** Load Image opens your own PNG, here a hand-drawn rocket saved at 8×, redrawn as "purple rocket, front view". Copy [recolour-retexture-input.png](recolour-retexture-input.png) to `ComfyUI/input/`, or pick your own picture. It needs a transparent background.
 - **Prompt:** `<new colour> <subject>, <view>`. Put the colour first and leave the old one out.
 - Each sampler draws 4 seeds (`batch_size` 4, seeds 1 to 4). They differ in small things: here one rocket keeps its orange flame. Keep the one you like or change `seed`.
-- For white, pink or yellow versions of a near-black sprite, lower `strength` to 0.1-0.3. All settings and limits: [docs/nodes.md#recolour-a-sprite-with-a-prompt](../docs/nodes.md#recolour-a-sprite-with-a-prompt).
+- In 0.7.0 and older, lower `strength` to 0.1-0.3 for white, pink or yellow versions of a near-black sprite. Newer versions don't need it. All settings and limits: [docs/nodes.md#recolour-a-sprite-with-a-prompt](../docs/nodes.md#recolour-a-sprite-with-a-prompt).
 
 ## Retexture
 

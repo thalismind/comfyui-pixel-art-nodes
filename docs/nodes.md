@@ -128,7 +128,7 @@ Guides steer sampling without retraining. Each guide node outputs `PIXEL_GUIDE` 
 - **`source_32`** output: the 32×32 sprite the guide used.
 - **How often it works:** 98% of sprites got the asked colour and kept their outline and shading (28 subjects drawn by Solstice, eight colours, four seeds each, Turbo 20-step, judged by an automatic check). Turbo 2- to 10-step give the same rate with the same settings, and so does the Regular model. Other people's pixel art was checked by eye only, and works the same way.
 - **What works less well:**
-  - Near-black sprites come out too dark in pale colours. Lower `strength`: 0.3 for yellow, 0.1 for white or pink.
+  - Near-black sprites can be recoloured to pale colours at the default `strength`. In 0.7.0 and older they come out too dark; there, lower `strength` to 0.3 for yellow, 0.1 for white or pink.
   - Yellow is the least reliable colour (91%), and can land on orange or gold, or on green. Draw a few seeds.
   - It changes the whole sprite, skin included, and small details can change. A second colour in the prompt spreads to the wrong places. For one part, use [Item Mask and Inpaint](#equipment-item-mask-inpaint-item-extract-paper-doll); to turn one colour's hue with every other pixel kept, use [Recolour](#recolour).
 

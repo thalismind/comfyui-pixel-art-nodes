@@ -170,10 +170,19 @@ class ShadingTests(unittest.TestCase):
         out = gd.shading_hook(gd.model_space(dark), 1.0, 0.2, match_brightness=True)(pale, 0.5)
         y = (out[:, :3].mean(1) + 1) / 2
         src_y = dark[..., :3].mean(-1)[None]
-        torch.testing.assert_close(y[:, 11:21, 13:21], 3 * src_y[:, 11:21, 13:21])  # gain capped at 3
+        torch.testing.assert_close(y[:, 11:21, 13:21], (6 * src_y[:, 11:21, 13:21]).clamp(max=1))  # gain capped at 6
         self.assertTrue((y[:, 10, 10:22].abs() < 1e-6).all())
         same = gd.shading_hook(gd.model_space(dark), 1.0, 0.2, match_brightness=False)(pale, 0.5)
         torch.testing.assert_close((same[:, :3].mean(1) + 1) / 2 * self.m[:, 0], src_y)
+
+    def test_near_black_source_is_brightened_up_to_six_times(self):
+        src = torch.zeros(32, 32, 4)
+        src[8:24, 8:24] = torch.tensor([0.1, 0.1, 0.1, 1.0])
+        for grey, want in ((0.5, 0.5), (0.9, 0.6)):  # 5x is reached, 9x stops at 6x
+            asked = src.clone()
+            asked[8:24, 8:24, :3] = grey
+            out = gd.shading_hook(gd.model_space(src), 1.0, 0.2)(gd.model_space(asked), 0.5)
+            self.assertAlmostEqual(float((out[0, :3, 16, 16].mean() + 1) / 2), want, places=4)
 
     def test_node(self):
         spec = ShadingGuide.INPUT_TYPES()

@@ -15,7 +15,7 @@ with exact=True):
         dark (art without an outline) are left to the model: held, they would leave a rim of the old colour
 Shading guide (recolour; after Geng, Park and Owens 2024, "Factorized Diffusion": hold one component of a picture and
 let the prompt draw the rest), for t >= t_end, with y(.) the mean of R, G and B in [0, 1]:
-    g = mean of y(x0) over the source's silhouette / mean of y(S), in [0.4, 3] (1 with match_brightness off)
+    g = mean of y(x0) over the source's silhouette / mean of y(S), in [0.4, 6] (1 with match_brightness off)
     RGB <- RGB + strength (clip(g y(S)) - y(x0)) on every channel;  alpha <- S's;  RGB outside the silhouette <- 0
 Symmetry guide: x0 <- x0 + s ((x0 + mirror(x0)) / 2 - x0) inside [t_start, t_end]; at s = 1 the estimate is exactly
 mirror-symmetric.
@@ -215,7 +215,7 @@ def shading_hook(source, strength=0.7, t_end=0.2, match_brightness=True):
         own = x0[:, :3].mean(1, keepdim=True)
         if match_brightness:
             want = ((own.clamp(-1, 1) + 1) / 2 * mm).sum((1, 2, 3), keepdim=True) / mm.sum().clamp(min=1)
-            target = target * (want / mean.to(x0).clamp(min=0.02)).clamp(0.4, 3.0)
+            target = target * (want / mean.to(x0).clamp(min=0.02)).clamp(0.4, 6.0)
         rgb = (x0[:, :3] + strength * (target.clamp(0, 1) * 2 - 1 - own)) * mm
         return torch.cat([rgb, (mm * 2 - 1).expand_as(own)], 1)
 

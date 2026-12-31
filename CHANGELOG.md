@@ -7,6 +7,10 @@ releases may change node inputs and outputs.
 
 ## [Unreleased]
 
+### Changed
+
+- **Pixel Art Shading Guide** can brighten a dark source up to 6 times instead of 3 (`match_brightness` on), so a near-black sprite turns properly pale pink, yellow, green or blue at the default `strength`. Sprites that aren't very dark come out the same or nearly the same.
+
 ## [0.7.0] - 2026-12-31
 
 ### Added
