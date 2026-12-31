@@ -9,6 +9,7 @@ releases may change node inputs and outputs.
 
 ### Changed
 
+- **Built-in 16 px head is now version 1.0**, the first stable one, from [ThalisAI/solstice-62m-head16](https://huggingface.co/ThalisAI/solstice-62m-head16) (revision `c14cfc0`). The menu entry is now `Solstice 62M 16 px head (Hugging Face)`, and Pixel Art 16 px Head Sampler is no longer marked experimental. Saved workflows still load, and one with a `hub_revision` filled in keeps that version: clear the field to get the new head. The example workflow uses the new head.
 - **Pixel Art Shading Guide** can brighten a dark source up to 6 times instead of 3 (`match_brightness` on), so a near-black sprite turns properly pale pink, yellow, green or blue at the default `strength`. Sprites that aren't very dark come out the same or nearly the same.
 
 ## [0.7.0] - 2026-12-31

@@ -9,7 +9,7 @@ The 64 px head and its cascade are ported from the head's repository (ThalisAI/s
 head64.py and cascade64.py). The sampler, the anchor and the colour clean-ups keep the reference's arithmetic, so the
 cascade draws the same pixels as ``cascade64.py`` for the same seed and conditioning.
 
-The 16 px head (ThalisAI/solstice-62m-head16-experimental: head16.py) is the downward counterpart: it draws native
+The 16 px head (ThalisAI/solstice-62m-head16: head16.py) is the downward counterpart: it draws native
 16x16 sprites from the prompt (``sample16``), sampled freely from noise with no 32 px anchor.
 """
 
@@ -31,11 +31,11 @@ HUB_REPO = "ThalisAI/solstice-62m-head64-experimental"
 HUB_FILE = "head64.safetensors"
 HUB_REVISION = "8517c81b55fb439ca80a037bbb50ac3d8dca2534"
 
-# The built-in 16 px head (experimental), pinned the same way.
-HUB16_REPO = "ThalisAI/solstice-62m-head16-experimental"
+# The built-in 16 px head, pinned the same way.
+HUB16_REPO = "ThalisAI/solstice-62m-head16"
 HUB16_FILE = "head16.safetensors"
-# 1.0 (d62-1224) head, experimental-2. The d62-1211 beta head is revision 798d65dda7c91942fca9f3c4ce670f232af85faf.
-HUB16_REVISION = "47e1780873d93d60920c0a75b21c838a41e008ca"
+# Version 1.0, for the d62-1224 model. The d62-1211 beta head is revision 798d65dda7c91942fca9f3c4ce670f232af85faf.
+HUB16_REVISION = "c14cfc088acf090a55c8e6d2a2c740857e0dbede"
 
 
 class Head64(nn.Module):
@@ -162,7 +162,7 @@ def lift(x16, t, z):
 
 
 class Head16(Head64):
-    """The 16 px head for Solstice 62M (d62-1211): new 16 px layers around the frozen 32 px model (head16.py).
+    """The 16 px head for Solstice 62M: new 16 px layers around the frozen 32 px model (head16.py).
 
     The noisy 16 px image is lifted to a valid noisy 32 px image (``lift``, with block noise z fixed per sprite), so the
     frozen model runs unchanged at t'. A 16 px conv stem (image + self-conditioning input) adds its up-convolution to

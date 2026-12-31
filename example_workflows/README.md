@@ -267,12 +267,12 @@ VRAM is each workflow's measured peak GPU memory as shipped: the ComfyUI process
 
 ## 16 px head
 
-| 16 px head (experimental): the base model's 32 px sprite from the same noise, the 16 px sprite |
+| 16 px head: the base model's 32 px sprite from the same noise, the 16 px sprite |
 | :---: |
-| [![Pixel Art 16 px Head Sampler: a red potion bottle with a cork, the 32x32 sprite the base model draws from the same starting noise and the native 16x16 sprite the 16 px head drew, a related potion with a round body, with embedded workflow](head16.png)](head16.png) |
+| [![Pixel Art 16 px Head Sampler: a red potion bottle with a cork, the 32x32 sprite the base model draws from the same starting noise and the native 16x16 sprite the 16 px head drew, with embedded workflow](head16.png)](head16.png) |
 
-- **Pixel Art Head Loader** with `head` set to `Solstice 62M 16 px head (Hugging Face, experimental)` attaches the experimental [16 px head](https://huggingface.co/ThalisAI/solstice-62m-head16-experimental) to the d62-1224 Regular model, downloading it into `ComfyUI/models/solstice_heads/` on first use. **Pixel Art 16 px Head Sampler (experimental)** draws a native 16×16 sprite from the prompt and merges near-duplicate colours. Outputs: `rgba` (16×16), `transparency` and `sprite_32`, the base model's 32 px sprite from the same starting noise for comparison; the two Save Image nodes write both.
-- **Example:** "red potion bottle with a cork, front view", seed 11, 30 Heun steps, guidance 4, `colour_merge` on, with the 1.0 head (revision `47e1780`). The image shows the 32 px sprite at 8× and the 16 px sprite at 16×. The 16 px sprite is a related sprite, not a reduction of the 32 px one: the head draws its own design from the same noise (here a round flask), and some come out mirrored. Inputs and limits: [docs/nodes.md#16-px-head-experimental](../docs/nodes.md#16-px-head-experimental).
+- **Pixel Art Head Loader** with `head` set to `Solstice 62M 16 px head (Hugging Face)` attaches the [16 px head](https://huggingface.co/ThalisAI/solstice-62m-head16) to the d62-1224 Regular model, downloading it into `ComfyUI/models/solstice_heads/` on first use. **Pixel Art 16 px Head Sampler** draws a native 16×16 sprite from the prompt and merges near-duplicate colours. Outputs: `rgba` (16×16), `transparency` and `sprite_32`, the base model's 32 px sprite from the same starting noise for comparison; the two Save Image nodes write both.
+- **Example:** "red potion bottle with a cork, front view", seed 11, 30 Heun steps, guidance 4, `colour_merge` on, with the 1.0 head (revision `c14cfc0`). The image shows the 32 px sprite at 8× and the 16 px sprite at 16×. The 16 px sprite is a related sprite, not a reduction of the 32 px one: the head draws its own design from the same noise, and some come out mirrored. Inputs and limits: [docs/nodes.md#16-px-head](../docs/nodes.md#16-px-head).
 
 ## Canvas and API JSON
 

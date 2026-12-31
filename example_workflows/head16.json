@@ -104,9 +104,9 @@
         "Node name for S&R": "PixelArtHeadLoader"
       },
       "widgets_values": [
-        "Solstice 62M 16 px head (Hugging Face, experimental)",
+        "Solstice 62M 16 px head (Hugging Face)",
         "head16.safetensors",
-        "47e1780873d93d60920c0a75b21c838a41e008ca"
+        "c14cfc088acf090a55c8e6d2a2c740857e0dbede"
       ]
     },
     {

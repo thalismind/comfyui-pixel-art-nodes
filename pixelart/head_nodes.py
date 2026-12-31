@@ -14,7 +14,9 @@ from . import heads
 FOLDER = "solstice_heads"
 folder_paths.add_model_folder_path(FOLDER, str(Path(folder_paths.models_dir) / FOLDER))
 BUILTIN = "Solstice 62M 64 px head (Hugging Face)"
-BUILTIN16 = "Solstice 62M 16 px head (Hugging Face, experimental)"
+BUILTIN16 = "Solstice 62M 16 px head (Hugging Face)"
+# earlier names of built-in entries, still accepted from saved workflows
+RENAMED = {"Solstice 62M 16 px head (Hugging Face, experimental)": BUILTIN16}
 # built-in entry -> (repository, pinned file, pinned revision)
 BUILTINS = {
     BUILTIN: (heads.HUB_REPO, heads.HUB_FILE, heads.HUB_REVISION),
@@ -50,7 +52,7 @@ class HeadLoader:
     RETURN_TYPES = ("PIXEL_MODEL",)
     DESCRIPTION = (
         "Attach a head to a Solstice model: a small set of layers on the frozen model that draws sprites at another "
-        "size (the 64 px head draws 64x64, the experimental 16 px head 16x16). Model in, model out, like a LoRA: LoRAs "
+        "size (the 64 px head draws 64x64, the 16 px head 16x16). Model in, model out, like a LoRA: LoRAs "
         "before or after this node apply to the 32 px model and the head draws on top. Draw with Pixel Art Head "
         "Sampler (64 px head) or Pixel Art 16 px Head Sampler (16 px head). The head's kind and size come from its "
         "file. The built-in entries download the head from Hugging Face at hub_revision into models/solstice_heads; "
@@ -67,8 +69,7 @@ class HeadLoader:
                 "model": ("PIXEL_MODEL",),
                 "head": ([*BUILTINS, *names], {"default": BUILTIN,
                                                "tooltip": "A head file in models/solstice_heads, or a built-in head "
-                                               "(downloaded on first use): the 64 px head or the experimental 16 px "
-                                               "head"}),
+                                               "(downloaded on first use): the 64 px head or the 16 px head"}),
             },
             "optional": {
                 "hub_file": ("STRING", {"default": heads.HUB_FILE,
@@ -83,7 +84,14 @@ class HeadLoader:
             },
         }
 
+    @classmethod
+    def VALIDATE_INPUTS(cls, head):
+        """Accept the earlier names of the built-in entries as well as the menu's."""
+        names = [*BUILTINS, *RENAMED, *folder_paths.get_filename_list(FOLDER)]
+        return True if head in names else f"No head named {head!r} in the menu or in models/{FOLDER}"
+
     def load(self, model, head, hub_file=heads.HUB_FILE, hub_revision=heads.HUB_REVISION):
+        head = RENAMED.get(head, head)
         if model.family != "Solstice" or model.path.suffix == ".onnx":
             raise ValueError("Heads need a native safetensors Solstice model, not Nyx or an ONNX graph")
         if model.head is not None:
@@ -293,12 +301,11 @@ class Head16Sampler:
     RETURN_TYPES = ("IMAGE", "MASK", "IMAGE")
     RETURN_NAMES = ("rgba", "transparency", "sprite_32")
     DESCRIPTION = (
-        "Experimental: draw a native 16x16 sprite from the prompt with the 16 px head (attach it with Pixel Art Head "
-        "Loader on the d62-1211 Regular model). The head draws on the 16 px grid with binary transparency and a 1 px "
+        "Draw a native 16x16 sprite from the prompt with the 16 px head (attach it with Pixel Art Head "
+        "Loader on the d62-1224 Regular model). The head draws on the 16 px grid with binary transparency and a 1 px "
         "outline, sampled from the seed's noise (no 32 px anchor), then merges near-duplicate colours (colour_merge). "
         "sprite_32 is the base model's 32 px sprite from the same starting noise, for comparison: a related sprite, not "
-        "the same design (some come out mirrored). Items, food, buildings and most creatures read well; busy shapes "
-        "(armour, dragons) speckle and people have no real faces. LoRAs work under the head."
+        "the same design (some come out mirrored). LoRAs work under the head."
     )
 
     @classmethod

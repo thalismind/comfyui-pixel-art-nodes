@@ -1,7 +1,7 @@
 """Write tests/data/head16_tiny.npz: a tiny random Solstice model and 16 px head, and the pixels the upstream code draws
 with them (offline parity fixture for tests/test_head16.py).
 
-    python scripts/head16_fixture.py --solstice path/to/solstice-62m --head-repo path/to/solstice-62m-head16-experimental
+    python scripts/head16_fixture.py --solstice path/to/solstice-62m --head-repo path/to/solstice-62m-head16
 
 Uses the upstream model.py (Solstice repository), head16.py and sample16.py (head repository): the same steps as
 sample16.main, on the CPU in fp32. The starting noise is drawn as sample16.py draws it: eps16 then z from one

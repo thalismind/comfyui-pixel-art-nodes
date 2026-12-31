@@ -15,9 +15,9 @@
         "1",
         0
       ],
-      "head": "Solstice 62M 16 px head (Hugging Face, experimental)",
+      "head": "Solstice 62M 16 px head (Hugging Face)",
       "hub_file": "head16.safetensors",
-      "hub_revision": "47e1780873d93d60920c0a75b21c838a41e008ca"
+      "hub_revision": "c14cfc088acf090a55c8e6d2a2c740857e0dbede"
     }
   },
   "3": {

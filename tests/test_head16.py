@@ -2,9 +2,9 @@
 
 The offline tests use a tiny random Solstice model and 16 px head. Head16FixtureTests compares the node with pixels drawn
 by the head repository's own head16.py and sample16.py on that tiny model (tests/data/head16_tiny.npz, made by
-scripts/head16_fixture.py). Head16ReferenceTests runs the real d62-1211 Regular model and 16 px head through the node and
-through sample16.py's functions on the CPU and needs SOLSTICE_REPO (a Solstice 62M clone with the d62-1211 teacher) and
-HEAD16_REPO (a clone of ThalisAI/solstice-62m-head16-experimental); it is skipped without them.
+scripts/head16_fixture.py). Head16ReferenceTests runs the real d62-1224 Regular model and 16 px head through the node and
+through sample16.py's functions on the CPU and needs SOLSTICE_REPO (a Solstice 62M clone with the d62-1224 teacher) and
+HEAD16_REPO (a clone of ThalisAI/solstice-62m-head16); it is skipped without them.
 """
 
 import os
@@ -99,8 +99,25 @@ class Head16LoaderTests(unittest.TestCase):
                 repo, revision, filename, dest = download.call_args.args[:4]
                 self.assertEqual((repo, revision, filename), (heads.HUB16_REPO, heads.HUB16_REVISION, heads.HUB16_FILE))
                 self.assertEqual(Path(dest), hub_path(heads.HUB16_REVISION, heads.HUB16_FILE, heads.HUB16_REPO))
-                self.assertIn("solstice-62m-head16-experimental", str(dest))
+                self.assertIn("solstice-62m-head16", str(dest))
                 self.assertEqual(spec.head, (dest, "head16"))
+
+    def test_earlier_menu_name(self):
+        """Workflows saved when the 16 px entry was called experimental still load the built-in head."""
+        old = "Solstice 62M 16 px head (Hugging Face, experimental)"
+        self.assertNotIn(old, HeadLoader.INPUT_TYPES()["required"]["head"][0])
+        for name in (old, BUILTIN16, BUILTIN):
+            self.assertIs(HeadLoader.VALIDATE_INPUTS(name), True)
+        self.assertIn("missing.safetensors", HeadLoader.VALIDATE_INPUTS("missing.safetensors"))
+        with tempfile.TemporaryDirectory() as root:
+            from safetensors.torch import save_file
+
+            trunk, head = Path(root) / "teacher.safetensors", Path(root) / "head16.safetensors"
+            save_file({"x": torch.zeros(1)}, str(trunk), metadata={"checkpoint": "d62-1224"})
+            save_head(head, tiny_head16_state(), kind="head16", release="d62-1224")
+            with patch.object(HeadLoader, "fetch", return_value=head) as fetch:
+                HeadLoader().load(Spec("Solstice", trunk), old)
+            fetch.assert_called_once_with(heads.HUB16_REVISION, heads.HUB16_FILE, heads.HUB16_REPO)
 
     def test_samplers_refuse_the_other_head(self):
         cond = ("Solstice", (torch.zeros(1),), (torch.zeros(1),))
@@ -174,7 +191,7 @@ def _reference_env():
 
 @unittest.skipUnless(_reference_env(), "set SOLSTICE_REPO and HEAD16_REPO to run against sample16.py")
 class Head16ReferenceTests(unittest.TestCase):
-    """The node with the real d62-1211 Regular model and 16 px head against the upstream code, on the CPU in fp32
+    """The node with the real d62-1224 Regular model and 16 px head against the upstream code, on the CPU in fp32
     (synthetic conditioning: fixed random tokens)."""
 
     STEPS = 30
@@ -188,7 +205,7 @@ class Head16ReferenceTests(unittest.TestCase):
         from head16 import Head16, block_noise
 
         cls.C, cls.G, cls.Head16, cls.block_noise = C, G, Head16, staticmethod(block_noise)
-        cls.teacher = sol / "pytorch/d62-1211/teacher.safetensors"
+        cls.teacher = sol / "pytorch/d62-1224/teacher.safetensors"
         cls.head_file = h16 / "head16.safetensors"
         g = torch.Generator().manual_seed(7)
         tokens = torch.randn(2, 64, 2304, generator=g)
