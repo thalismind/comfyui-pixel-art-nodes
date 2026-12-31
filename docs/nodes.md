@@ -1,6 +1,6 @@
 # Node options
 
-Options for the loaders and the sampler, Flare, weight formats and LoRA files, the 64 px head, the guides, item sets, reranking, recolouring, upscaling and atlas nodes, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit, Doodle to sprite) are in [example_workflows/README.md](../example_workflows/README.md).
+Options for the loaders and the sampler, Flare, weight formats and LoRA files, the 64 px head, the guides, item sets, reranking, recolouring, 48 px, upscaling and atlas nodes, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit, Doodle to sprite) are in [example_workflows/README.md](../example_workflows/README.md).
 
 ## Palettes
 
@@ -278,6 +278,50 @@ For masking before or after conversion:
 - **The cohesion pass:** Pixel Art Inpaint with `image` = `composite`, `edit_mask` = `redraw_mask`, `strength` 0.25-0.35 (higher redraws more of the background), `resample` 2 (blends the seam) and `keep_silhouette` on, which keeps the tile opaque. Prompt the scene and the subject ("snowy landscape, red fox sitting in the snow, side view"). Drawing it with the scene LoRA keeps the background in that style. Pixels outside `redraw_mask` are returned exactly.
 - **Palette:** connect a **Pixel Art Palette** in `snap` mode to Inpaint's `palette` to snap the redrawn pixels (the sprite keeps its colours with `keep sprite` and `edge ring`); `source` `reference image` with the composite as `image` keeps the result in the composite's own colours. **Pixel Art Palette Snap** after Inpaint snaps every pixel, the sprite too.
 - **Batches:** a batch of sprites over one background, one sprite over a batch of backgrounds, or equal batches pair by pair.
+
+## 48 px sprites
+
+**Pixel Art 48 px Sampler** draws 48×48 sprites with the normal 32 px Solstice 62M model. There is nothing extra to download. Chain: **Pixel Art Model** (Solstice, safetensors) → optional **Pixel Art LoRA** → **Pixel Art 48 px Sampler**, with the conditioning from **Pixel Art Text Encode**. Example workflow: [`sprite-48px`](../example_workflows/README.md#48-px-sprites).
+
+![Pixel Art 48 px Sampler: a knight, a cat, a cottage and a pickup truck as 32x32 sprites and as 48x48 sprites from direct, hires fix and partial first pass, shown at the same size](../images/48px-methods.png)
+
+| `method` | What you get | Model calls: Turbo 20-step, Regular |
+|---|---|---|
+| `direct` | A new sprite drawn on the 48×48 canvas. It isn't the seed's 32×32 sprite | 20, 103 |
+| `hires fix` | The seed's 32×32 sprite, or your own, enlarged and redrawn with new detail in the same pose | 32, 173 (12, 70 with your own) |
+| `partial first pass` | Close to `hires fix`, without finishing the 32×32 sprite first | 20, 103 |
+
+A 48×48 call handles 2.25 times the pixels of a 32×32 one.
+
+- **`size`** (default 48): the canvas width and height. 48 is the tested size. The node also takes 36 to 64 in steps of 4, because the model needs a multiple of 4, but those sizes had only a quick look (see [What was tested](#how-it-works)).
+- **`switch_level`** (default 0.6): for `hires fix` and `partial first pass`; `direct` ignores it. It is the noise level, from 1 (pure noise) to 0 (finished), at which the 48×48 canvas takes over. Lower stays closer to the 32×32 sprite and mostly smooths its edges. Higher redraws more.
+- **`image`** and **`mask`** (`hires fix` only): your own 32×32 sprite, enlarged in place of a drawn one. Connect a sampler's RGBA output, or Load Image with its MASK. Describe the sprite in the prompt. A PNG saved enlarged by a whole number is read at its own size. A picture with no transparent background or a larger one is refused.
+- **`steps`** (0 uses the checkpoint's own): the steps of a whole draw. The 48×48 part of the last two methods takes `switch_level` of them.
+- **`batch_size`**: sprite i uses seed + i, as in Pixel Art Sampler. A batch of images gives one sprite per image, and blended prompts give one per prompt. Use only one of the three at a time.
+- **Outputs:** `rgba` and `transparency` (1 = transparent), as from Pixel Art Sampler.
+- **Models:** the Regular, Guidance and Turbo files in fp32, bf16 and fp8, with any Solstice text encoder and with LoRAs. ONNX files are fixed at 32×32, and heads and Nyx don't fit, so those stop with an error. The older 80M releases load too, but in a quick look `direct` gave them messy outlines and stray limbs; use the other two methods there. With Flare on, the node follows its `if_unsupported` choice.
+- **Metadata:** Pixel Art Save Image writes `Size: 48x48`, `Method` and, where it applies, `Switch level`.
+- **After it:** the save, preview, GIF, palette, recolour, enemy tier, atlas, composite and upscale nodes take 48×48 sprites; set the size on Sprite Composite and the cell size on Atlas Split. Edit, Inpaint and the other equipment nodes, Idle Animation, Turnaround, Walk Cycle, Expression Sheet and the Head Sampler work at 32×32 and stop with an error. Image To Sprite Grid and the Structure and Shading guides shrink a 48×48 sprite to 32×32.
+
+### How it works
+
+**Stretched positions.** The model learned on 32×32 sprites, which it reads as a 16×16 grid of tokens. A [rotary position encoding](https://arxiv.org/abs/2104.09864) tells it where each token sits, from 0 to 15. A 48×48 canvas has 24×24 tokens. If the count simply goes on to 23, the model sees distances it never saw in training, treats the canvas as more than one sprite, and draws the subject twice or more. This node spreads 0 to 15 over the 24 tokens instead, so opposite edges are as far apart as on a 32×32 sprite, and the model draws one subject with finer steps between pixels. It does the same on the model's 8×8 and 32×32 grids. The positions are passed in with each model call, so the loaded model isn't changed and other nodes draw the same sprites as before.
+
+**Hires fix.** The 32×32 sprite settles the pose and the composition at the size the model knows. It is enlarged to 48×48: near-equal colours are merged, Scale3x draws it at 96×96, and each 2×2 block becomes one of its own colours. Then noise is added back up to `switch_level`, and the model removes it on the 48×48 canvas. What is still visible under the noise keeps the design; what the noise hides is drawn again with 48 px detail.
+
+**Partial first pass.** By noise level 0.6 the 32×32 sprite's design is mostly settled, so finishing it only to add noise back is wasted work. This method stops there, enlarges the model's current estimate of the clean sprite in the same way, and goes on at the same level on the 48×48 canvas.
+
+**Why the noise is reshaped.** The unfinished sprite still holds its noise, and keeping it helps the 48×48 sprite follow the 32×32 one. Enlarging noise copies values into neighbouring pixels, though, and the model was trained on noise that is independent in every pixel. In our tests, copied noise left stray pixels and uneven lines. So each noise value is split over smaller cells that still add up to it, with fresh random differences between them, and the cells are regrouped into 48×48 pixels. The result is ordinary independent noise with the same coarse shape.
+
+**What was tested.** 48×48, on a small set of common subjects (people, animals, objects, a vehicle, buildings) with two seeds each, looked over by one viewer. The Regular model drew the whole set with all three methods at 0.6, and part of it at other levels: `hires fix` from 0.3 to 0.8, `partial first pass` from 0.45 to 0.8. Turbo 20-step drew a smaller set. No canvas had a repeated subject. The faults seen were one cat with two tails (`direct`) and one sprite with stray pixels (`partial first pass`). The other current model files, T5Gemma-2b fp8 and two LoRAs were tried on one to three sprites each. Not tested: unusual subjects, crowded scenes and most LoRAs. 40×40, 56×56 and 64×64 had only a quick look, six subjects with one seed on Turbo 20-step: one subject per canvas, but the `direct` pickup truck at 56×56 had a third wheel.
+
+**Sources.** None of these ideas is new:
+
+- **Stretched positions** (related, the same idea): Shouyuan Chen, Sherman Wong, Liangjian Chen and Yuandong Tian, [Extending Context Window of Large Language Models via Positional Interpolation](https://arxiv.org/abs/2306.15595), 2023. They squeeze a longer text's positions into the trained range; this node does it in two dimensions, without the fine-tuning they add.
+- **Hires fix** (used): AUTOMATIC1111's Stable Diffusion web UI, [first commit](https://github.com/AUTOMATIC1111/stable-diffusion-webui/commit/6d7ca54a1a9f448419acb31a54c5e28f3e4bcc4c) and [description](https://github.com/AUTOMATIC1111/stable-diffusion-webui/wiki/Features#hires-fix). Restarting from a noised picture is related to [SDEdit](https://arxiv.org/abs/2108.01073) by Chenlin Meng and others, 2021.
+- **Partial first pass** (used): ComfyUI's [two-pass workflow](https://comfyanonymous.github.io/ComfyUI_examples/2_pass_txt2img/), in the form where one `KSamplerAdvanced` [returns its leftover noise](https://github.com/comfyanonymous/ComfyUI/blob/master/nodes.py) and a second carries on. This node resumes at the same noise level. The same level hides less of a larger picture; equation 23 of [Scaling Rectified Flow Transformers for High-Resolution Image Synthesis](https://arxiv.org/abs/2403.03206) by Patrick Esser and others, 2024, gives the matching level (related, not used here: in our tests it made little difference).
+- **Reshaped noise** (related, the same construction as equation 2): Pascal Chang, Jingwei Tang, Markus Gross and Vinicius C. Azevedo, [How I Warped Your Noise: a Temporally-Correlated Noise Prior for Diffusion Models](https://arxiv.org/abs/2504.03072), ICLR 2024.
+- **Scale3x** (used): the Scale2x project, [algorithm](https://www.scale2x.it/algorithm). The colour merge before it and the reduction to 48×48 after it are this pack's own.
 
 ## Upscale
 

@@ -1431,3 +1431,8 @@ from .upscale import Upscale  # noqa: E402
 
 NODE_CLASS_MAPPINGS.update(PixelArtUpscale=Upscale)
 NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtUpscale="Pixel Art Upscale")
+
+from .large import LargeSampler  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(PixelArtLargeSampler=LargeSampler)
+NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtLargeSampler="Pixel Art 48 px Sampler")

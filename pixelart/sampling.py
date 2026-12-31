@@ -102,6 +102,8 @@ def sample(
     x0_hook=None,
     autoguide=None,
     shift=1.0,
+    sigmas=None,
+    state=None,
 ):
     """Integrate from t = 1 to 0 on the `schedule` grid (default: uniform).
 
@@ -122,15 +124,17 @@ def sample(
     `autoguide` = (call, scale, t_start, t_end) adds autoguidance (Karras et al. 2024) inside [t_start, t_end]:
     v += scale (v_c - v_weak), where v_weak = call(x, t, condition, guidance, sc) is a weaker version of the same
     model on the same prompt (guides.py).
+    `sigmas` replaces the schedule, for a pass that starts below t = 1 or stops above 0 (large.py). `state` is a dict
+    for handing one pass to the next: "sc" is the first evaluation's self-conditioning input, and "x0" receives the last
+    evaluation's x0 estimate.
     """
     call = call or backend.call
     generator = torch.Generator(device=backend.device).manual_seed(seed)
     x = torch.randn(shape, generator=generator, device=backend.device)
     if init:
         x = init(x)
-    state = {
-        "sc": None
-    }  # self-conditioning input: the previous evaluation's x0 estimate
+    state = {} if state is None else state
+    state.setdefault("sc", None)  # self-conditioning input: the previous evaluation's x0 estimate
 
     def velocity(x, t):
         """Returns (guided, conditional, unconditional or None) velocities."""
@@ -146,19 +150,20 @@ def sample(
             v = v + autoguide[1] * (conditional - autoguide[0](x, t, condition, guidance, state["sc"]))
         if x0_hook is not None and t > 0:
             v = (x - x0_hook(x - t * v, t)) / t
+        state["x0"] = (x - t * v).clamp(-1, 1)
         if backend.self_cond:
-            state["sc"] = (x - t * v).clamp(-1, 1)
+            state["sc"] = state["x0"]
         return v, conditional, unconditional
 
-    sigmas = schedule(scheduler, steps, sampler, shift)
+    if sigmas is None:
+        sigmas = schedule(scheduler, steps, sampler, shift)
     if sampler not in NATIVE:
         return _comfy(sampler, velocity, x, sigmas.to(x.device), guidance, seed, callback, shift)
 
     grid = sigmas.tolist()
-    steps = len(grid) - 1
     for i, (t0, t1) in enumerate(zip(grid, grid[1:])):
         v = velocity(x, t0)[0]
-        if NATIVE[sampler] == "heun" and i < steps - 1:
+        if NATIVE[sampler] == "heun" and t1 > 0:
             v = 0.5 * (v + velocity(x + (t1 - t0) * v, t1)[0])
         x = x + (t1 - t0) * v
         if callback:

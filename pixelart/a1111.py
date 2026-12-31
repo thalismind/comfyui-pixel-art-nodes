@@ -342,11 +342,19 @@ def graph_parameters(graph, save_id, count, size, resolve_model, resolve_lora, c
     if prompt is None or seed is None or not steps or sampler is None or guidance is None:
         return [None] * count
     batch = _value(graph, inputs.get("batch_size")) or 1
+    extra = []
+    if graph[sampler_id].get("class_type") == "PixelArtLargeSampler":
+        method = _value(graph, inputs.get("method"))
+        extra.append(("Method", method))
+        if method != "direct":
+            extra.append(("Switch level", _value(graph, inputs.get("switch_level"))))
+        if _link(inputs.get("image")) and batch == 1:
+            batch = count  # one sprite per image, image i from seed + i
     return [
         a1111_parameters(
             prompt, steps=steps, sampler=sampler, guidance=guidance,
             seed=int(seed) + (i if batch > 1 and count == batch else 0), checkpoint=checkpoint, loras=loras,
-            size=size, text_encoder=encoder, family=family, hash_cache=hash_cache,
+            size=size, text_encoder=encoder, extra=extra, family=family, hash_cache=hash_cache,
         )
         for i in range(count)
     ]

@@ -143,18 +143,19 @@ class Native:
             set_core_loops(model, loops)
         self.model = model.eval().requires_grad_(False).to(device)
 
-    def _forward(self, x, tt, pool, tokens, mask, w, sc):
+    def _forward(self, x, tt, pool, tokens, mask, w, sc, ropes=None):
         if self.family == "Nyx":
             return self.model(x, tt, pool, tokens, mask)
         with torch.autocast("cuda", torch.bfloat16, enabled=self.use_bf16):
-            return self.model(x, tt, pool, tokens, mask, w, sc=sc).float()
+            return self.model(x, tt, pool, tokens, mask, w, sc=sc, ropes=ropes).float()
 
-    def call(self, x, t, condition, guidance, sc=None):
+    def call(self, x, t, condition, guidance, sc=None, ropes=None):
+        """ropes: position encodings for a canvas that isn't 32 px (large.py); such a call is never captured."""
         tokens, mask, pool = condition
         tt = x.new_full((x.shape[0],), t)  # one per row, as in generate.py, so batches work
         w = x.new_full((x.shape[0],), guidance) if self.guided and self.family != "Nyx" else None
-        if not self.cuda_graph:
-            return self._forward(x, tt, pool, tokens, mask, w, sc)
+        if not self.cuda_graph or ropes is not None:
+            return self._forward(x, tt, pool, tokens, mask, w, sc, ropes)
         inputs = [x, tt, pool, tokens, mask, w, sc]
         key = tuple(None if v is None else (tuple(v.shape), v.dtype) for v in inputs)
         if key not in self.graphs:

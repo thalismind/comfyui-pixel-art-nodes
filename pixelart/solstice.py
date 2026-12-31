@@ -16,12 +16,15 @@ class RMSNorm(nn.Module):
 
 
 class Rotary2D(nn.Module):
-    def __init__(self, h, w, head_dim, base=10_000.0):
+    """span: spread the positions of a grid this large over h x w tokens (0..span-1, stretched); None: 0..h-1, 0..w-1."""
+
+    def __init__(self, h, w, head_dim, base=10_000.0, span=None):
         super().__init__()
         pair = head_dim // 4
         inv = 1.0 / (base ** (np.arange(pair, dtype=np.float64) / pair))
-        fr = np.repeat(np.outer(np.arange(h), inv), w, axis=0)
-        fc = np.tile(np.outer(np.arange(w), inv), (h, 1))
+        rows, cols = (np.arange(n) if span is None else (np.arange(n) + 0.5) * span / n - 0.5 for n in (h, w))
+        fr = np.repeat(np.outer(rows, inv), w, axis=0)
+        fc = np.tile(np.outer(cols, inv), (h, 1))
         for name, val in (("cos_row", np.cos(fr)), ("sin_row", np.sin(fr)), ("cos_col", np.cos(fc)), ("sin_col", np.sin(fc))):
             self.register_buffer(name, torch.from_numpy(val).float(), persistent=False)
 
@@ -265,8 +268,19 @@ class SolsticeGenerator(nn.Module):
     def gates(self):
         return [float(b.cross_gate) for b in self.dit_blocks()]
 
-    def forward(self, x, t, pool, tokens, mask, w=None, sc=None):
-        b = x.shape[0]
+    def stretched_ropes(self, size):
+        """`ropes` for forward() on a size x size canvas (a multiple of 4): the 32 px position range stretched over it.
+        New tensors; the model keeps its own."""
+        def stretch(rope, span, n):
+            return Rotary2D(n, n, 4 * rope.cos_row.shape[-1], span=span).to(rope.cos_row.device)
+
+        return (stretch(self.rope_16, 16, size // 2), stretch(self.rope_8, 8, size // 4),
+                stretch(self.rope_32, 32, size) if len(self.pix_blocks) else None)
+
+    def forward(self, x, t, pool, tokens, mask, w=None, sc=None, ropes=None):
+        """ropes: (16 px, 8 px, 32 px grid) position encodings for another canvas size (stretched_ropes)."""
+        b, n = x.shape[0], x.shape[-1]
+        rope_16, rope_8, rope_32 = ropes or (self.rope_16, self.rope_8, getattr(self, "rope_32", None))
         x_t = x
         if self.self_cond:
             x = torch.cat([x, torch.zeros_like(x) if sc is None else sc.to(x.dtype)], 1)
@@ -287,30 +301,30 @@ class SolsticeGenerator(nn.Module):
         skip_32 = h
         z = self.down_32(h).flatten(2).transpose(1, 2)
         for blk in self.outer_encoder:
-            z = blk(z, cond, self.rope_16, ctx_o, mask, sh_o)
-        skip_16 = z.transpose(1, 2).reshape(b, self.outer_dim, 16, 16)
+            z = blk(z, cond, rope_16, ctx_o, mask, sh_o)
+        skip_16 = z.transpose(1, 2).reshape(b, self.outer_dim, n // 2, n // 2)
         z = self.down_16(skip_16).flatten(2).transpose(1, 2)
         for loop in range(self.core_loops):
             cond_l = cond if self.loop_emb is None else cond + self.loop_emb.weight[loop]
             for blk in self.bottleneck:
                 if self.checkpoint and self.training:
-                    z = torch.utils.checkpoint.checkpoint(blk, z, cond_l, self.rope_8, ctx_i, mask, sh_i, use_reentrant=False)
+                    z = torch.utils.checkpoint.checkpoint(blk, z, cond_l, rope_8, ctx_i, mask, sh_i, use_reentrant=False)
                 else:
-                    z = blk(z, cond_l, self.rope_8, ctx_i, mask, sh_i)
-        h = self.up_16(z.transpose(1, 2).reshape(b, self.core_dim, 8, 8))
+                    z = blk(z, cond_l, rope_8, ctx_i, mask, sh_i)
+        h = self.up_16(z.transpose(1, 2).reshape(b, self.core_dim, n // 4, n // 4))
         z = self.fuse_16(torch.cat([h, skip_16], 1)).flatten(2).transpose(1, 2)
         for loop in range(self.dec_loops):
             cond_d = cond if self.dec_loop_emb is None else cond + self.dec_loop_emb.weight[loop]
             for blk in self.outer_decoder:
-                z = blk(z, cond_d, self.rope_16, ctx_o, mask, sh_o)
-        h = self.up_32(z.transpose(1, 2).reshape(b, self.outer_dim, 16, 16))
+                z = blk(z, cond_d, rope_16, ctx_o, mask, sh_o)
+        h = self.up_32(z.transpose(1, 2).reshape(b, self.outer_dim, n // 2, n // 2))
         h = self.fuse_32(torch.cat([h, skip_32], 1))
         if len(self.pix_blocks):
             z = h.flatten(2).transpose(1, 2)
             ctx_p = self.text_proj_pix(tok)
             for blk in self.pix_blocks:
-                z = blk(z, cond, self.rope_32, ctx_p, mask)
-            h = z.transpose(1, 2).reshape(b, -1, 32, 32)
+                z = blk(z, cond, rope_32, ctx_p, mask)
+            h = z.transpose(1, 2).reshape(b, -1, n, n)
         for blk in self.out_blocks:
             h = blk(h, cond)
         out = self.out_conv(F.silu(self.out_norm(h)))

@@ -143,6 +143,12 @@ The Solstice examples use Solstice 62M 1.0 (d62-1224) with the ungated Solstice 
 
 - **16 px head:** the same **Pixel Art Head Loader** attaches the [16 px head](https://huggingface.co/ThalisAI/solstice-62m-head16), and **Pixel Art 16 px Head Sampler** draws native 16×16 sprites from the prompt, with binary transparency, a 1 px outline and a colour merge. LoRAs work under the head. The built-in menu entry is the 1.0 (d62-1224) head, for the d62-1224 Regular model. For the d62-1211 beta model, set the loader's `hub_revision` to `798d65dda7c91942fca9f3c4ce670f232af85faf` (the beta head, now in the repository's `d62-1211/` folder); the loader checks that the head and the model are the same release. Details: [example_workflows/README.md#16-px-head](example_workflows/README.md#16-px-head)
 
+| 48 px sprites: 32 px sprite, direct, hires fix, partial first pass |
+|:---:|
+| [![Pixel Art 48 px Sampler: a knight in silver armour with a red cape, a sword and a blue shield as a 32x32 sprite, a new 48x48 one from direct with a straight sword and a taller stance, and 48x48 ones from hires fix and partial first pass that keep the 32x32 pose, with embedded workflow](example_workflows/sprite-48px.png)](example_workflows/sprite-48px.png) |
+
+- **48 px sprites:** **Pixel Art 48 px Sampler** draws 48×48 sprites with the normal 32 px Solstice model, with nothing extra to download. It has three methods: `direct` draws a new sprite on the larger canvas, `hires fix` enlarges a finished 32×32 sprite (drawn here or your own PNG) and redraws its detail, and `partial first pass` does nearly the same with fewer model calls. LoRAs and batches work. Details: [example_workflows/README.md#48-px-sprites](example_workflows/README.md#48-px-sprites)
+
 | Upscale: 32 px sprite, MMPX 64 px, thin lines 96 px, xBR 128 px |
 |:---:|
 | [![Pixel Art Upscale: a green frog sitting, the 32x32 sprite, then 64x64 with MMPX (smoother diagonals), 96x96 with thin lines (a 1 pixel outline) and 128x128 with xBR (smooth, blended edges), with embedded workflow](example_workflows/upscale.png)](example_workflows/upscale.png) |
@@ -275,6 +281,7 @@ All 27 example workflows of 0.3.0 (d62-1211; Nyx 36M for the Nyx example), the 2
 - **NPC Crowd** (theme presets and lines, attribute lists, clean and near-duplicate checks, palette and skin ramp, the manifest, `npcs:` in the game-jam kit): [docs/nodes.md#npc-crowd](docs/nodes.md#npc-crowd)
 - **Head Loader** and **Head Sampler** (64×64 sprites with the experimental 64 px head: head files and versions, LoRAs under the head, the cascade, anchoring, colour clean-up, upscaling your own 32 px sprites): [docs/nodes.md#heads-64-px-sprites](docs/nodes.md#heads-64-px-sprites)
 - **Sprite Composite** (placement, resizing, the protect modes and the cohesion pass with Inpaint): [docs/nodes.md#sprite-composite](docs/nodes.md#sprite-composite)
+- **48 px Sampler** (48×48 sprites from the 32 px model: the three methods, `switch_level`, your own sprites, how it works, what was tested, sources): [docs/nodes.md#48-px-sprites](docs/nodes.md#48-px-sprites)
 - **Upscale** (the six methods and their sizes, matching similar colours, transparency, sources): [docs/nodes.md#upscale](docs/nodes.md#upscale)
 - **16 px Head Sampler** (native 16×16 sprites with the 16 px head: the built-in download, sampling, the colour merge, limits): [docs/nodes.md#16-px-head](docs/nodes.md#16-px-head)
 

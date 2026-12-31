@@ -50,11 +50,12 @@ def unscale(pixels):
     return pixels[::k, ::k]
 
 
-def source_sprite(image, mask=None, who="This node"):
+def source_sprite(image, mask=None, who="This node", shrink=True):
     """A finished sprite as the user has it (IMAGE, first of a batch, with Load Image's MASK for RGB) -> RGBA
     [32, 32, 4] in 0..1 with binary alpha. An enlarged sprite is read at its own size, and up to 32x32 (or up to 32x32
     of visible pixels on a larger canvas) every pixel is kept; only a larger one is shrunk, as Image To Sprite Grid
-    does. A picture with nothing transparent or nothing visible is an error: its silhouette would be useless."""
+    does (shrink=False: an error). A picture with nothing transparent or nothing visible is an error: its silhouette
+    would be useless."""
     pixels = _rgba(image[:1], mask if image.shape[-1] == 3 else None)[0]
     visible = pixels[..., 3] > 0.5
     if visible.all():
@@ -70,7 +71,12 @@ def source_sprite(image, mask=None, who="This node"):
     if max(pixels.shape[:2]) > 32:
         ys, xs = np.nonzero(pixels[..., 3] > 0.5)
         crop = pixels[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-        pixels = crop if max(crop.shape[:2]) <= 32 else pixels
+        if max(crop.shape[:2]) <= 32:
+            pixels = crop
+        elif not shrink:
+            raise ValueError(f"{who} enlarges a 32x32 sprite, but this picture is {pixels.shape[1]}x{pixels.shape[0]} "
+                             "pixels. Connect a Pixel Art Sampler's sprite or a 32x32 PNG (one saved enlarged by a whole "
+                             "number also works), or shrink the picture with Pixel Art Image To Sprite Grid first.")
     out = torch.from_numpy(to_grid(pixels))
     if not (out[..., 3] > 0).any():
         raise ValueError(f"{who}: the source picture is too thin to keep any pixels at 32x32")

@@ -1,0 +1,627 @@
+{
+  "last_node_id": 13,
+  "last_link_id": 15,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "PixelArtModelPicker",
+      "pos": [
+        20,
+        40
+      ],
+      "size": [
+        340,
+        170
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "PIXEL_MODEL",
+          "type": "PIXEL_MODEL",
+          "links": [
+            1,
+            3,
+            5,
+            7,
+            11
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtModelPicker"
+      },
+      "widgets_values": [
+        "Solstice",
+        "d62-1224",
+        "safetensors",
+        "student-20-step"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "PixelArtTextEncoderLoader",
+      "pos": [
+        20,
+        260
+      ],
+      "size": [
+        340,
+        130
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtTextEncoderLoader"
+      },
+      "widgets_values": [
+        "Solstice Prism 60M",
+        "default",
+        true
+      ]
+    },
+    {
+      "id": 4,
+      "type": "PixelArtClipEncode",
+      "pos": [
+        400,
+        40
+      ],
+      "size": [
+        340,
+        130
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 1
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "PIXEL_CONDITION",
+          "type": "PIXEL_CONDITION",
+          "links": [
+            4,
+            6,
+            8,
+            12
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtClipEncode"
+      },
+      "widgets_values": [
+        "knight in silver armour with a red cape, holding a sword and a round blue shield, standing, front view"
+      ],
+      "title": "What to draw"
+    },
+    {
+      "id": 5,
+      "type": "PixelArtSampler",
+      "pos": [
+        400,
+        220
+      ],
+      "size": [
+        340,
+        430
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 3
+        },
+        {
+          "name": "conditioning",
+          "type": "PIXEL_CONDITION",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rgba",
+          "type": "IMAGE",
+          "links": [
+            9,
+            13
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtSampler"
+      },
+      "widgets_values": [
+        42,
+        "fixed",
+        0,
+        4.0,
+        0,
+        "checkpoint",
+        "pixel_art_uniform",
+        1.0,
+        false,
+        0,
+        1
+      ],
+      "title": "The 32x32 sprite"
+    },
+    {
+      "id": 7,
+      "type": "PixelArtLargeSampler",
+      "pos": [
+        800,
+        40
+      ],
+      "size": [
+        340,
+        370
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 5
+        },
+        {
+          "name": "conditioning",
+          "type": "PIXEL_CONDITION",
+          "link": 6
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rgba",
+          "type": "IMAGE",
+          "links": [
+            10
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtLargeSampler"
+      },
+      "widgets_values": [
+        "direct",
+        48,
+        0.6,
+        42,
+        "fixed",
+        0,
+        4.0,
+        0,
+        1
+      ],
+      "title": "48x48: direct"
+    },
+    {
+      "id": 11,
+      "type": "PixelArtLargeSampler",
+      "pos": [
+        1560,
+        40
+      ],
+      "size": [
+        340,
+        370
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 7
+        },
+        {
+          "name": "conditioning",
+          "type": "PIXEL_CONDITION",
+          "link": 8
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rgba",
+          "type": "IMAGE",
+          "links": [
+            14
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtLargeSampler"
+      },
+      "widgets_values": [
+        "partial first pass",
+        48,
+        0.6,
+        42,
+        "fixed",
+        0,
+        4.0,
+        0,
+        1
+      ],
+      "title": "48x48: partial first pass"
+    },
+    {
+      "id": 6,
+      "type": "PixelArtSaveImage",
+      "pos": [
+        400,
+        700
+      ],
+      "size": [
+        340,
+        420
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 9
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "PixelArtSaveImage"
+      },
+      "widgets_values": [
+        "sprite-48px/32px",
+        true
+      ],
+      "title": "Save: 32x32"
+    },
+    {
+      "id": 8,
+      "type": "PixelArtSaveImage",
+      "pos": [
+        800,
+        460
+      ],
+      "size": [
+        340,
+        420
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 10
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "PixelArtSaveImage"
+      },
+      "widgets_values": [
+        "sprite-48px/direct",
+        true
+      ],
+      "title": "Save: direct"
+    },
+    {
+      "id": 9,
+      "type": "PixelArtLargeSampler",
+      "pos": [
+        1180,
+        40
+      ],
+      "size": [
+        340,
+        370
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 11
+        },
+        {
+          "name": "conditioning",
+          "type": "PIXEL_CONDITION",
+          "link": 12
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 13
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rgba",
+          "type": "IMAGE",
+          "links": [
+            15
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtLargeSampler"
+      },
+      "widgets_values": [
+        "hires fix",
+        48,
+        0.6,
+        42,
+        "fixed",
+        0,
+        4.0,
+        0,
+        1
+      ],
+      "title": "48x48: hires fix"
+    },
+    {
+      "id": 12,
+      "type": "PixelArtSaveImage",
+      "pos": [
+        1560,
+        460
+      ],
+      "size": [
+        340,
+        420
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 14
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "PixelArtSaveImage"
+      },
+      "widgets_values": [
+        "sprite-48px/partial-first-pass",
+        true
+      ],
+      "title": "Save: partial first pass"
+    },
+    {
+      "id": 10,
+      "type": "PixelArtSaveImage",
+      "pos": [
+        1180,
+        460
+      ],
+      "size": [
+        340,
+        420
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 15
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "PixelArtSaveImage"
+      },
+      "widgets_values": [
+        "sprite-48px/hires-fix",
+        true
+      ],
+      "title": "Save: hires fix"
+    },
+    {
+      "id": 13,
+      "type": "MarkdownNote",
+      "pos": [
+        -440,
+        40
+      ],
+      "size": [
+        420,
+        560
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "title": "How to use",
+      "widgets_values": [
+        "# Draw a 48x48 sprite\n\n**Pixel Art 48 px Sampler** draws 48x48 sprites with the normal 32 px Solstice model. No extra files are needed. This workflow draws one 32x32 sprite and three 48x48 ones from the same prompt and seed.\n\n**Pick a method**\n- **direct**: draws on the 48x48 canvas from noise. A new sprite, not the seed's 32x32 one.\n- **hires fix**: enlarges a finished 32x32 sprite and redraws its detail. Same pose.\n- **partial first pass**: stops the 32x32 sprite partway and finishes it at 48x48. Close to hires fix, with less work.\n\n**`switch_level`** (hires fix and partial first pass): lower stays closer to the 32x32 sprite, higher redraws more. Start at 0.6.\n\n**Your own sprite**: choose hires fix, connect Load Image to `image` and its MASK to `mask`, and describe the sprite in the prompt.\n"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      4,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      2,
+      2,
+      0,
+      4,
+      1,
+      "CLIP"
+    ],
+    [
+      3,
+      1,
+      0,
+      5,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      4,
+      4,
+      0,
+      5,
+      1,
+      "PIXEL_CONDITION"
+    ],
+    [
+      5,
+      1,
+      0,
+      7,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      6,
+      4,
+      0,
+      7,
+      1,
+      "PIXEL_CONDITION"
+    ],
+    [
+      7,
+      1,
+      0,
+      11,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      8,
+      4,
+      0,
+      11,
+      1,
+      "PIXEL_CONDITION"
+    ],
+    [
+      9,
+      5,
+      0,
+      6,
+      0,
+      "IMAGE"
+    ],
+    [
+      10,
+      7,
+      0,
+      8,
+      0,
+      "IMAGE"
+    ],
+    [
+      11,
+      1,
+      0,
+      9,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      12,
+      4,
+      0,
+      9,
+      1,
+      "PIXEL_CONDITION"
+    ],
+    [
+      13,
+      5,
+      0,
+      9,
+      2,
+      "IMAGE"
+    ],
+    [
+      14,
+      11,
+      0,
+      12,
+      0,
+      "IMAGE"
+    ],
+    [
+      15,
+      9,
+      0,
+      10,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

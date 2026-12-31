@@ -1,0 +1,160 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "d62-1224",
+      "weight": "safetensors",
+      "student": "student-20-step"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice Prism 60M",
+      "allow_download": true
+    }
+  },
+  "4": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "knight in silver armour with a red cape, holding a sword and a round blue shield, standing, front view"
+    }
+  },
+  "5": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "4",
+        0
+      ],
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 0
+    }
+  },
+  "6": {
+    "class_type": "PixelArtSaveImage",
+    "inputs": {
+      "images": [
+        "5",
+        0
+      ],
+      "filename_prefix": "sprite-48px/32px",
+      "a1111_metadata": true
+    }
+  },
+  "7": {
+    "class_type": "PixelArtLargeSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "4",
+        0
+      ],
+      "method": "direct",
+      "size": 48,
+      "switch_level": 0.6,
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 0,
+      "batch_size": 1
+    }
+  },
+  "8": {
+    "class_type": "PixelArtSaveImage",
+    "inputs": {
+      "images": [
+        "7",
+        0
+      ],
+      "filename_prefix": "sprite-48px/direct",
+      "a1111_metadata": true
+    }
+  },
+  "9": {
+    "class_type": "PixelArtLargeSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "4",
+        0
+      ],
+      "method": "hires fix",
+      "size": 48,
+      "switch_level": 0.6,
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 0,
+      "batch_size": 1,
+      "image": [
+        "5",
+        0
+      ]
+    }
+  },
+  "10": {
+    "class_type": "PixelArtSaveImage",
+    "inputs": {
+      "images": [
+        "9",
+        0
+      ],
+      "filename_prefix": "sprite-48px/hires-fix",
+      "a1111_metadata": true
+    }
+  },
+  "11": {
+    "class_type": "PixelArtLargeSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "4",
+        0
+      ],
+      "method": "partial first pass",
+      "size": 48,
+      "switch_level": 0.6,
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 0,
+      "batch_size": 1
+    }
+  },
+  "12": {
+    "class_type": "PixelArtSaveImage",
+    "inputs": {
+      "images": [
+        "11",
+        0
+      ],
+      "filename_prefix": "sprite-48px/partial-first-pass",
+      "a1111_metadata": true
+    }
+  }
+}
