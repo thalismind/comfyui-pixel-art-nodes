@@ -301,7 +301,8 @@ A 48×48 call handles 2.25 times the pixels of a 32×32 one.
 - **Outputs:** `rgba` and `transparency` (1 = transparent), as from Pixel Art Sampler.
 - **Models:** the Regular, Guidance and Turbo files in fp32, bf16 and fp8, with any Solstice text encoder and with LoRAs. ONNX files are fixed at 32×32, and heads and Nyx don't fit, so those stop with an error. The older 80M releases load too, but in a quick look `direct` gave them messy outlines and stray limbs; use the other two methods there. With Flare on, the node follows its `if_unsupported` choice.
 - **Metadata:** Pixel Art Save Image writes `Size: 48x48`, `Method` and, where it applies, `Switch level`.
-- **After it:** the save, preview, GIF, palette, recolour, enemy tier, atlas, composite and upscale nodes take 48×48 sprites; set the size on Sprite Composite and the cell size on Atlas Split. Edit, Inpaint and the other equipment nodes, Idle Animation, Turnaround, Walk Cycle, Expression Sheet and the Head Sampler work at 32×32 and stop with an error. Image To Sprite Grid and the Structure and Shading guides shrink a 48×48 sprite to 32×32.
+- **After it:** the save, preview, GIF, palette, recolour, enemy tier, atlas, composite and upscale nodes take 48×48 sprites; set the size on Sprite Composite, and `cell_width` and `cell_height` to 48 on Atlas Split. Edit, Inpaint and the other equipment nodes, Idle Animation, Turnaround, Walk Cycle, Expression Sheet and the Head Sampler work at 32×32 and stop with an error. Image To Sprite Grid and the Structure and Shading guides shrink a 48×48 sprite to 32×32.
+- **Downsample nodes:** these are for enlarged pictures, and at their default `scale` of 4 they shrink a 48×48 sprite. Set `scale` to 1 on Grid Downsample to keep its size. Outline-Aware Box Downsample always shrinks (its lowest `scale` is 2), so leave it out.
 
 ### How it works
 
