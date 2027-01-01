@@ -9,6 +9,7 @@ from . import itemset
 from . import palette as pal
 from . import rerank as rr
 from .clip import ClipEncode
+from .regular_sampling import reject_profiles
 from .sampling import native, sample
 from .to_sprite import source_sprite
 
@@ -232,7 +233,7 @@ class ItemSetSampler:
 
     @classmethod
     def INPUT_TYPES(cls):
-        types = _core().Sampler.INPUT_TYPES()
+        types = _core().Sampler.INPUT_TYPES(profiles=False)
         req, opt = types["required"], types["optional"]
         return {
             "required": {
@@ -268,6 +269,8 @@ class ItemSetSampler:
     def generate(self, model, clip, prompts, share_blocks, share_weight, seed, steps, guidance, preview_every,
                  solver="checkpoint", scheduler="pixel_art_uniform", core_loops=0, palette=None, guides=None):
         from comfy import model_management as mm
+
+        reject_profiles(solver, scheduler)
 
         lines = [p.strip() for p in prompts.splitlines() if p.strip()]
         if not lines:

@@ -7,6 +7,7 @@ from . import idle
 from . import walk
 from .clip import ClipEncode
 from .idle_nodes import _sprite
+from .regular_sampling import reject_profiles
 from .sampling import NATIVE, native, sample
 
 
@@ -36,7 +37,7 @@ class WalkCycle:
 
     @classmethod
     def INPUT_TYPES(cls):
-        types = _core().Sampler.INPUT_TYPES()
+        types = _core().Sampler.INPUT_TYPES(profiles=False)
         req, opt = types["required"], types["optional"]
         return {
             "required": {
@@ -94,6 +95,8 @@ class WalkCycle:
                 method="shear", repair=0.35, window_end=0.6, stride=0, candidates=12, facing="right",
                 palette_lock=True, solver="checkpoint", scheduler="pixel_art_uniform", core_loops=0):
         from comfy import model_management as mm
+
+        reject_profiles(solver, scheduler)
 
         if model.family != "Solstice" or model.path.suffix == ".onnx":
             raise ValueError("Pixel Art Walk Cycle needs a native safetensors Solstice model (PyTorch only, no ONNX)")

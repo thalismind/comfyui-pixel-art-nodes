@@ -47,7 +47,7 @@ class ComfySamplerTests(unittest.TestCase):
                 calls.append((t, cond))
                 return (x - target) / max(t, 1e-4)
 
-        names = sampler_names()
+        names = sampler_names(profiles=False)
         self.assertTrue({"pixel_art_euler", "pixel_art_heun", "euler", "heun", "dpmpp_2m", "uni_pc", "euler_cfg_pp"} <= set(names))
         for name in names:
             with self.subTest(sampler=name):
@@ -98,7 +98,7 @@ class SchedulerTests(unittest.TestCase):
     def test_schedules(self):
         from pixelart.sampling import schedule, scheduler_names
 
-        names = scheduler_names()
+        names = scheduler_names(profiles=False)
         self.assertEqual(names[0], "pixel_art_uniform")
         self.assertTrue({"simple", "karras", "beta", "normal", "kl_optimal"} <= set(names))
         self.assertTrue(torch.equal(schedule("pixel_art_uniform", 30), torch.linspace(1, 0, 31)))
@@ -129,7 +129,7 @@ class SchedulerTests(unittest.TestCase):
 
         from pixelart.sampling import schedule, scheduler_names
 
-        for scheduler in scheduler_names():
+        for scheduler in scheduler_names(profiles=False):
             for solver in ["pixel_art_euler", "pixel_art_heun", "dpmpp_2m", "uni_pc"]:
                 with self.subTest(scheduler=scheduler, solver=solver):
                     ts = []

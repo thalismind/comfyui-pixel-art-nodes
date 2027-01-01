@@ -6,6 +6,7 @@ import torch
 from . import crowd
 from . import palette as pal
 from .clip import ClipEncode
+from .regular_sampling import reject_profiles
 from .sampling import native, sample
 
 
@@ -42,7 +43,7 @@ class NPCCrowd:
 
     @classmethod
     def INPUT_TYPES(cls):
-        types = _core().Sampler.INPUT_TYPES()
+        types = _core().Sampler.INPUT_TYPES(profiles=False)
         req, opt = types["required"], types["optional"]
         return {
             "required": {
@@ -113,6 +114,8 @@ class NPCCrowd:
                  allow_download=True, batch_size=32, solver="checkpoint", scheduler="pixel_art_uniform",
                  core_loops=0):
         from comfy import model_management as mm
+
+        reject_profiles(solver, scheduler)
 
         if model.family != "Solstice" or model.path.suffix == ".onnx":
             raise ValueError("Pixel Art NPC Crowd needs a native safetensors Solstice model (PyTorch only, no ONNX)")

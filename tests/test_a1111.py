@@ -152,6 +152,17 @@ class GraphTests(Files):
             p = a1111.parse_a1111_parameters(self.run_graph(g)[0])
             self.assertEqual((p["Steps"], p["Sampler"]), ("8", "FireFlow"))
 
+    def test_regular_profiles_report_both_controls(self):
+        for steps in (9, 11):
+            for sampler, scheduler in (("BNS", "uniform"), ("BNS", "fitted"), ("Euler", "fitted")):
+                g = graph(student="teacher", steps=steps, lora=False)
+                inputs = g["3"]["inputs"]
+                inputs["solver"] = "pixel_art_" + sampler.lower()
+                if scheduler != "uniform":
+                    inputs["scheduler"] = "pixel_art_" + scheduler
+                p = a1111.parse_a1111_parameters(self.run_graph(g)[0])
+                self.assertEqual((p["Steps"], p["Sampler"], p["Scheduler"]), (str(steps), sampler, scheduler))
+
     def test_regular_defaults_and_batch_seeds(self):
         texts = self.run_graph(graph(student="teacher", batch=3, lora=False), count=3)
         parsed = [a1111.parse_a1111_parameters(t) for t in texts]

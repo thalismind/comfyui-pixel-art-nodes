@@ -4,15 +4,18 @@ from types import SimpleNamespace
 
 import torch
 
-# The upstream-verified Solstice integrators, named so they are not mistaken for
-# Comfy's samplers of the same name. Every other name is a Comfy sampler.
+from . import regular_sampling as regular
+from .regular_sampling import BNS, FITTED, UNIFORM
+
+# General-purpose native steppers. BNS needs the entire history, not a single step,
+# so it must not appear in the native-only editing widgets that use this table.
 NATIVE = {"pixel_art_euler": "euler", "pixel_art_heun": "heun", "pixel_art_fireflow": "fireflow"}
 
 
 def native(solver):
     """The pixel art integrator for a checkpoint's upstream solver name."""
     name = f"pixel_art_{solver}"
-    if name not in NATIVE:
+    if name not in NATIVE and name != BNS:
         raise ValueError(f"No pixel art integrator for checkpoint solver {solver!r}")
     return name
 
@@ -51,24 +54,22 @@ def native_step(sampler, velocity, x, t0, t1, midpoint, *, last, blend=None):
 
 # The exact upstream grid. Comfy's simple scheduler matches it only when the step
 # count divides 1000, so it cannot stand in for the 30-step teachers.
-UNIFORM = "pixel_art_uniform"
-
-
-def scheduler_names():
-    """The pixel art uniform grid, then Comfy's own scheduler list."""
+def scheduler_names(*, profiles=True):
+    """Native grids, then Comfy's own scheduler list."""
+    grids = [UNIFORM, FITTED] if profiles else [UNIFORM]
     try:
         from comfy.samplers import SCHEDULER_NAMES
 
-        return [UNIFORM, *SCHEDULER_NAMES]
+        return [*grids, *SCHEDULER_NAMES]
     except ImportError:
-        return [UNIFORM]
+        return grids
 
 
 def schedule(scheduler, steps, sampler="pixel_art_euler", shift=1.0):
     """Descending t (= sigma) values from 1 to 0: steps + 1 entries.
 
     pixel_art_uniform is the upstream uniform grid every release was trained and verified on.
-    Any other name is a Comfy scheduler evaluated on the
+    pixel_art_fitted uses the selected Regular profile. Any other name is a Comfy scheduler evaluated on the
     rectified-flow model sampling (shift 1, 1000 timesteps). Like Comfy, samplers that discard the
     penultimate sigma get one extra step computed and that sigma removed.
 
@@ -80,6 +81,8 @@ def schedule(scheduler, steps, sampler="pixel_art_euler", shift=1.0):
     at high noise (composition), shift < 1 more at low noise (detail). 1 leaves the grid unchanged, the setting every
     release was trained and verified with.
     """
+    if regular.selected(sampler, scheduler):
+        return regular.profile(sampler, scheduler, steps, shift)[0]
     discard = False
     if sampler not in NATIVE:
         from comfy.samplers import KSampler
@@ -106,14 +109,15 @@ def shift_sigmas(sigmas, shift):
     return shift * sigmas / (1 + (shift - 1) * sigmas)
 
 
-def sampler_names():
+def sampler_names(*, profiles=True):
     """The pixel art integrators, then Comfy's own sampler list."""
+    names = [*NATIVE, BNS] if profiles else list(NATIVE)
     try:
         from comfy.samplers import KSampler
 
-        return [*NATIVE, *KSampler.SAMPLERS]
+        return [*names, *KSampler.SAMPLERS]
     except ImportError:
-        return list(NATIVE)
+        return names
 
 
 @torch.inference_mode()
@@ -136,13 +140,15 @@ def sample(
     shift=1.0,
     sigmas=None,
     state=None,
+    batch_seeds=False,
 ):
     """Integrate from t = 1 to 0 on the `schedule` grid (default: uniform).
 
     pixel_art_euler: one evaluation per step. pixel_art_heun: two per step (the second at the Euler predictor's
     endpoint), except the last step, which is an Euler step to t = 0; 2 * steps - 1 evaluations.
     pixel_art_fireflow: one initial evaluation plus one midpoint per step (steps + 1).
-    All accept any scheduler; pixel_art_uniform reproduces upstream exactly.
+    pixel_art_bns: fixed absolute rows on uniform or fitted Regular grids, then one Euler step.
+    Only pixel_art_euler and pixel_art_bns support the fitted scheduler.
     Teachers get classifier-free guidance on t <= 0.75. A self-conditioning model gets the previous
     evaluation's x0 estimate (x - t * v).clamp(-1, 1) from the guided velocity, zeros at the first;
     within a Heun step the second evaluation sees the first one's estimate.
@@ -150,6 +156,7 @@ def sample(
     Any other name, including plain euler and heun, is a Comfy sampler, run as a flow (CONST) model with sigma = t on
     the same schedule, the same guidance window and self-conditioning rule, and `seed` for its noise.
 
+    `batch_seeds` draws row i with seed + i, matching the single-sprite draw for that seed.
     `shape`, `call` and `init` let a caller sample a larger canvas: `call(x, t, condition, guidance, sc)` stands in
     for backend.call and returns the canvas velocity, and `init` maps the starting noise (see tileset.py).
     `x0_hook(x0, t)` edits the guided x0 estimate x - t v of every evaluation (palette guidance, palette.py); the
@@ -161,9 +168,28 @@ def sample(
     for handing one pass to the next: "sc" is the first evaluation's self-conditioning input, and "x0" receives the last
     evaluation's x0 estimate.
     """
+    rows = None
+    if regular.selected(sampler, scheduler):
+        if (backend.guided or not backend.self_cond or guidance != 4.0
+                or getattr(backend, "family", "Solstice") != "Solstice" or getattr(backend, "cuda_graph", False)
+                or hasattr(backend, "session")):
+            raise ValueError("BNS/fitted needs eager Solstice Regular with self-conditioning and guidance 4")
+        if (tuple(shape[1:]) != (4, 32, 32) or any(v is not None for v in
+                (sigmas, state, call, init, x0_hook, autoguide))):
+            raise ValueError("BNS/fitted needs a plain 32x32 text-to-image run without overrides")
+        sigmas, rows = regular.profile(sampler, scheduler, steps, shift)
+        batch_seeds = shape[0] > 1
     call = call or backend.call
-    generator = torch.Generator(device=backend.device).manual_seed(seed)
-    x = torch.randn(shape, generator=generator, device=backend.device)
+
+    def noise(size, s):
+        generator = torch.Generator(device=backend.device).manual_seed(s)
+        return torch.randn(size, generator=generator, device=backend.device)
+
+    # As in generate.py, row i of a prompt batch uses seed + i's single-sprite noise.
+    if batch_seeds:
+        x = torch.cat([noise((1, *shape[1:]), seed + i) for i in range(shape[0])])
+    else:
+        x = noise(shape, seed)
     if init:
         x = init(x)
     state = {} if state is None else state
@@ -190,7 +216,7 @@ def sample(
 
     if sigmas is None:
         sigmas = schedule(scheduler, steps, sampler, shift)
-    if sampler not in NATIVE:
+    if rows is None and sampler not in NATIVE:
         return _comfy(sampler, velocity, x, sigmas.to(x.device), guidance, seed, callback, shift)
 
     def guided(x, t):
@@ -198,8 +224,18 @@ def sample(
 
     grid = sigmas.tolist()
     midpoint = None
+    history = [x] if rows is not None else None
     for i, (t0, t1) in enumerate(zip(grid, grid[1:])):
-        x, midpoint = native_step(NATIVE[sampler], guided, x, t0, t1, midpoint, last=t1 == 0)
+        if rows is not None and t1 != 0:
+            # Shaul et al., Eq. 11. Absolute states from initial noise and guided velocities.
+            history.append(guided(x, t0))
+            row = torch.tensor(rows[i], dtype=torch.float32, device=x.device)
+            x = row[0] * history[0]
+            for j in range(1, len(history)):
+                x = x + row[j] * history[j]
+        else:
+            method = "euler" if rows is not None else NATIVE[sampler]
+            x, midpoint = native_step(method, guided, x, t0, t1, midpoint, last=t1 == 0)
         if callback:
             callback(i + 1, x)
     return x

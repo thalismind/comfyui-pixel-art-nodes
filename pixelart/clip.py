@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import torch
 import folder_paths
 from . import prism
+from . import regular_sampling as regular
 from .siglip import wrap_prompt
 
 MODELS = {
@@ -208,16 +209,16 @@ class ClipLoader:
             ),
             tokenizer=partial(Tokenizer, source, local),
         )
-        return (
-            CLIP(
-                target,
-                model_options={
-                    "dtype": dtype,
-                    "initial_device": mm.text_encoder_offload_device(),
-                },
-                disable_dynamic=True,
-            ),
+        clip = CLIP(
+            target,
+            model_options={
+                "dtype": dtype,
+                "initial_device": mm.text_encoder_offload_device(),
+            },
+            disable_dynamic=True,
         )
+        clip.cond_stage_model.pinned_prism60 = not quantised and regular.pinned_prism(encoder, source, weight_dtype)
+        return (clip,)
 
 
 class ClipEncode:
@@ -273,4 +274,7 @@ class ClipEncode:
         if weights is not None:  # row 0 is the prompt, row 1 the empty prompt (unchanged)
             cond = prompt_weights.apply(tuple(v[0:1] for v in both), weights)
             both = tuple(torch.cat([c, v[1:2]]) for c, v in zip(cond, both))
-        return ((family, *(tuple(v[i : i + 1] for v in both) for i in range(2))),)
+        result = (family, *(tuple(v[i : i + 1] for v in both) for i in range(2)))
+        if getattr(clip.cond_stage_model, "pinned_prism60", False) is True:
+            result = regular.Prism60Condition(result)
+        return (result,)

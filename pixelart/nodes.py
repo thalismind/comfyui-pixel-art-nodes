@@ -12,6 +12,7 @@ from .clip import ClipEncode, ClipLoader
 from . import flare as fl
 from .flare import FlareOptions
 from .sampling import NATIVE, native, native_solver, sample, sampler_names, scheduler_names
+from . import regular_sampling as regular
 from . import grid
 from . import guides as gd
 from . import palette as pal
@@ -182,6 +183,7 @@ class Encode:
         from comfy import model_management as mm
 
         device = mm.text_encoder_device()
+        pinned = False
         if model.family == "Solstice":
             from . import prism
             from .t5 import PrismEncoder, TextEncoder
@@ -196,6 +198,7 @@ class Encode:
                 ))
             if prism.is_prism(encoder_path):
                 encoder = PrismEncoder(encoder_path, device, weight_dtype)
+                pinned = regular.pinned_prism(name, encoder_path, weight_dtype)
             else:
                 encoder = TextEncoder(
                     encoder_path or "google/t5gemma-2b-2b-ul2", device, not allow_download, weight_dtype
@@ -214,7 +217,8 @@ class Encode:
                 tuple(v[i : i + 1] for v in (batch.tokens, batch.mask, batch.pool))
                 for i in range(2)
             ]
-        return ((model.family, *(tuple(x.cpu() for x in c) for c in cond)),)
+        result = (model.family, *(tuple(x.cpu() for x in c) for c in cond))
+        return (regular.Prism60Condition(result) if pinned else result,)
 
 
 def rgba(x, family):
@@ -329,20 +333,6 @@ def _progress(family, steps, preview_every, size):
     return progress
 
 
-def seed_noise(seed, n, device):
-    """An init for sampling.sample: row i is seed + i's batch-1 noise."""
-
-    def init(noise):
-        rows = [
-            torch.randn((1, *noise.shape[1:]), generator=torch.Generator(device=device).manual_seed(seed + i),
-                        device=device)
-            for i in range(n)
-        ]
-        return torch.cat(rows)
-
-    return init
-
-
 def autoguide_call(guides, model, backend):
     """sampling.sample's autoguide tuple for the chain's Autoguidance guide, or None."""
     ag = gd.autoguidance(guides)
@@ -373,7 +363,9 @@ class Sampler:
     RETURN_NAMES = ("rgba", "transparency")
 
     @classmethod
-    def INPUT_TYPES(cls):
+    def INPUT_TYPES(cls, *, profiles=True):
+        profile_tip = ("BNS/fitted: Regular d62-1224 safetensors, Prism 60M, guidance 4, shift 1, 9 or 11 steps. "
+                       "Use pixel_art_bns on uniform or fitted, or pixel_art_euler on fitted. " if profiles else "")
         return {
             "required": {
                 "model": ("PIXEL_MODEL",),
@@ -393,19 +385,19 @@ class Sampler:
             },
             "optional": {
                 "solver": (
-                    ["checkpoint", *sampler_names()],
+                    ["checkpoint", *sampler_names(profiles=profiles)],
                     {
-                        "tooltip": "Use checkpoint unless intentionally comparing solvers. Turbo models are distilled for Euler. "
+                        "tooltip": profile_tip + "Use checkpoint unless intentionally comparing solvers. Turbo models are distilled for Euler. "
                         "checkpoint picks pixel_art_euler or pixel_art_heun. pixel_art_fireflow is experimental "
                         "(one initial velocity plus one midpoint per step). "
                         "The rest, including plain euler and heun, are ComfyUI's samplers run as a flow model."
                     },
                 ),
                 "scheduler": (
-                    scheduler_names(),
+                    scheduler_names(profiles=profiles),
                     {
                         "default": "pixel_art_uniform",
-                        "tooltip": "pixel_art_uniform is this module's exact uniform 1→0 grid, the one every release was trained and verified on. "
+                        "tooltip": profile_tip + "pixel_art_uniform is this module's exact uniform 1→0 grid, the one every release was trained and verified on. "
                         "The rest are ComfyUI's schedulers; simple matches it only when steps divide 1000, and Turbo models may degrade on others."
                     },
                 ),
@@ -481,6 +473,11 @@ class Sampler:
 
         if model.family != conditioning[0]:
             raise ValueError("Encoder and generator families must match")
+        if regular.selected(solver, scheduler):
+            regular.check_settings(solver, scheduler, steps, shift)
+            if guidance != 4.0:
+                raise ValueError("BNS/fitted needs guidance 4")
+            regular.check_graph(model, conditioning, core_loops, cuda_graph, guides, palette)
         backend = _checked_backend(model, core_loops, cuda_graph)
         steps = steps or backend.steps
         progress = _progress(model.family, steps, preview_every, 256)
@@ -497,7 +494,6 @@ class Sampler:
                 raise ValueError("batch_size draws one prompt several times; use 1 with a batched condition")
             frames = batch_size
             cond = tuple(c.expand(frames, *c.shape[1:]) for c in cond)
-            init = seed_noise(seed, frames, backend.device)
         uncond = tuple(u.expand(frames, *u.shape[1:]) for u in uncond)
         x = sample(
             backend,
@@ -512,6 +508,7 @@ class Sampler:
             scheduler,
             shape=(frames, 4, 32, 32),
             init=init,
+            batch_seeds=batch_size > 1,
             x0_hook=gd.x0_hook(guides, pal.guide(palette)),
             autoguide=autoguide_call(guides, model, backend),
             shift=shift,
@@ -537,7 +534,7 @@ class TilesetSampler:
 
     @classmethod
     def INPUT_TYPES(cls):
-        types = Sampler.INPUT_TYPES()
+        types = Sampler.INPUT_TYPES(profiles=False)
         required = dict(types["required"])
         del required["conditioning"]
         return {
@@ -601,6 +598,7 @@ class TilesetSampler:
 
         from . import tileset
 
+        regular.reject_profiles(solver, scheduler)
         if mode not in tileset.MODES:
             raise ValueError(f"mode must be one of {', '.join(tileset.MODES)}")
         # The optional inputs are the Sampler's, so saved workflows send all of them.
@@ -698,7 +696,7 @@ class GridSampler:
 
     @classmethod
     def INPUT_TYPES(cls):
-        types = Sampler.INPUT_TYPES()
+        types = Sampler.INPUT_TYPES(profiles=False)
         required = dict(types["required"])
         del required["conditioning"]
         return {
@@ -769,6 +767,7 @@ class GridSampler:
     ):
         from comfy import model_management as mm
 
+        regular.reject_profiles(solver, scheduler)
         # The optional inputs are the Sampler's, so saved workflows send all of them.
         if batch_size > 1:
             raise ValueError("the grid sampler draws one canvas; set batch_size to 1")

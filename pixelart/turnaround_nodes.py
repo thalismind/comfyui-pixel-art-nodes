@@ -6,6 +6,7 @@ from . import turnaround as ta
 from .clip import ClipEncode
 from .idle import to_model
 from .idle_nodes import _sprite
+from .regular_sampling import reject_profiles
 from .sampling import native
 
 
@@ -34,7 +35,7 @@ class Turnaround:
 
     @classmethod
     def INPUT_TYPES(cls):
-        types = _core().Sampler.INPUT_TYPES()
+        types = _core().Sampler.INPUT_TYPES(profiles=False)
         req, opt = types["required"], types["optional"]
         return {
             "required": {
@@ -81,6 +82,8 @@ class Turnaround:
     def generate(self, model, clip, prompt, views, seed, steps, guidance, window_end, mirror, front=None,
                  mask=None, reroll="", solver="checkpoint", scheduler="pixel_art_uniform", core_loops=0):
         from comfy import model_management as mm
+
+        reject_profiles(solver, scheduler)
         from comfy.utils import ProgressBar
 
         if model.family != "Solstice" or model.path.suffix == ".onnx":

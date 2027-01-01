@@ -24,7 +24,8 @@ import threading
 from pathlib import Path
 
 A1111_SAMPLERS = {
-    "euler": "Euler", "heun": "Heun", "fireflow": "FireFlow",
+    "euler": "Euler", "heun": "Heun", "fireflow": "FireFlow", "bns": "BNS",
+    "pixel_art_bns": "BNS",
     "pixel_art_euler": "Euler", "pixel_art_heun": "Heun", "pixel_art_fireflow": "FireFlow",
 }
 _RELEASE_DIR = re.compile(r"^[a-z]+\d+-\d{4}")  # d62-1224, l62-1204, s80-1201-100k, ...
@@ -346,6 +347,9 @@ def graph_parameters(graph, save_id, count, size, resolve_model, resolve_lora, c
         return [None] * count
     batch = _value(graph, inputs.get("batch_size")) or 1
     extra = []
+    scheduler = _value(graph, inputs.get("scheduler", "pixel_art_uniform"))
+    if scheduler == "pixel_art_fitted" or (solver == "pixel_art_bns" and scheduler == "pixel_art_uniform"):
+        extra.append(("Scheduler", scheduler.removeprefix("pixel_art_")))
     if graph[sampler_id].get("class_type") == "PixelArtLargeSampler":
         method = _value(graph, inputs.get("method"))
         extra.append(("Method", method))

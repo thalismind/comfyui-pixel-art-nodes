@@ -266,6 +266,7 @@ All 27 example workflows of 0.3.0 (d62-1211; Nyx 36M for the Nyx example), the 2
 
 - **Text encoder loader** (`encoder`, `allow_download`, `weight_dtype`, `fp8`): [docs/nodes.md#text-encoder-loader](docs/nodes.md#text-encoder-loader)
 - **Sampler options** (`steps`, `solver`, `scheduler`, `guidance`, `cuda_graph`, `core_loops`, previews, outputs, caching): [docs/nodes.md#sampler-options](docs/nodes.md#sampler-options)
+- **Regular, 9 or 11 steps:** try the [BNS solver and fitted scheduler](docs/nodes.md#bns-and-fitted-timesteps) separately or together in Pixel Art Sampler.
 - **Flare** (faster sampling for d62-1211 Turbo and Guidance models on NVIDIA Blackwell and newer cards, with the optional `solstice_flare` package; what it covers, `if_unsupported`, the allocator flag): [docs/nodes.md#flare-faster-sampling-on-blackwell-cards](docs/nodes.md#flare-faster-sampling-on-blackwell-cards)
 - **Formats and LoRA files:** [docs/nodes.md#formats](docs/nodes.md#formats)
 - **Guides** (Structure Guide, Shading Guide, Symmetry Guide, Autoguidance), **Item Set Sampler**, **Reranker**, **Edit `flowedit`**, **Recolour** and **Atlas / Atlas Split**: [docs/nodes.md#guides](docs/nodes.md#guides)

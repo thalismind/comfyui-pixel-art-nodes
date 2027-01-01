@@ -21,8 +21,8 @@ Pixel Art Palette (presets, `#rrggbb` lists, reference images) and Palette Snap 
 ## Sampler options
 
 - **`steps`:** `0` uses the checkpoint's trained schedule.
-- **`solver`:** `checkpoint` (default) runs `pixel_art_euler` or `pixel_art_heun`, the same integrators as the Solstice CLI. Choose [pixel_art_fireflow](#fireflow) explicitly to try the experimental midpoint solver. Every ComfyUI sampler is also listed; they keep the Regular model's guidance window and self-conditioning ([Chen et al. 2022](https://arxiv.org/abs/2208.04202): each step also sees the previous step's estimate). The window turns guidance off while the picture is still mostly noise; [Kynkäänniemi et al. 2024](https://arxiv.org/abs/2404.07724) explain why that helps. Turbo models are distilled for Euler, so other solvers are for comparison.
-- **`scheduler`:** `pixel_art_uniform` (default) is the uniform 1→0 grid every release was trained on. Every ComfyUI scheduler is also listed. Comfy's `simple` matches the uniform grid only when the step count divides 1000, so it changes 30-step Regular and Nyx outputs slightly.
+- **`solver`:** `checkpoint` (default) runs `pixel_art_euler` or `pixel_art_heun`, the same integrators as the Solstice CLI. Choose [pixel_art_fireflow](#fireflow) explicitly to try the experimental midpoint solver. [pixel_art_bns](#bns-and-fitted-timesteps) is a fixed-grid solver for Regular. Every ComfyUI sampler is also listed; they keep the Regular model's guidance window and self-conditioning ([Chen et al. 2022](https://arxiv.org/abs/2208.04202): each step also sees the previous step's estimate). The window turns guidance off while the picture is still mostly noise; [Kynkäänniemi et al. 2024](https://arxiv.org/abs/2404.07724) explain why that helps. Turbo models are distilled for Euler, so other solvers are for comparison.
+- **`scheduler`:** `pixel_art_uniform` (default) is the uniform 1→0 grid every release was trained on. [pixel_art_fitted](#bns-and-fitted-timesteps) changes the spacing for short Regular runs. Every ComfyUI scheduler is also listed. Comfy's `simple` matches the uniform grid only when the step count divides 1000, so it changes 30-step Regular and Nyx outputs slightly.
 - **`shift`:** rectified-flow timestep shift on the schedule, the SD3/AuraFlow curve `t' = shift·t / (1 + (shift−1)·t)` ([Esser et al. 2024](https://arxiv.org/abs/2403.03206)) ([Flux](https://github.com/black-forest-labs/flux/blob/main/src/flux/sampling.py) writes the same curve with `shift = exp(mu)`). 1 (default) is the trained grid. Above 1 spends more of the steps at high noise (composition), below 1 more at low noise (detail). Turbo models are distilled on shift 1 and can degrade with other values.
 - **`guidance`:** 4 is the upstream default.
 - **`cuda_graph`** (default off; native safetensors on CUDA) replays the model from CUDA graphs. Sprites are identical and the sampler is much faster: 0.1 s a run instead of 1.4 s for the Solstice example, after a first run of 1.1 s. It needs about 0.1–0.15 GB more at peak.
@@ -32,6 +32,29 @@ Pixel Art Palette (presets, `#rrggbb` lists, reference images) and Palette Snap 
 - **`batch_size`** (default 1): draws that many sprites of one prompt, sprite i from seed + i's noise, so any one can be redrawn alone with its seed. Not with a batched condition (Prompt Blend). Feeds Pixel Art Reranker.
 - **Outputs:** IMAGE is BHWC RGBA; MASK is 1 where transparent. Use nearest-exact scaling for larger sprites.
 - **Caching:** the sampler keeps the loaded model between runs, so a new seed or prompt starts about 0.5 s sooner. ComfyUI's **Unload models** and **Free model and node cache** release it.
+
+### BNS and fitted timesteps
+
+In **Pixel Art Sampler**, the solver chooses **how to update the sprite** and the scheduler chooses **when to evaluate the model**. You can change either one without changing the other. This is an experimental option for plain 32×32 text to image, not a new default.
+
+1. In **Pixel Art Model**, select Solstice `d62-1224`, weight `safetensors`, student `teacher` (Regular). Use **Pixel Art Text Encoder Loader** → `Solstice Prism 60M`, `weight_dtype` `default` or `fp32`. Connect **Pixel Art Text Encode** directly to **Pixel Art Sampler**.
+2. Set `guidance` **4**, `shift` **1**, `core_loops` **0**, `cuda_graph` **off**. Set `steps` to **11** (19 model calls) or **9** (15 calls). Keep the same prompt and seed when comparing settings.
+3. Choose a row below. All four work at either step count. Select the **`pixel_art_`** entries, not ComfyUI's `euler` or `simple`. `checkpoint` on Regular means Heun, so it cannot be paired with fitted times.
+
+| `solver` | `scheduler` | What changes |
+|---|---|---|
+| `pixel_art_euler` | `pixel_art_uniform` (default) | Ordinary Euler, for comparison |
+| `pixel_art_bns` | `pixel_art_uniform` (default) | Learned updates on evenly spaced times |
+| `pixel_art_euler` | `pixel_art_fitted` | Only the times change |
+| `pixel_art_bns` | `pixel_art_fitted` | Fitted times with their own learned updates |
+
+**How it works.** The fitted scheduler replays a list of times from 1 to 0. Solstice compared uniform and shifted grids, then moved one interior time at a time to reduce mean squared error against a longer Regular run from the same noise. The shift curve is related to [Esser et al., *Scaling Rectified Flow Transformers for High-Resolution Image Synthesis*](https://arxiv.org/abs/2403.03206), equation 23. Here calibration error, not image size, chooses the starting grid. No fitting happens inside ComfyUI.
+
+BNS adapts equation 11 of [Neta Shaul et al., *Bespoke Non-Stationary Solvers for Fast Sampling of Diffusion and Flow Models*](https://proceedings.mlr.press/v235/shaul24a.html). Each nonfinal update rebuilds the **next state** from a weighted sum of the initial noise and all guided velocities so far. It does not add that sum to the current state. Each grid has separately fitted weights. Self-conditioning still uses the latest guided clean-image estimate, and the final step to zero is Euler. Regular adds an unconditional pass at each time at or below 0.75: 11 + 8 or 9 + 6 calls, with no evaluation at zero.
+
+**Limits.** The profiles require the original full-precision teacher and pinned Prism 60M weights. No Turbo, Guidance, ONNX, reduced-precision copies, LoRAs, Flare, heads, Prompt Blend, guides, palette or editing nodes. Batch size and previews work as usual. Unsupported settings raise an error rather than changing the solver, grid or step count. With metadata enabled, Pixel Art Save Image and Preview Image report `Sampler: BNS` or `Euler` and `Scheduler: uniform` or `fitted` for these profiles.
+
+**Checked:** CPU tests compare the sampling trajectory, guidance, self-conditioning, progress and final update with Solstice's sampling rules. These checks establish numerical behavior, not a visual advantage or a GPU speedup.
 
 ### FireFlow
 
