@@ -137,6 +137,17 @@ VRAM is each workflow's measured peak GPU memory as shipped: the ComfyUI process
 - **Prompt:** `<subject> made of <material>, <view>`. Always name the subject.
 - Everything inside the outline is redrawn: the rocket loses its window, and two of the four keep a red nose. Expect to pick from a few seeds. Autumn leaves, and thin weapons and tools, often miss. All settings and limits: [docs/nodes.md#retexture-a-sprite](../docs/nodes.md#retexture-a-sprite).
 
+## ControlNet
+
+| ControlNet: source, edge map, then four seeds |
+| :---: |
+| [![ControlNet: a wooden sailing ship with white sails, its edge map in red, green and yellow, and four versions of the same ship made of pink flowers, with embedded workflow](controlnet.png)](controlnet.png) |
+
+- **Before you run it:** save `edge.safetensors` from [Solstice 62M ControlNet](https://huggingface.co/ThalisAI/solstice-62m-controlnet) into `ComfyUI/models/controlnet/`.
+- The d62-1224 Turbo 20-step model draws "wooden sailing ship with white sails, side view" (seed 42). **Pixel Art ControlNet Map** finds its edges, and **Pixel Art ControlNet** makes the model follow them while it draws "sailing ship made of pink flowers, side view" four times (seeds 1 to 4).
+- **Your own sprite:** use Load Image with a transparent PNG, and connect IMAGE to `source` and MASK to `source_mask`.
+- **Other maps** (depth, segmentation, scribble, pose): change `kind`, `control_net` and `strength` together. Strengths, maps you draw yourself and limits: [docs/nodes.md#controlnet](../docs/nodes.md#controlnet).
+
 ## Idle animation
 
 | Idle animation: frames | Idle animation: GIF |

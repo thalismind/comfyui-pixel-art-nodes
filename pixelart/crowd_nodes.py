@@ -138,7 +138,7 @@ class NPCCrowd:
                 notes.append(warn)
 
         core = _core()
-        backend = core._checked_backend(model, core_loops, False)
+        backend = core._checked_backend(model, core_loops, False, controlnet=True)
         steps = steps or backend.steps
         dev = backend.device
         encoder = ClipEncode()

@@ -277,8 +277,9 @@ class SolsticeGenerator(nn.Module):
         return (stretch(self.rope_16, 16, size // 2), stretch(self.rope_8, 8, size // 4),
                 stretch(self.rope_32, 32, size) if len(self.pix_blocks) else None)
 
-    def forward(self, x, t, pool, tokens, mask, w=None, sc=None, ropes=None):
-        """ropes: (16 px, 8 px, 32 px grid) position encodings for another canvas size (stretched_ropes)."""
+    def forward(self, x, t, pool, tokens, mask, w=None, sc=None, ropes=None, control=None):
+        """ropes: (16 px, 8 px, 32 px grid) position encodings for another canvas size (stretched_ropes). control: 32x32,
+        16x16 and 8x8 features of a ControlNet (controlnet.py), added to the two skips and to the core's output."""
         b, n = x.shape[0], x.shape[-1]
         rope_16, rope_8, rope_32 = ropes or (self.rope_16, self.rope_8, getattr(self, "rope_32", None))
         x_t = x
@@ -311,7 +312,10 @@ class SolsticeGenerator(nn.Module):
                     z = torch.utils.checkpoint.checkpoint(blk, z, cond_l, rope_8, ctx_i, mask, sh_i, use_reentrant=False)
                 else:
                     z = blk(z, cond_l, rope_8, ctx_i, mask, sh_i)
-        h = self.up_16(z.transpose(1, 2).reshape(b, self.core_dim, n // 4, n // 4))
+        z = z.transpose(1, 2).reshape(b, self.core_dim, n // 4, n // 4)
+        if control is not None:
+            skip_32, skip_16, z = skip_32 + control[0], skip_16 + control[1], z + control[2]
+        h = self.up_16(z)
         z = self.fuse_16(torch.cat([h, skip_16], 1)).flatten(2).transpose(1, 2)
         for loop in range(self.dec_loops):
             cond_d = cond if self.dec_loop_emb is None else cond + self.dec_loop_emb.weight[loop]

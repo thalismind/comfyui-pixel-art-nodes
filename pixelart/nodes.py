@@ -9,6 +9,7 @@ from PIL import Image
 from .backend import BF16_WARNING, Graph, Native
 from .blend import blend as blend_conditions
 from .clip import ClipEncode, ClipLoader
+from .controlnet import SUPPORTED
 from . import flare as fl
 from .flare import FlareOptions
 from .sampling import NATIVE, native, native_solver, sample, sampler_names, scheduler_names
@@ -31,6 +32,8 @@ class Spec:
     head: tuple = None
     # FlareOptions from Pixel Art Flare, or None. Set, the samplers draw through the Flare engine (see flare.py).
     flare: FlareOptions = None
+    # controlnet.ControlNet entries from Pixel Art ControlNet, in the order they are applied.
+    controls: tuple = ()
     # The generator built from this spec, kept for the spec's lifetime. ComfyUI caches the loader and LoRA nodes'
     # outputs, so the sampler gets this same object back while their inputs are unchanged: a new seed or prompt
     # reuses the loaded model (and, with cuda_graph, its captured graphs) instead of reading and building it again,
@@ -291,12 +294,19 @@ def _backend(model, device, core_loops, cuda_graph):
             model.loaded[key] = Graph(model.path, torch.device(device))
         else:
             model.loaded[key] = Native(model.family, model.path, device, model.adapters, core_loops,
-                                       cuda_graph=cuda_graph)
+                                       cuda_graph=cuda_graph, controls=model.controls)
     return model.loaded[key]
 
 
-def _checked_backend(model, core_loops, cuda_graph):
+def _checked_backend(model, core_loops, cuda_graph, controlnet=False):
+    """controlnet: the calling node draws whole 32x32 sprites, so a ControlNet's map means the same there."""
     from comfy import model_management as mm
+
+    if model.controls and not controlnet:
+        raise ValueError(
+            f"This node does not draw with a ControlNet; {SUPPORTED} do. Connect it to the model from before Pixel Art "
+            "ControlNet."
+        )
 
     if core_loops and model.family != "Solstice":
         raise ValueError("core_loops applies to Solstice checkpoints; set it to 0 for Nyx")
@@ -345,7 +355,8 @@ def autoguide_call(guides, model, backend):
     if ag.weak is None:
         key = ("autoguidance", "loops1", str(backend.device))
         if key not in model.loaded:
-            model.loaded[key] = Native(model.family, model.path, backend.device, model.adapters, 1)
+            model.loaded[key] = Native(model.family, model.path, backend.device, model.adapters, 1,
+                                       controls=model.controls)
         weak = model.loaded[key]
     else:
         if ag.weak.family != "Solstice" or ag.weak.path.suffix == ".onnx":
@@ -478,7 +489,7 @@ class Sampler:
             if guidance != 4.0:
                 raise ValueError("BNS/fitted needs guidance 4")
             regular.check_graph(model, conditioning, core_loops, cuda_graph, guides, palette)
-        backend = _checked_backend(model, core_loops, cuda_graph)
+        backend = _checked_backend(model, core_loops, cuda_graph, controlnet=True)
         steps = steps or backend.steps
         progress = _progress(model.family, steps, preview_every, 256)
         cond, uncond = (
@@ -1121,7 +1132,7 @@ class Edit:
             alpha = torch.ones_like(x[..., :1])
         opaque = (alpha >= 0.5).float()
         x_in = torch.cat([(x[..., :3] * 2 - 1) * opaque, opaque * 2 - 1], -1).permute(0, 3, 1, 2)
-        backend = _checked_backend(model, core_loops, cuda_graph)
+        backend = _checked_backend(model, core_loops, cuda_graph, controlnet=True)
         n = x_in.shape[0]
         to = lambda c: tuple(v.to(backend.device).expand(n, *v.shape[1:]) for v in c)  # noqa: E731
         cond, uncond = to(conditioning[1]), to(conditioning[2])
@@ -1438,3 +1449,8 @@ from .large import LargeSampler  # noqa: E402
 
 NODE_CLASS_MAPPINGS.update(PixelArtLargeSampler=LargeSampler)
 NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtLargeSampler="Pixel Art 48 px Sampler")
+
+from .controlnet_nodes import ControlNetApply, ControlNetMap  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(PixelArtControlNet=ControlNetApply, PixelArtControlNetMap=ControlNetMap)
+NODE_DISPLAY_NAME_MAPPINGS.update(PixelArtControlNet="Pixel Art ControlNet", PixelArtControlNetMap="Pixel Art ControlNet Map")

@@ -1,0 +1,24 @@
+scripts/check_controlnet.py, 2027-01-01: the ControlNet nodes against draw_controlnet.py (Solstice repository, 7b51348)
+ComfyUI 0.50.0 (f0c5e28), torch 2.14.1+cu130, transformers 5.27.1, NVIDIA RTX A6000, bf16 autocast
+Nets: ThalisAI/solstice-62m-controlnet 7d7d39c at the card's strengths. Text: Solstice Prism 60M. Seeds 0 to 3.
+Source: "ninja doing a high kick, side view" (Turbo 20-step, seed 0). Prompt: "skeleton doing a high kick, side view".
+
+map edge          largest difference 0.00 of 255, 0 pixels differ
+map depth         largest difference 0.00 of 255, 0 pixels differ
+map segmentation  largest difference 0.00 of 255, 0 pixels differ
+map scribble      largest difference 0.00 of 255, 0 pixels differ
+map pose          largest difference 0.00 of 255, 0 pixels differ
+student-20-step: 20 steps, euler
+  no net        identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+  edge          identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+  depth         identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+  segmentation  identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+  scribble      identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+  pose          identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+teacher: 30 steps, heun
+  no net        identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+  edge          identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+  depth         identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+  segmentation  identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+  scribble      identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+  pose          identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255

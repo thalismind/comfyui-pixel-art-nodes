@@ -147,6 +147,8 @@ def head_backend(model):
     from .backend import Native
 
     core = _core()
+    if model.controls:
+        raise ValueError("Heads do not draw with a ControlNet; connect the model from before Pixel Art ControlNet")
     device = mm.get_torch_device()
     if model.flare is not None:
         from . import flare

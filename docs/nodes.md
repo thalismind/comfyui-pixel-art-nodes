@@ -1,6 +1,6 @@
 # Node options
 
-Options for the loaders and the sampler, Flare, weight formats and LoRA files, the 64 px head, the guides, item sets, reranking, recolouring, 48 px, upscaling and atlas nodes, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit, Doodle to sprite) are in [example_workflows/README.md](../example_workflows/README.md).
+Options for the loaders and the sampler, Flare, weight formats and LoRA files, the 64 px head, the guides, ControlNet, item sets, reranking, recolouring, 48 px, upscaling and atlas nodes, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit, Doodle to sprite) are in [example_workflows/README.md](../example_workflows/README.md).
 
 ## Palettes
 
@@ -210,6 +210,85 @@ Shading Guide and Structure Guide's `source` read the same pictures:
 - **No outline:** art without a dark outline works too. Only the dark pixels of the edge are kept, so no rim of the old colour is left; the model usually adds an outline when it retextures.
 - **Touching the edge** of the canvas, or cut off by it, is fine.
 - Only the first image of a batch is used.
+
+## ControlNet
+
+A ControlNet draws a new sprite after the edges, depth, parts, scribble or pose of one you already have. **Pixel Art ControlNet Map** makes that map from a finished sprite, and **Pixel Art ControlNet** makes the model follow it. Prompt the whole new sprite: "sailing ship made of pink flowers, side view". Example workflow: [`controlnet`](../example_workflows/README.md#controlnet).
+
+**Set up:** download the files you want from [ThalisAI/solstice-62m-controlnet](https://huggingface.co/ThalisAI/solstice-62m-controlnet) into `ComfyUI/models/controlnet`, then refresh the menus (R). Each is 67 MB and follows one kind of map:
+
+| File and `kind` | Follows | `strength` |
+|---|---|---:|
+| `edge` | the outline and the lines inside it | 0.6 |
+| `depth` | what is near and far | 0.6 |
+| `segmentation` | which pixels belong together | 1.2 |
+| `scribble` | the outline and the longer inner lines, loosely | 1.2 |
+| `pose` | a stick figure | 1.0 |
+
+**Connect it:** put Pixel Art ControlNet between Pixel Art Model and the sampler, like a LoRA. The sprite goes into Pixel Art ControlNet Map, and its `map` into Pixel Art ControlNet. Pick the same kind in both nodes: with the wrong map, the node stops with an error.
+
+### How a ControlNet works
+
+[ControlNet](https://arxiv.org/abs/2302.05543) leaves the model as it is and trains a copy of its first half. The copy reads the map together with the unfinished sprite, at every step. What it finds is added to the model through small convolutions that start training at zero, so an untrained net changes nothing.
+
+Here the copy holds the model's 32×32 and 16×16 layers, 17.4M parameters. Its features go to the model's two skip connections and to the output of its 8×8 core. `strength` scales them. The nets were trained on the Regular model with half of the captions left empty, as in the paper, and also work on the Turbo models. The [research page](https://github.com/thalismind/solstice-62m/tree/main/research/controlnet) has the training code and the full results.
+
+### Pixel Art ControlNet Map
+
+- **`source`** and **`source_mask`:** the finished sprite, read as under [Source pictures](#source-pictures), except that a batch gives one map per sprite. It needs a transparent background.
+- **`kind`:** `edge` and `scribble` are computed. The other three run a model made for photographs on the enlarged sprite, and download it on first use into the Hugging Face cache: [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf), [SAM 2.1 small](https://huggingface.co/facebook/sam2.1-hiera-small) or [ViTPose++ large](https://huggingface.co/usyd-community/vitpose-plus-large). They use `transformers` and `scipy`, which this pack already installs.
+- **`allow_download`** (default on): off, only files already on your computer are used.
+- **`map_model`** (advanced): a local folder with the same model, for a computer without a connection.
+- **Look at the map.** About 56 of 60 depth maps and 50 of 60 segmentation maps were usable in our check, and 96 of 120 stick figures. Robes and unusual bodies fail most.
+
+### Your own maps
+
+`map` also takes a picture you drew or edited. It must be a 32×32 RGB PNG with these exact colours, without soft edges:
+
+| Kind | Red | Green | Blue |
+|---|---|---|---|
+| `edge` | 255 on the lines | 255 on the whole filled shape, lines included | 0 |
+| `scribble` | 255 on the lines | 0 | 0 |
+| `depth` | 26 (far) to 255 (near) inside the shape | 255 on the filled shape | 0 |
+
+`segmentation` is one flat colour per part, with red, green and blue all 38 or more, on black. Which colour a part has doesn't matter. `pose` is a stick figure on black, lines about one pixel wide, half as bright where a limb is hidden. Right and left are the character's own:
+
+| Bone | Red, green, blue |
+|---|---|
+| neck to head | 255, 255, 255 |
+| head to nose | 255, 0, 255 |
+| neck to right shoulder | 255, 128, 0 |
+| right shoulder to right elbow | 255, 64, 0 |
+| right elbow to right hand | 255, 0, 0 |
+| neck to left shoulder | 0, 128, 255 |
+| left shoulder to left elbow | 0, 64, 255 |
+| left elbow to left hand | 0, 0, 255 |
+| neck to right hip | 255, 255, 0 |
+| right hip to right knee | 204, 204, 0 |
+| right knee to right foot | 153, 153, 0 |
+| neck to left hip | 0, 255, 255 |
+| left hip to left knee | 0, 204, 153 |
+| left knee to left foot | 0, 153, 76 |
+
+The easiest start is to save a map from Pixel Art ControlNet Map, change it in a pixel editor and load it again with Load Image.
+
+### Pixel Art ControlNet
+
+- **`strength`:** higher follows the map more closely and the prompt less. 0 is off and gives exactly the sprite without the net.
+- **Batches:** one map serves the whole batch. With one map per sprite, set the sampler's `batch_size` to the same number.
+- **Works with** the Regular, Guidance and Turbo safetensors of Solstice 62M 1.0 (bf16 and fp8 too), every Solstice text encoder, LoRAs on either side of it, guides, palettes and `cuda_graph`, in Pixel Art Sampler, Item Set Sampler, Edit, Inpaint and NPC Crowd.
+- **Two nets** can be chained, each with its own map. They add up. We haven't tested how well that draws; start with lower strengths.
+- **Stops with an error on** the beta (d62-1211) and older models, ONNX, Nyx, Flare, the 64 px and 16 px heads, the BNS and fitted schedules, and nodes that draw larger canvases or sets of their own, such as Tileset, Region Grid, Outpaint, 48 px, Turnaround and Walk Cycle. ControlNets for other models don't fit either.
+
+### What to expect
+
+- **Edge and depth** follow their map clearly better than the [Structure Guide](#retexture-a-sprite), which needs no download and only holds the filled shape, with no clear cost to the prompt. On Turbo 20-step, about 77% of edge drawings and 79% of depth drawings had the right material, subject and outline, against 77% for the guide.
+- **Segmentation** gains very little over the guide. **Scribble** is about a pixel loose by design: about as good as the guide if that is fine, worse if the outline must be exact.
+- **Pose** hasn't been scored yet. Most poses carry over, but a kick can come out lower.
+- Small things beside the source are drawn again too, since they are in the map. Erase them from the source first.
+- **Same sprites as the Solstice code:** for one source and prompt, four seeds and all five nets, the nodes and the repository's `draw_controlnet.py` gave identical pixels, on Turbo 20-step and on Regular ([log](../verification/controlnet.txt)).
+
+**Sources.** Adapted: Lvmin Zhang, Anyi Rao and Maneesh Agrawala, [Adding Conditional Control to Text-to-Image Diffusion Models](https://arxiv.org/abs/2302.05543). Used for the maps: Yang and others, [Depth Anything V2](https://arxiv.org/abs/2406.09414); Ravi and others, [SAM 2](https://arxiv.org/abs/2408.00714); Xu and others, [ViTPose++](https://arxiv.org/abs/2212.04246). All three map models are Apache-2.0. The code is written from the paper, not from the authors' code.
 
 ## Item Set Sampler
 

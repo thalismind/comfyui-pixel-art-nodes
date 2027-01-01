@@ -36,8 +36,8 @@ def reject_profiles(solver, scheduler):
 
 def check_graph(model, conditioning, core_loops, cuda_graph, guides, palette):
     if (model.family != "Solstice" or model.path.suffix != ".safetensors" or model.adapters
-            or model.head is not None or model.flare is not None or core_loops or cuda_graph):
-        raise ValueError("BNS/fitted needs Regular safetensors without LoRA, head or Flare; "
+            or model.controls or model.head is not None or model.flare is not None or core_loops or cuda_graph):
+        raise ValueError("BNS/fitted needs Regular safetensors without LoRA, ControlNet, head or Flare; "
                          "set core_loops to 0 and cuda_graph off")
     if guides is not None or palette is not None:
         raise ValueError("BNS/fitted needs plain text to image; disconnect guides and palette")

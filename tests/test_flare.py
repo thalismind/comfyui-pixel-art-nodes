@@ -154,7 +154,7 @@ class FlareTests(unittest.TestCase):
                     with self.assertLogs("pixelart.flare", "WARNING"):
                         out = fl.build(spec, "cuda", 2, False, native)
                     self.assertIs(out, native.return_value)
-                    native.assert_called_once_with("Solstice", spec.path, "cuda", (), 2, cuda_graph=False)
+                    native.assert_called_once_with("Solstice", spec.path, "cuda", (), 2, cuda_graph=False, controls=())
 
     def test_flare_backend(self):
         package = types.ModuleType("solstice_flare")

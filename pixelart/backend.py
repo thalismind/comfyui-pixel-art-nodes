@@ -8,6 +8,7 @@ import torch
 from safetensors import safe_open
 from safetensors.torch import load_file
 
+from .controlnet import Controls
 from .fp8 import load_generator_state
 from .nyx import NyxRGBAHourglassDiT
 from .solstice import SolsticeGenerator
@@ -84,7 +85,9 @@ class Native:
     under 9 ms on the GPU for a Solstice student on an RTX PRO 5000), so graphs make a sprite about 6 to 8x faster.
     Capture costs a few extra forwards and some GPU memory per shape, once per run."""
 
-    def __init__(self, family, path, device, adapters=(), loops=0, cuda_graph=False):
+    controls = None  # controlnet.Controls when the spec has ControlNets
+
+    def __init__(self, family, path, device, adapters=(), loops=0, cuda_graph=False, controls=()):
         self.device = torch.device(device)
         if cuda_graph and self.device.type != "cuda":
             raise ValueError("cuda_graph needs a CUDA device")
@@ -142,12 +145,15 @@ class Native:
         if loops:
             set_core_loops(model, loops)
         self.model = model.eval().requires_grad_(False).to(device)
+        if controls:
+            self.controls = Controls(self.model, controls, device)
 
     def _forward(self, x, tt, pool, tokens, mask, w, sc, ropes=None):
         if self.family == "Nyx":
             return self.model(x, tt, pool, tokens, mask)
         with torch.autocast("cuda", torch.bfloat16, enabled=self.use_bf16):
-            return self.model(x, tt, pool, tokens, mask, w, sc=sc, ropes=ropes).float()
+            control = None if self.controls is None else self.controls.features(x, tt, pool, tokens, mask, sc)
+            return self.model(x, tt, pool, tokens, mask, w, sc=sc, ropes=ropes, control=control).float()
 
     def call(self, x, t, condition, guidance, sc=None, ropes=None):
         """ropes: position encodings for a canvas that isn't 32 px (large.py); such a call is never captured."""

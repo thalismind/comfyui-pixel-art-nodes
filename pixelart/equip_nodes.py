@@ -41,13 +41,13 @@ def _image(x, family="Solstice"):
     return out, 1 - out[..., 3]
 
 
-def _setup(model, conditionings, core_loops=0, cuda_graph=False):
+def _setup(model, conditionings, core_loops=0, cuda_graph=False, controlnet=False):
     from .nodes import _checked_backend
 
     for c in conditionings:
         if c is not None and c[0] != model.family:
             raise ValueError("Encoder and generator families must match")
-    backend = _checked_backend(model, core_loops, cuda_graph)
+    backend = _checked_backend(model, core_loops, cuda_graph, controlnet)
     return backend, (lambda c: tuple(v.to(backend.device) for v in c))
 
 
@@ -181,7 +181,7 @@ class Inpaint:
         keep = (1 - _edit_mask(edit_mask, n)).expand(-1, 4, -1, -1).clone()
         if keep_silhouette:
             keep[:, 3] = 1
-        backend, to = _setup(model, (conditioning,), core_loops, cuda_graph)
+        backend, to = _setup(model, (conditioning,), core_loops, cuda_graph, controlnet=True)
         steps = steps or backend.steps
         out = eq.inpaint(
             backend, x, keep, to(conditioning[1]), to(conditioning[2]), steps, guidance, seed,

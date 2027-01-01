@@ -59,6 +59,8 @@ def model_reason(spec):
     if spec.head is not None:
         return ("Flare does not cover heads (Pixel Art Head Loader); the Head Sampler draws with the standard "
                 "sampler")
+    if spec.controls:
+        return "Flare does not cover ControlNets (Pixel Art ControlNet)"
     try:
         with safe_open(str(spec.path), framework="pt") as f:
             meta = f.metadata() or {}
@@ -144,7 +146,8 @@ def build(spec, device, core_loops, cuda_graph, native_cls):
         reason = "Flare runs the trained core loop count; set core_loops to 0"
     if reason:
         refuse(options, reason)
-        return native_cls(spec.family, spec.path, device, spec.adapters, core_loops, cuda_graph=cuda_graph)
+        return native_cls(spec.family, spec.path, device, spec.adapters, core_loops,
+                          cuda_graph=cuda_graph, controls=spec.controls)
     native = native_cls(spec.family, spec.path, device, spec.adapters)
     if not native.guided:
         refuse(options, "Flare covers the Turbo and Guidance models, not the Regular model")

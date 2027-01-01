@@ -278,7 +278,7 @@ class ItemSetSampler:
         if model.family != "Solstice" or model.path.suffix == ".onnx":
             raise ValueError("Pixel Art Item Set Sampler needs a native safetensors Solstice model")
         core = _core()
-        backend = core._checked_backend(model, core_loops, False)
+        backend = core._checked_backend(model, core_loops, False, controlnet=True)
         encoder = ClipEncode()
         encoded = [encoder.encode(model, clip, p)[0] for p in lines]
         dev = backend.device
