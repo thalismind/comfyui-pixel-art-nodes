@@ -224,8 +224,9 @@ class ItemSetSampler:
         "A matched set: one sprite per line of prompts (iron sword / gold sword / wooden sword ...), all from the "
         "same seed's noise, with every sprite also attending to the first one (the anchor) in the chosen blocks. "
         "The set shares one design (length, angle, guard shape, rim) while each line keeps its own material and "
-        "colour; the first sprite is exactly what the Sampler draws alone. Research: sword sets 0.63 -> 0.78 "
-        "silhouette agreement, shields 0.93 -> 0.99 (enc,dec, weight 1). Not for turnarounds (sharing makes the views "
+        "colour; the first sprite is exactly what the Sampler draws alone. On Solstice 62M 1.0 the "
+        "outlines of a set agree 0.78 with a seed each, 0.88 with the same seed and 0.92 with sharing (enc,dec, weight "
+        "1, Turbo 20-step). Not for turnarounds (sharing makes the views "
         "identical): use Pixel Art Turnaround. Native safetensors only."
     )
 
