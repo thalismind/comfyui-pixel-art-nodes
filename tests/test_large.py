@@ -1,5 +1,7 @@
 """Pixel Art 48 px Sampler (large.py), on a tiny random Solstice model. Put a ComfyUI checkout on PYTHONPATH."""
 
+import hashlib
+import json
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -161,6 +163,53 @@ class MethodTests(unittest.TestCase):
             run(b, method=method, **kw)
             self.assertEqual(calls, want, method)
 
+    def test_model_calls_at_64(self):
+        b, calls = backend(guided=True), []
+        call = b.call
+        b.call = lambda x, t, *a, **kw: calls.append(x.shape[-1]) or call(x, t, *a, **kw)
+        for method, kw, small, large_ in ((DIRECT, {}, 0, 5), (HIRES, {}, 5, 3), (HIRES, {"image": sprite()}, 0, 3),
+                                          (PARTIAL, {}, 2, 3)):
+            calls.clear()
+            self.assertEqual(run(b, method=method, size=64, **kw).shape, (1, 64, 64, 4))
+            self.assertEqual(calls, [32] * small + [64] * large_, method)
+
+    def test_second_pass_at_64(self):
+        """The recipe written out: the doubled sprite or estimate, noised to 0.6, and the plain loop from there. The
+        partial pass splits the noise it holds over 2x2 pixels, and its canvas starts without an estimate."""
+        from pixelart.nodes import rgba
+        from pixelart.sampling import native, sample
+
+        def noise(seed, size):
+            return torch.randn((1, 4, size, size), generator=torch.Generator().manual_seed(seed))
+
+        def doubled(x0):
+            big = torch.from_numpy(large.enlarge(rgba(x0, "Solstice")[0].numpy(), 64)).float().permute(2, 0, 1)[None] / 255
+            return torch.cat([(big[:, :3] * 2 - 1) * big[:, 3:], big[:, 3:] * 2 - 1], 1)
+
+        for guided in (False, True):
+            b, pool = backend(guided), torch.nn.functional.avg_pool2d
+            ropes = b.model.stretched_ropes(64)
+
+            def go(x, t0, t1, n, state=None, **kw):
+                return sample(b, CONDITION[1], CONDITION[2], n, 4.0, 0, native(b.sampler), None, lambda: None,
+                              shape=x.shape, init=lambda _: x, sigmas=torch.linspace(t0, t1, n + 1), state=state, **kw)
+
+            def finish(x):
+                call = lambda x, t, c, g, sc: b.call(x, t, c, g, sc, ropes=ropes)  # noqa: E731
+                return rgba(go(x, 0.6, 0.0, round(0.6 * b.steps), call=call), "Solstice")
+
+            def same(image, want):
+                self.assertLessEqual(int((image.int() - want.int()).abs().max()), 1)
+
+            whole = go(noise(5, 32), 1.0, 0.0, b.steps)
+            same(run(b, method=HIRES, size=64), finish(0.4 * doubled(whole) + 0.6 * noise(5, 64)))
+            state = {}
+            x = go(noise(5, 32), 1.0, 0.6, round(0.4 * b.steps), state)
+            left, fresh = (x - 0.4 * state["x0"]) / 0.6, noise(500_005, 64)
+            up = lambda z: z.repeat_interleave(2, 2).repeat_interleave(2, 3)  # noqa: E731
+            same(run(b, method=PARTIAL, size=64),
+                 finish(0.4 * doubled(state["x0"]) + 0.6 * (up(left) / 2 + fresh - up(pool(fresh, 2)))))
+
     def test_partial_pass_hands_over_self_conditioning(self):
         b, seen = backend(), []
         call = b.call
@@ -174,8 +223,10 @@ class MethodTests(unittest.TestCase):
         """Row i of a batch, or image i, is what seed + i draws alone."""
         b = backend(guided=True)
         for method in METHODS:
-            batch = run(b, method=method, batch_size=2)
-            self.assertLessEqual(int((batch[1:].int() - run(b, method=method, seed=6).int()).abs().max()), 1, method)
+            for size in (48, 64):
+                batch = run(b, method=method, size=size, batch_size=2)
+                alone = run(b, method=method, size=size, seed=6)
+                self.assertLessEqual(int((batch[1:].int() - alone.int()).abs().max()), 1, (method, size))
         images = sprite(2)
         batch = run(b, method=HIRES, image=images)
         self.assertLessEqual(int((batch[1:].int() - run(b, method=HIRES, seed=6, image=images[1:]).int()).abs().max()), 1)
@@ -198,6 +249,30 @@ class EnlargeTests(unittest.TestCase):
             self.assertAlmostEqual((out[..., 3] > 0).mean(), (s[..., 3] > 0).mean(), delta=0.03)
         self.assertFalse(large.enlarge(np.zeros((32, 32, 4), np.uint8), 48).any())
 
+    def test_enlarge_at_48_has_not_changed(self):
+        """Saved 48 px workflows draw the same pixels: the first version's result for a busy sprite."""
+        s = np.random.default_rng(0).integers(0, 3, (32, 32, 4)).astype(np.uint8) * 100
+        s[..., 3] = (s[..., 3] > 0) * 255
+        self.assertEqual(hashlib.sha256(large.enlarge(s, 48).tobytes()).hexdigest()[:16], "dde001ddeba0ac15")
+
+    def test_enlarge_at_64_is_scale2x(self):
+        """The published rules, pixel by pixel, on a sprite whose colours are too far apart to merge."""
+        s = np.random.default_rng(1).integers(0, 3, (32, 32, 4)).astype(np.uint8) * 100
+        s[..., 3] = (s[..., 3] > 0) * 255
+        s[s[..., 3] == 0] = 0
+        want = s.repeat(2, 0).repeat(2, 1)
+        for y in range(32):
+            for x in range(32):
+                up, down = s[max(y - 1, 0), x], s[min(y + 1, 31), x]
+                left, right = s[y, max(x - 1, 0)], s[y, min(x + 1, 31)]
+                if (up == down).all() or (left == right).all():
+                    continue
+                for dy, v in ((0, up), (1, down)):
+                    for dx, h in ((0, left), (1, right)):
+                        if (v == h).all():
+                            want[2 * y + dy, 2 * x + dx] = v
+        self.assertTrue(np.array_equal(large.enlarge(s, 64), want))
+
     def test_spread_noise_is_white(self):
         """Variance 1, no correlation between neighbours, and the coarse shape of the noise it came from."""
         e = torch.randn(64, 4, 32, 32, generator=torch.Generator().manual_seed(0))
@@ -210,6 +285,24 @@ class EnlargeTests(unittest.TestCase):
             pool = torch.nn.functional.adaptive_avg_pool2d
             coarse = torch.stack([pool(e, 8).flatten(), pool(out, 8).flatten()])
             self.assertGreater(float(torch.corrcoef(coarse)[0, 1]), 0.95)
+
+
+class SavedWorkflowTests(unittest.TestCase):
+    """A workflow stores widget values by position, so their order must stay."""
+
+    def test_widgets_keep_their_places(self):
+        types, names = LargeSampler.INPUT_TYPES(), []
+        for name, kind in {**types["required"], **types["optional"]}.items():
+            if isinstance(kind[0], (list, tuple)) or kind[0] in ("INT", "FLOAT", "BOOLEAN", "STRING"):
+                names += [name, "control_after_generate"] if name == "seed" else [name]
+        self.assertEqual(names, ["method", "size", "switch_level", "seed", "control_after_generate", "steps", "guidance",
+                                 "preview_every", "batch_size"])
+        self.assertEqual(types["required"]["size"][1]["default"], 48)
+        graph = json.loads((Path(__file__).parents[1] / "example_workflows" / "sprite-48px.json").read_text())
+        nodes = [n for n in graph["nodes"] if n["type"] == "PixelArtLargeSampler"]  # saved by the first version
+        self.assertEqual([dict(zip(names, n["widgets_values"], strict=True)) for n in nodes], [
+            dict(method=m, size=48, switch_level=0.6, seed=42, control_after_generate="fixed", steps=0, guidance=4.0,
+                 preview_every=0, batch_size=1) for m in (DIRECT, PARTIAL, HIRES)])
 
 
 class InputTests(unittest.TestCase):
@@ -253,7 +346,7 @@ class InputTests(unittest.TestCase):
 
 
 class DownstreamTests(unittest.TestCase):
-    """What the other nodes do with a 48x48 batch."""
+    """What the other nodes do with a 48x48 or 64x64 batch."""
 
     def node(self, name, **kw):
         cls = NODE_CLASS_MAPPINGS[name]
@@ -264,30 +357,30 @@ class DownstreamTests(unittest.TestCase):
                 kw[key] = options["default"] if "default" in options else value[0][0]
         return getattr(cls(), cls.FUNCTION)(**kw)
 
-    def setUp(self):
-        self.x = torch.nn.functional.pad(sprite(2), (0, 0, 8, 8, 8, 8))
-
     def test_picture_nodes_take_it(self):
-        x = self.x
-        self.assertEqual(self.node("PixelArtUpscale", image=x)[0].shape, (2, 96, 96, 4))
-        self.assertEqual(self.node("PixelArtAtlas", images=x)[0].shape[-1], 4)
-        palette = self.node("PixelArtPalette")[0]
-        self.assertEqual(self.node("PixelArtPaletteSnap", image=x, palette=palette)[0].shape, x.shape)
-        self.assertEqual(self.node("PixelArtSpriteComposite", sprite=x, background=torch.rand(1, 48, 48, 3), width=48,
-                                   height=48)[0].shape[1:3], (48, 48))
+        for size in (48, 64):
+            with self.subTest(size=size):
+                pad = (size - 32) // 2
+                x = torch.nn.functional.pad(sprite(2), (0, 0, pad, pad, pad, pad))
+                self.assertEqual(self.node("PixelArtUpscale", image=x)[0].shape, (2, 2 * size, 2 * size, 4))
+                self.assertEqual(self.node("PixelArtAtlas", images=x)[0].shape[-1], 4)
+                palette = self.node("PixelArtPalette")[0]
+                self.assertEqual(self.node("PixelArtPaletteSnap", image=x, palette=palette)[0].shape, x.shape)
+                self.assertEqual(self.node("PixelArtSpriteComposite", sprite=x, background=torch.rand(1, size, size, 3),
+                                           width=size, height=size)[0].shape[1:3], (size, size))
 
     def test_metadata(self):
         """Pixel Art Save Image writes the size, the method and each row's seed."""
-        def lines(count, **inputs):
+        def lines(count, size=48, **inputs):
             graph = {
                 "1": {"class_type": "PixelArtModelPicker", "inputs": {"family": "Solstice", "release": "d62-1224",
                                                                       "student": "student-20-step"}},
                 "2": {"class_type": "PixelArtClipEncode", "inputs": {"prompt": "red fox, sitting", "clip": ["9", 0]}},
                 "3": {"class_type": "PixelArtLargeSampler", "inputs": {
-                    "model": ["1", 0], "conditioning": ["2", 0], "method": DIRECT, "size": 48, "switch_level": 0.6,
+                    "model": ["1", 0], "conditioning": ["2", 0], "method": DIRECT, "size": size, "switch_level": 0.6,
                     "seed": 7, "steps": 0, "guidance": 4.0, **inputs}},
                 "4": {"class_type": "PixelArtSaveImage", "inputs": {"images": ["3", 0]}}}
-            texts = a1111.graph_parameters(graph, "4", count, (48, 48), lambda *a: Path(
+            texts = a1111.graph_parameters(graph, "4", count, (size, size), lambda *a: Path(
                 "pytorch/d62-1224/student-20-step.safetensors"), lambda n: None, CATALOG, hash_cache=None)
             return [a1111.parse_a1111_parameters(t) for t in texts]
 
@@ -296,6 +389,8 @@ class DownstreamTests(unittest.TestCase):
         self.assertNotIn("Switch level", p)
         p = lines(2, method=PARTIAL, batch_size=2)
         self.assertEqual((p[1]["Method"], p[1]["Switch level"], p[1]["Seed"]), (PARTIAL, "0.6", "8"))
+        (p,) = lines(1, 64, method=HIRES)
+        self.assertEqual((p["Size"], p["Method"], p["Switch level"]), ("64x64", HIRES, "0.6"))
         self.assertEqual([p["Seed"] for p in lines(2, method=HIRES, image=["8", 0])], ["7", "8"])
 
 

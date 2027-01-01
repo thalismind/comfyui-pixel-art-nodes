@@ -1,6 +1,6 @@
 # Node options
 
-Options for the loaders and the sampler, Flare, weight formats and LoRA files, the 64 px head, the guides, ControlNet, item sets, reranking, recolouring, 48 px, upscaling and atlas nodes, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit, Doodle to sprite) are in [example_workflows/README.md](../example_workflows/README.md).
+Options for the loaders and the sampler, Flare, weight formats and LoRA files, the 64 px head, the guides, ControlNet, item sets, reranking, recolouring, 48 and 64 px sprites, upscaling and atlas nodes, and the cleanup nodes. Setup and the supported models are in the [README](../README.md); the example workflows and their nodes (Tileset, Region Grid, Outpaint, Prompt Blend, Palette, Edit, Doodle to sprite) are in [example_workflows/README.md](../example_workflows/README.md).
 
 ## Palettes
 
@@ -413,40 +413,59 @@ For masking before or after conversion:
 
 ## 48 px sprites
 
-**Pixel Art 48 px Sampler** draws 48×48 sprites with the normal 32 px Solstice 62M model. There is nothing extra to download. Chain: **Pixel Art Model** (Solstice, safetensors) → optional **Pixel Art LoRA** → **Pixel Art 48 px Sampler**, with the conditioning from **Pixel Art Text Encode**. Example workflow: [`sprite-48px`](../example_workflows/README.md#48-px-sprites).
+**Pixel Art 48 px Sampler** draws 48×48 or 64×64 sprites with the normal 32 px Solstice 62M model: set `size` to 48 or 64. There is nothing extra to download. Chain: **Pixel Art Model** (Solstice, safetensors) → optional **Pixel Art LoRA** → **Pixel Art 48 px Sampler**, with the conditioning from **Pixel Art Text Encode**. Example workflow: [`sprite-48px`](../example_workflows/README.md#48-px-sprites).
 
 ![Pixel Art 48 px Sampler: a knight, a cat, a cottage and a pickup truck as 32x32 sprites and as 48x48 sprites from direct, hires fix and partial first pass, shown at the same size](../images/48px-methods.png)
 
 | `method` | What you get | Model calls: Turbo 20-step, Regular |
 |---|---|---|
-| `direct` | A new sprite drawn on the 48×48 canvas. It isn't the seed's 32×32 sprite | 20, 103 |
+| `direct` | A new sprite drawn on the large canvas. It isn't the seed's 32×32 sprite | 20, 103 |
 | `hires fix` | The seed's 32×32 sprite, or your own, enlarged and redrawn with new detail in the same pose | 32, 173 (12, 70 with your own) |
 | `partial first pass` | Close to `hires fix`, without finishing the 32×32 sprite first | 20, 103 |
 
-A 48×48 call handles 2.25 times the pixels of a 32×32 one.
+A 48×48 call handles 2.25 times the pixels of a 32×32 one, and a 64×64 call 4 times.
 
-- **`size`** (default 48): the canvas width and height. 48 is the tested size. The node also takes 36 to 64 in steps of 4, because the model needs a multiple of 4, but those sizes had only a quick look (see [What was tested](#how-it-works)).
-- **`switch_level`** (default 0.6): for `hires fix` and `partial first pass`; `direct` ignores it. It is the noise level, from 1 (pure noise) to 0 (finished), at which the 48×48 canvas takes over. Lower stays closer to the 32×32 sprite and mostly smooths its edges. Higher redraws more.
+- **`size`** (default 48): the canvas width and height. 48 and 64 are the tested sizes; for 64, see [64×64 sprites](#6464-sprites). The node also takes the other multiples of 4 from 36 to 60, but those had at most a quick look (see What was tested, below).
+- **`switch_level`** (default 0.6): for `hires fix` and `partial first pass`; `direct` ignores it. It is the noise level, from 1 (pure noise) to 0 (finished), at which the large canvas takes over. Lower stays closer to the 32×32 sprite and mostly smooths its edges. Higher redraws more.
 - **`image`** and **`mask`** (`hires fix` only): your own 32×32 sprite, enlarged in place of a drawn one. Connect a sampler's RGBA output, or Load Image with its MASK. Describe the sprite in the prompt. A PNG saved enlarged by a whole number is read at its own size. A picture with no transparent background or a larger one is refused.
-- **`steps`** (0 uses the checkpoint's own): the steps of a whole draw. The 48×48 part of the last two methods takes `switch_level` of them.
+- **`steps`** (0 uses the checkpoint's own): the steps of a whole draw. The large canvas's part of the last two methods takes `switch_level` of them.
 - **`batch_size`**: sprite i uses seed + i, as in Pixel Art Sampler. A batch of images gives one sprite per image, and blended prompts give one per prompt. Use only one of the three at a time.
 - **Outputs:** `rgba` and `transparency` (1 = transparent), as from Pixel Art Sampler.
-- **Models:** the Regular, Guidance and Turbo files in fp32, bf16 and fp8, with any Solstice text encoder and with LoRAs. ONNX files are fixed at 32×32, and heads and Nyx don't fit, so those stop with an error. The older 80M releases load too, but in a quick look `direct` gave them messy outlines and stray limbs; use the other two methods there. With Flare on, the node follows its `if_unsupported` choice.
-- **Metadata:** Pixel Art Save Image writes `Size: 48x48`, `Method` and, where it applies, `Switch level`.
-- **After it:** the save, preview, GIF, palette, recolour, enemy tier, atlas, composite and upscale nodes take 48×48 sprites; set the size on Sprite Composite, and `cell_width` and `cell_height` to 48 on Atlas Split. Edit, Inpaint and the other equipment nodes, Idle Animation, Turnaround, Walk Cycle, Expression Sheet and the Head Sampler work at 32×32 and stop with an error. Image To Sprite Grid and the Structure and Shading guides shrink a 48×48 sprite to 32×32.
-- **Downsample nodes:** these are for enlarged pictures, and at their default `scale` of 4 they shrink a 48×48 sprite. Set `scale` to 1 on Grid Downsample to keep its size. Outline-Aware Box Downsample always shrinks (its lowest `scale` is 2), so leave it out.
+- **Models:** the Regular, Guidance and Turbo files in fp32, bf16 and fp8, with any Solstice text encoder and with LoRAs. ONNX files are fixed at 32×32, and heads, ControlNets and Nyx don't fit, so those stop with an error. The older 80M releases load too, but in a quick look `direct` gave them messy outlines and stray limbs; use the other two methods there. With Flare on, the node follows its `if_unsupported` choice.
+- **Metadata:** Pixel Art Save Image writes the size (`Size: 64x64`), `Method` and, where it applies, `Switch level`.
+- **After it:** the save, preview, GIF, palette, recolour, enemy tier, atlas, composite and upscale nodes take 48×48 and 64×64 sprites; set the size on Sprite Composite, and `cell_width` and `cell_height` on Atlas Split. Edit, Inpaint and the other equipment nodes, Idle Animation, Turnaround, Walk Cycle, Expression Sheet and the Head Sampler work at 32×32 and stop with an error. Image To Sprite Grid and the Structure and Shading guides shrink a larger sprite to 32×32.
+- **Downsample nodes:** these are for enlarged pictures, and at their default `scale` of 4 they shrink a 48×48 or 64×64 sprite. Set `scale` to 1 on Grid Downsample to keep its size. Outline-Aware Box Downsample always shrinks (its lowest `scale` is 2), so leave it out.
+
+### 64×64 sprites
+
+![Pixel Art 48 px Sampler at size 64 on the Regular model: a knight, an owl, a cottage and a crocodile as 32x32 sprites and as 64x64 sprites from direct, hires fix and partial first pass, shown at the same size](../images/64px-methods.png)
+
+- **Use `hires fix` or `partial first pass`, with the Regular model.** Leave `switch_level` at 0.6. They keep the 32×32 sprite's pose, draw 1 px outlines, and add detail. `partial first pass` costs no more model calls than an ordinary sprite.
+- **Turbo works too, with more faults.** Draw a few seeds and pick.
+- **`direct` fills more of the canvas but often adds parts,** such as a second staff.
+- **Mistakes in the 32×32 sprite carry over.** If it has a wrong or missing part, so will the 64×64 one. Find a good seed at 32×32 first, with Pixel Art Sampler at the same settings; `hires fix` starts from that same sprite.
+- **Small marks** can turn into checkered patches, and surfaces can look a little busy.
 
 ### How it works
 
-**Stretched positions.** The model learned on 32×32 sprites, which it reads as a 16×16 grid of tokens. A [rotary position encoding](https://arxiv.org/abs/2104.09864) tells it where each token sits, from 0 to 15. A 48×48 canvas has 24×24 tokens. If the count simply goes on to 23, the model sees distances it never saw in training, treats the canvas as more than one sprite, and draws the subject twice or more. This node spreads 0 to 15 over the 24 tokens instead, so opposite edges are as far apart as on a 32×32 sprite, and the model draws one subject with finer steps between pixels. It does the same on the model's 8×8 and 32×32 grids. The positions are passed in with each model call, so the loaded model isn't changed and other nodes draw the same sprites as before.
+**Stretched positions.** The model learned on 32×32 sprites, which it reads as a 16×16 grid of tokens. A [rotary position encoding](https://arxiv.org/abs/2104.09864) tells it where each token sits, from 0 to 15. A 48×48 canvas has 24×24 tokens. If the count simply goes on to 23, the model sees distances it never saw in training, treats the canvas as more than one sprite, and draws the subject twice or more. This node spreads 0 to 15 over the 24 tokens instead, so opposite edges are as far apart as on a 32×32 sprite, and the model draws one subject with finer steps between pixels. It does the same on the model's 8×8 and 32×32 grids, and at 64×64, where the canvas has 32×32 tokens. The positions are passed in with each model call, so the loaded model isn't changed and other nodes draw the same sprites as before.
 
-**Hires fix.** The 32×32 sprite settles the pose and the composition at the size the model knows. It is enlarged to 48×48: near-equal colours are merged, Scale3x draws it at 96×96, and each 2×2 block becomes one of its own colours. Then noise is added back up to `switch_level`, and the model removes it on the 48×48 canvas. What is still visible under the noise keeps the design; what the noise hides is drawn again with 48 px detail.
+**Hires fix.** The 32×32 sprite settles the pose and the composition at the size the model knows. It is enlarged to 48×48: near-equal colours are merged, Scale3x draws it at 96×96, and each 2×2 block becomes one of its own colours. 64×64 is exactly twice the size, so there Scale2x does it in one step. Then noise is added back up to `switch_level`, and the model removes it on the large canvas. What is still visible under the noise keeps the design; what the noise hides is drawn again with finer detail.
 
-**Partial first pass.** By noise level 0.6 the 32×32 sprite's design is mostly settled, so finishing it only to add noise back is wasted work. This method stops there, enlarges the model's current estimate of the clean sprite in the same way, and goes on at the same level on the 48×48 canvas.
+**Partial first pass.** By noise level 0.6 the 32×32 sprite's design is mostly settled, so finishing it only to add noise back is wasted work. This method stops there, enlarges the model's current estimate of the clean sprite in the same way, and goes on at the same level on the large canvas.
 
-**Why the noise is reshaped.** The unfinished sprite still holds its noise, and keeping it helps the 48×48 sprite follow the 32×32 one. Enlarging noise copies values into neighbouring pixels, though, and the model was trained on noise that is independent in every pixel. In our tests, copied noise left stray pixels and uneven lines. So each noise value is split over smaller cells that still add up to it, with fresh random differences between them, and the cells are regrouped into 48×48 pixels. The result is ordinary independent noise with the same coarse shape.
+**Why the noise is reshaped.** The unfinished sprite still holds its noise, and keeping it helps the larger sprite follow the 32×32 one. Enlarging noise copies values into neighbouring pixels, though, and the model was trained on noise that is independent in every pixel. In our tests, copied noise left stray pixels and uneven lines. So each noise value is split over smaller cells that still add up to it, with fresh random differences between them, and the cells are regrouped into the canvas's pixels (at 64×64 each value covers exactly 2×2 pixels, so nothing is regrouped). The result is ordinary independent noise with the same coarse shape.
 
-**What was tested.** 48×48, on a small set of common subjects (people, animals, objects, a vehicle, buildings) with two seeds each, looked over by one viewer. The Regular model drew the whole set with all three methods at 0.6, and part of it at other levels: `hires fix` from 0.3 to 0.8, `partial first pass` from 0.45 to 0.8. Turbo 20-step drew a smaller set. No canvas had a repeated subject. The faults seen were one cat with two tails (`direct`) and one sprite with stray pixels (`partial first pass`). The other current model files, T5Gemma-2b fp8 and two LoRAs were tried on one to three sprites each. Not tested: unusual subjects, crowded scenes and most LoRAs. 40×40, 56×56 and 64×64 had only a quick look, six subjects with one seed on Turbo 20-step: one subject per canvas, but the `direct` pickup truck at 56×56 had a third wheel. The [research page](https://github.com/thalismind/solstice-62m/tree/main/research/stretched-position-encoding) has the counts, and the methods we dropped.
+**What was tested at 48×48.** A small set of common subjects (people, animals, objects, a vehicle, buildings) with two seeds each, looked over by one viewer. The Regular model drew the whole set with all three methods at 0.6, and part of it at other levels: `hires fix` from 0.3 to 0.8, `partial first pass` from 0.45 to 0.8. Turbo 20-step drew a smaller set. No canvas had a repeated subject. The faults seen were one cat with two tails (`direct`) and one sprite with stray pixels (`partial first pass`). The other current model files, T5Gemma-2b fp8 and two LoRAs were tried on one to three sprites each. Not tested: unusual subjects, crowded scenes and most LoRAs. 40×40 and 56×56 had only a quick look, six subjects with one seed on Turbo 20-step: one subject per canvas, but the `direct` pickup truck at 56×56 had a third wheel. The [research page](https://github.com/thalismind/solstice-62m/tree/main/research/stretched-position-encoding) has the 48×48 counts, and the methods we dropped.
+
+**What was tested at 64×64.** 36 prompts (people, creatures, animals, objects, vehicles, buildings) with Prism 60M and `switch_level` 0.6. One viewer, an AI assistant, looked at one sprite per prompt for each method, with the names hidden and the order shuffled. A fault is a repeated subject, an extra part, stray pixels or an object that can't be read:
+
+| Sprites with a fault, of 36 | `direct` | `hires fix` | `partial first pass` |
+|---|---:|---:|---:|
+| Regular | 9 | 0 | 1 |
+| Turbo 20-step | 9 | 4 | 2 |
+
+A wrong detail carried over from the 32×32 sprite isn't one of these faults. Not tested at 64×64: quality with LoRAs, the other text encoders and other model files.
 
 **Sources.** None of these ideas is new:
 
@@ -454,7 +473,7 @@ A 48×48 call handles 2.25 times the pixels of a 32×32 one.
 - **Hires fix** (used): AUTOMATIC1111's Stable Diffusion web UI, [first commit](https://github.com/AUTOMATIC1111/stable-diffusion-webui/commit/6d7ca54a1a9f448419acb31a54c5e28f3e4bcc4c) and [description](https://github.com/AUTOMATIC1111/stable-diffusion-webui/wiki/Features#hires-fix). Restarting from a noised picture is related to [SDEdit](https://arxiv.org/abs/2108.01073) by Chenlin Meng and others, 2021.
 - **Partial first pass** (used): ComfyUI's [two-pass workflow](https://comfyanonymous.github.io/ComfyUI_examples/2_pass_txt2img/), in the form where one `KSamplerAdvanced` [returns its leftover noise](https://github.com/comfyanonymous/ComfyUI/blob/master/nodes.py) and a second carries on. This node resumes at the same noise level. The same level hides less of a larger picture; equation 23 of [Scaling Rectified Flow Transformers for High-Resolution Image Synthesis](https://arxiv.org/abs/2403.03206) by Patrick Esser and others, 2024, gives the matching level (related, not used here: in our tests it made little difference).
 - **Reshaped noise** (related, the same construction as equation 2): Pascal Chang, Jingwei Tang, Markus Gross and Vinicius C. Azevedo, [How I Warped Your Noise: a Temporally-Correlated Noise Prior for Diffusion Models](https://arxiv.org/abs/2504.03072), ICLR 2024.
-- **Scale3x** (used): the Scale2x project, [algorithm](https://www.scale2x.it/algorithm). The colour merge before it and the reduction to 48×48 after it are this pack's own.
+- **Scale2x and Scale3x** (used): the Scale2x project, [algorithm](https://www.scale2x.it/algorithm). The colour merge before them and the reduction to 48×48 after Scale3x are this pack's own.
 
 ## Upscale
 

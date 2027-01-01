@@ -2,9 +2,11 @@
 
     PYTHONPATH=path/to/ComfyUI:. python scripts/large_example.py                               # the JSON files
     PYTHONPATH=path/to/ComfyUI:. python scripts/large_example.py --server http://127.0.0.1:8188   # and the pictures
+    PYTHONPATH=path/to/ComfyUI:. python scripts/large_example.py --server http://127.0.0.1:8188 --size 64  # only the 64 px picture
 
 The server needs this pack. The example PNG shows the 32 px sprite and the three 48 px ones, each enlarged to 384x384 by
-a whole number. images/48px-methods.png shows the same four for more subjects.
+a whole number. images/48px-methods.png shows the same four for more subjects, and
+images/64px-methods.png shows them at 64 px on the Regular model.
 """
 
 import argparse
@@ -18,7 +20,13 @@ PROMPT = "knight in silver armour with a red cape, holding a sword and a round b
 COMPARED = ((PROMPT, SEED), ("orange tabby cat sitting, front view", 42),
             ("small stone cottage with a red tiled roof and a chimney, front view", 42),
             ("red pickup truck, side view, facing right", 42))
-COLUMNS = ("32x32", "direct, 48x48", "hires fix, 48x48", "partial first pass, 48x48")
+# From the 48 px research page's prompts and seeds
+COMPARED_64 = (("knight in silver plate armour with a red cape, holding a steel sword pointing up and a blue round shield, "
+                "standing, front view, facing the viewer", 31001),
+               ("grey owl with yellow eyes perched on a brown branch, front view, facing the viewer", 31061),
+               ("small stone cottage with a red tiled roof, a wooden door and a chimney, front view", 31131),
+               ("long green crocodile with a long tail and open jaws, side view, facing right", 31141))
+COLUMNS = ("32x32", "direct, {0}x{0}", "hires fix, {0}x{0}", "partial first pass, {0}x{0}")
 NOTE = """# Draw a 48x48 sprite
 
 **Pixel Art 48 px Sampler** draws 48x48 sprites with the normal 32 px Solstice model. No extra files are needed. This workflow draws one 32x32 sprite and three 48x48 ones from the same prompt and seed.
@@ -34,16 +42,18 @@ NOTE = """# Draw a 48x48 sprite
 """
 
 
-def api_prompt(prompt=PROMPT, seed=SEED, prefix=NAME):
+def api_prompt(prompt=PROMPT, seed=SEED, prefix=NAME, size=48, student=None):
     def save(node, name):
         return {"class_type": "PixelArtSaveImage", "inputs": {
             "images": [node, 0], "filename_prefix": f"{prefix}/{name}", "a1111_metadata": True}}
 
     api = {**drawn(prompt, seed), "6": save("5", "32px")}
+    if student:
+        api["1"]["inputs"]["student"] = student
     for n, method in enumerate(("direct", "hires fix", "partial first pass")):
         node = str(7 + 2 * n)
         api[node] = {"class_type": "PixelArtLargeSampler", "inputs": {
-            "model": ["1", 0], "conditioning": ["4", 0], "method": method, "size": 48, "switch_level": 0.6, "seed": seed,
+            "model": ["1", 0], "conditioning": ["4", 0], "method": method, "size": size, "switch_level": 0.6, "seed": seed,
             "steps": 0, "guidance": 4.0, "preview_every": 0, "batch_size": 1}}
         if method == "hires fix":
             api[node]["inputs"]["image"] = ["5", 0]
@@ -84,14 +94,33 @@ def row(server, api):
     return out
 
 
+def sheet(rows, size, path):
+    from PIL import Image, ImageDraw, ImageFont
+
+    head = 56
+    out = Image.new("RGBA", (4 * TILE, head + TILE * len(rows)), (196, 196, 200, 255))
+    draw, font = ImageDraw.Draw(out), ImageFont.load_default(26)
+    for x, name in enumerate(COLUMNS):
+        draw.text((TILE * x + TILE // 2, head // 2), name.format(size), (20, 20, 24), font, "mm")
+    for y, image in enumerate(rows):
+        out.alpha_composite(image, (0, head + TILE * y))
+    out.convert("RGB").save(path, optimize=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--server", help="a running ComfyUI with this pack; also draws the pictures")
+    ap.add_argument("--size", type=int, choices=(48, 64), default=48, help="64: draw only images/64px-methods.png")
     a = ap.parse_args()
+    if a.size == 64:
+        if not a.server:
+            ap.error("--size 64 draws a picture, so it needs --server")
+        rows = [row(a.server.rstrip("/"), api_prompt(*subject, size=64, student="teacher")) for subject in COMPARED_64]
+        sheet(rows, 64, ROOT / "images" / "64px-methods.png")
+        return
     from comfy.cli_args import args
 
     args.cpu = True
-    from PIL import Image, ImageDraw, ImageFont
     from PIL.PngImagePlugin import PngInfo
 
     api = api_prompt()
@@ -105,14 +134,7 @@ def main():
         info.add_text("prompt", json.dumps(api))
         info.add_text("workflow", json.dumps(graph))
         rows[0].save(EXAMPLES / f"{NAME}.png", pnginfo=info, optimize=True)  # the first subject is the example
-        head = 56
-        sheet = Image.new("RGBA", (4 * TILE, head + TILE * len(rows)), (196, 196, 200, 255))
-        draw, font = ImageDraw.Draw(sheet), ImageFont.load_default(26)
-        for x, name in enumerate(COLUMNS):
-            draw.text((TILE * x + TILE // 2, head // 2), name, (20, 20, 24), font, "mm")
-        for y, image in enumerate(rows):
-            sheet.alpha_composite(image, (0, head + TILE * y))
-        sheet.convert("RGB").save(ROOT / "images" / "48px-methods.png", optimize=True)
+        sheet(rows, 48, ROOT / "images" / "48px-methods.png")
     print(f"wrote {NAME}", flush=True)
 
 

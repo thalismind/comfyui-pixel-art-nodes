@@ -1,4 +1,4 @@
-"""Pixel Art 48 px Sampler: sprites on a 48x48 canvas from the released 32 px model, without new weights.
+"""Pixel Art 48 px Sampler: sprites on a 48x48 or 64x64 canvas from the released 32 px model, without new weights.
 
 The model runs once per evaluation on the whole canvas, with its position encoding stretched: the positions of the
 32 px grid (0 to 15 for its 16x16 tokens) are spread over the larger grid, so the model still sees one canvas-sized
@@ -24,7 +24,7 @@ from . import guides as gd
 from .heads import merge_near, to_u8
 from .sampling import native, sample
 from .to_sprite import source_sprite
-from .upscale import CLEAR, scale3x
+from .upscale import CLEAR, scale2x, scale3x
 
 DIRECT, HIRES, PARTIAL = METHODS = ("direct", "hires fix", "partial first pass")
 MIN_SIZE, MAX_SIZE, SIZE_STEP = 36, 64, 4  # the model halves the canvas twice
@@ -38,14 +38,15 @@ def noise(seeds, size, device):
 
 def enlarge(sprite, size):
     """RGBA uint8 [32, 32, 4] -> [size, size, 4] without new colours. Colours closer than 24 levels are merged first, so
-    that Scale3x finds equal neighbours; it draws the sprite at 96 px, and each output pixel takes the colour in its
-    block nearest the block's mean. A pixel is opaque when at least half of its block is."""
+    that Scale2x and Scale3x find equal neighbours. 64 px is exactly twice 32, so Scale2x gives the result. For the other
+    sizes Scale3x draws the sprite at 96 px, and each output pixel takes the colour in its block nearest the block's
+    mean. A pixel is opaque when at least half of its block is."""
     a = np.where(sprite[..., 3:] > 0, sprite, 0)
     a = merge_near(a, np.nextafter(24, 0)).astype(np.int32)
     codes = np.where(a[..., 3] > 0, (a[..., 0] << 16) | (a[..., 1] << 8) | a[..., 2], CLEAR)[None]
-    big = scale3x(np, codes, [codes])[0][0]
-    grid = lcm(96, size)
-    big, q = big.repeat(grid // 96, 0).repeat(grid // 96, 1), grid // size
+    big = (scale2x if size == 64 else scale3x)(np, codes, [codes])[0][0]
+    grid = lcm(len(big), size)
+    big, q = big.repeat(grid // len(big), 0).repeat(grid // len(big), 1), grid // size
     block = big.reshape(size, q, size, q).swapaxes(1, 2).reshape(size, size, q * q)
     solid = block != CLEAR
     rgb = np.stack([(block >> 16) & 255, (block >> 8) & 255, block & 255], -1).astype(float)
@@ -116,7 +117,9 @@ def draw(backend, condition, uncondition, seeds, method=DIRECT, size=48, level=0
     x = run(noise(seeds, 32, backend.device), 1.0, level, first, state=state)
     left = (x - (1 - level) * state["x0"]) / level  # the noise still in the unfinished sprite
     start = (1 - level) * enlarged(to_u8(state["x0"]), size, backend.device) + level * spread_noise(left, size, seeds)
-    sc = F.interpolate(state["x0"], size=(size, size), mode="nearest-exact") if backend.self_cond else None
+    # At 64 px the canvas starts without an estimate, as in the tests that settled its defaults.
+    hand_over = backend.self_cond and size != 64
+    sc = F.interpolate(state["x0"], size=(size, size), mode="nearest-exact") if hand_over else None
     return canvas(start, level, second, {"sc": sc})
 
 
@@ -137,12 +140,13 @@ class LargeSampler:
     FUNCTION = "generate"
     RETURN_TYPES = ("IMAGE", "MASK")
     RETURN_NAMES = ("rgba", "transparency")
-    SEARCH_ALIASES = ["48x48", "large sprite", "hires fix", "highres fix", "bigger sprite"]
+    SEARCH_ALIASES = ["48x48", "64x64", "64 px", "large sprite", "hires fix", "highres fix", "bigger sprite"]
     DESCRIPTION = (
-        "Draw 48x48 sprites with the 32 px Solstice 62M model, without extra weights. direct: draws on the 48x48 canvas "
-        "from noise. hires fix: draws the 32 px sprite (or takes yours from the image input), enlarges it, and "
-        "redraws the detail at 48x48 with the same pose. partial first pass: stops the 32 px sprite partway and "
-        "finishes it at 48x48, which costs less than hires fix. LoRAs, batches and the fp32, bf16 and fp8 safetensors work."
+        "Draw 48x48 or 64x64 sprites (size) with the 32 px Solstice 62M model, without extra weights. direct: draws on "
+        "the large canvas from noise. hires fix: draws the 32 px sprite (or takes yours from the image input), enlarges "
+        "it, and redraws the detail at the large size with the same pose. partial first pass: stops the 32 px sprite "
+        "partway and finishes it at the large size, which costs less than hires fix. At 64, use hires fix or partial first "
+        "pass, best with the Regular model. LoRAs, batches and the fp32, bf16 and fp8 safetensors work."
     )
 
     @classmethod
@@ -162,17 +166,17 @@ class LargeSampler:
                     "hires fix, for fewer model calls."}),
                 "size": ("INT", {
                     "default": 48, "min": MIN_SIZE, "max": MAX_SIZE, "step": SIZE_STEP,
-                    "tooltip": "Canvas width and height. 48 is the tested size; the others are untested. The model "
-                    "needs a multiple of 4."}),
+                    "tooltip": "Canvas width and height: 48 or 64. At 64 choose hires fix or partial first pass; direct "
+                    "often adds parts there. Other multiples of 4 run, but are hardly tested."}),
                 "switch_level": ("FLOAT", {
                     "default": 0.6, "min": 0.05, "max": 0.95, "step": 0.05,
                     "tooltip": "hires fix and partial first pass only; direct ignores it. The noise level (1 = pure noise) "
-                    "at which the 48x48 canvas takes over. Lower stays closer to the 32 px sprite, higher redraws "
+                    "at which the large canvas takes over. Lower stays closer to the 32 px sprite, higher redraws "
                     "more."}),
                 "seed": req["seed"],
                 "steps": ("INT", {**req["steps"][1], "tooltip": "Steps of a whole draw; 0 uses the checkpoint "
-                                  "default. The 48x48 part of hires fix and partial first pass takes switch_level of "
-                                  "them."}),
+                                  "default. The large canvas's part of hires fix and partial first pass takes "
+                                  "switch_level of them."}),
                 "guidance": req["guidance"],
                 "preview_every": req["preview_every"],
             },

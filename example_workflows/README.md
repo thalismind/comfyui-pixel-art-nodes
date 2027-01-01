@@ -305,6 +305,7 @@ VRAM is each workflow's measured peak GPU memory as shipped: the ComfyUI process
 
 - **Chain:** the Sampler draws "knight in silver armour with a red cape, holding a sword and a round blue shield, standing, front view" (seed 42) at 32×32 on the Turbo 20-step model, and three **Pixel Art 48 px Sampler** nodes draw it at 48×48 from the same prompt and seed, one per method. The hires fix node takes the Sampler's sprite on its `image` input. The image shows all four at the same size, 12× and 8× nearest.
 - **What to look for:** `direct` draws a different knight: taller, with a straight sword, a gold crossguard and a wider cape. `hires fix` and `partial first pass` keep the 32×32 knight's stance, tilted sword and shield, with a finer outline, a fuller red collar and smaller shading steps.
+- **64×64:** set `size` to 64 on the hires fix or partial first pass node, and choose the Regular model in Pixel Art Model for the fewest faults.
 - **Your own sprites:** set `method` to `hires fix`, connect Load Image to `image` and its `MASK` to `mask`, and describe the sprite in the prompt.
 - More subjects, settings, how it works and sources: [docs/nodes.md#48-px-sprites](../docs/nodes.md#48-px-sprites). The example image is this workflow's output through ComfyUI on the CPU.
 
