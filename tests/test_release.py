@@ -12,6 +12,9 @@ CORE_NODES = {
     "SaveImage": ({"images": ("IMAGE",)}, ()),
     "PreviewImage": ({"images": ("IMAGE",)}, ()),
     "LoadImage": ({"image": ("STRING",)}, ("IMAGE", "MASK")),
+    "SolidMask": ({"value": ("FLOAT",), "width": ("INT",), "height": ("INT",)}, ("MASK",)),
+    "MaskComposite": ({"destination": ("MASK",), "source": ("MASK",), "x": ("INT",), "y": ("INT",), "operation": ("COMBO",)},
+                      ("MASK",)),
 }
 
 

@@ -17,7 +17,7 @@ import torch
 from safetensors import safe_open
 from torch import nn
 
-from .control_maps import KINDS
+from .control_maps import KINDS, held
 from .solstice import sinusoidal
 
 FORMAT = "solstice-controlnet-v1"
@@ -25,28 +25,36 @@ FORMAT = "solstice-controlnet-v1"
 COPIED = ("time_mlp", "pool_mlp", "pool_norm", "text_norm", "text_proj_outer", "stem_conv", "stem_blocks", "down_32",
           "ada_shared_outer", "outer_encoder", "down_16")
 SUPPORTED = "Pixel Art Sampler, Item Set Sampler, Edit, Inpaint and NPC Crowd"
+INPAINT_CHANNELS = 5
 
 
 @dataclass(frozen=True, eq=False)  # compared by identity: the map is a tensor
 class ControlNet:
-    """One applied net: its file, its strength and its map [1 or B, 3, 32, 32] in 0..1."""
+    """One applied net: its file, its strength and its map [1 or B, channels, 32, 32] in 0..1."""
 
     path: Path
     strength: float
     map: torch.Tensor
 
 
+def keep_rest(controls):
+    """The sampler hook of an inpaint net, which keeps every pixel outside its area, or None without one."""
+    found = [c for c in controls if c.map.shape[1] == INPAINT_CHANNELS]
+    return held(found[-1].map) if found else None
+
+
 class Branch(nn.Module):
     """forward(map, model inputs) -> the 32x32, 16x16 and 8x8 features to add to the model."""
 
-    def __init__(self, model):
+    def __init__(self, model, channels=3, hidden=32):
+        """channels: of the map. hidden: of the small network that reads it."""
         super().__init__()
         for name in COPIED:
             if hasattr(model, name):
                 setattr(self, name, copy.deepcopy(getattr(model, name)))
         stem, outer, core = self.stem_conv.out_channels, model.outer_dim, model.core_dim
         self.rope = copy.deepcopy(model.rope_16)
-        self.read_map = nn.Sequential(nn.Conv2d(3, 32, 3, padding=1), nn.SiLU(), nn.Conv2d(32, stem, 1))
+        self.read_map = nn.Sequential(nn.Conv2d(channels, hidden, 3, padding=1), nn.SiLU(), nn.Conv2d(hidden, stem, 1))
         self.link_32, self.link_16, self.link_8 = (nn.Conv2d(n, n, 1) for n in (stem, outer, core))
 
     def forward(self, control, x, t, pool, tokens, mask, sc=None):
@@ -102,7 +110,8 @@ def load_branch(model, path):
     """The trained branch for `model`, on the CPU."""
     with safe_open(str(path), framework="pt") as f:
         state = {k: f.get_tensor(k) for k in f.keys()}
-    branch = Branch(model)
+    hidden, channels = state["read_map.0.weight"].shape[:2] if "read_map.0.weight" in state else (32, 3)
+    branch = Branch(model, channels, hidden)
     try:
         branch.load_state_dict(state)
     except RuntimeError as e:

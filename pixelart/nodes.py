@@ -9,7 +9,7 @@ from PIL import Image
 from .backend import BF16_WARNING, Graph, Native
 from .blend import blend as blend_conditions
 from .clip import ClipEncode, ClipLoader
-from .controlnet import SUPPORTED
+from .controlnet import SUPPORTED, keep_rest
 from . import flare as fl
 from .flare import FlareOptions
 from .sampling import NATIVE, native, native_solver, sample, sampler_names, scheduler_names
@@ -298,8 +298,9 @@ def _backend(model, device, core_loops, cuda_graph):
     return model.loaded[key]
 
 
-def _checked_backend(model, core_loops, cuda_graph, controlnet=False):
-    """controlnet: the calling node draws whole 32x32 sprites, so a ControlNet's map means the same there."""
+def _checked_backend(model, core_loops, cuda_graph, controlnet=False, inpaint=False):
+    """controlnet: the calling node draws whole 32x32 sprites, so a ControlNet's map means the same there.
+    inpaint: it also keeps the pixels an inpaint ControlNet must not change."""
     from comfy import model_management as mm
 
     if model.controls and not controlnet:
@@ -307,6 +308,9 @@ def _checked_backend(model, core_loops, cuda_graph, controlnet=False):
             f"This node does not draw with a ControlNet; {SUPPORTED} do. Connect it to the model from before Pixel Art "
             "ControlNet."
         )
+    if not inpaint and keep_rest(model.controls):
+        raise ValueError("An inpaint ControlNet works in Pixel Art Sampler only. Connect this node to the model from before "
+                         "Pixel Art ControlNet.")
 
     if core_loops and model.family != "Solstice":
         raise ValueError("core_loops applies to Solstice checkpoints; set it to 0 for Nyx")
@@ -489,7 +493,8 @@ class Sampler:
             if guidance != 4.0:
                 raise ValueError("BNS/fitted needs guidance 4")
             regular.check_graph(model, conditioning, core_loops, cuda_graph, guides, palette)
-        backend = _checked_backend(model, core_loops, cuda_graph, controlnet=True)
+        backend = _checked_backend(model, core_loops, cuda_graph, controlnet=True, inpaint=True)
+        keep = keep_rest(model.controls)
         steps = steps or backend.steps
         progress = _progress(model.family, steps, preview_every, 256)
         cond, uncond = (
@@ -520,11 +525,12 @@ class Sampler:
             shape=(frames, 4, 32, 32),
             init=init,
             batch_seeds=batch_size > 1,
-            x0_hook=gd.x0_hook(guides, pal.guide(palette)),
+            x0_hook=gd.x0_hook(guides, pal.guide(palette), keep),
             autoguide=autoguide_call(guides, model, backend),
             shift=shift,
         )
-        image = rgba(pal.snap(x, palette), model.family).float() / 255
+        x = pal.snap(x, palette)
+        image = rgba(x if keep is None else keep(x, 0), model.family).float() / 255
         return image, 1 - image[..., 3]
 
 

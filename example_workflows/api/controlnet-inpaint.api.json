@@ -1,0 +1,162 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "d62-1224",
+      "weight": "safetensors",
+      "student": "student-20-step"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice Prism 60M",
+      "allow_download": true
+    }
+  },
+  "4": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "knight in silver armour, front view"
+    }
+  },
+  "5": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "4",
+        0
+      ],
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 0
+    }
+  },
+  "6": {
+    "class_type": "PixelArtControlNetMap",
+    "inputs": {
+      "source": [
+        "5",
+        0
+      ],
+      "kind": "inpaint",
+      "edit_mask": [
+        "15",
+        0
+      ]
+    }
+  },
+  "7": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "6",
+        0
+      ],
+      "filename_prefix": "controlnet-inpaint/map"
+    }
+  },
+  "8": {
+    "class_type": "PixelArtControlNet",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "control_net": "inpaint.safetensors",
+      "map": [
+        "6",
+        0
+      ],
+      "strength": 0.6
+    }
+  },
+  "9": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "knight in silver armour wearing a golden crown, front view"
+    }
+  },
+  "10": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "8",
+        0
+      ],
+      "conditioning": [
+        "9",
+        0
+      ],
+      "seed": 1,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 0,
+      "batch_size": 4
+    }
+  },
+  "11": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "10",
+        0
+      ],
+      "filename_prefix": "controlnet-inpaint/sprite"
+    }
+  },
+  "13": {
+    "class_type": "SolidMask",
+    "inputs": {
+      "value": 0.0,
+      "width": 32,
+      "height": 32
+    }
+  },
+  "14": {
+    "class_type": "SolidMask",
+    "inputs": {
+      "value": 1.0,
+      "width": 32,
+      "height": 13
+    }
+  },
+  "15": {
+    "class_type": "MaskComposite",
+    "inputs": {
+      "destination": [
+        "13",
+        0
+      ],
+      "source": [
+        "14",
+        0
+      ],
+      "x": 0,
+      "y": 0,
+      "operation": "add"
+    }
+  }
+}

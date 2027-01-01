@@ -1,5 +1,5 @@
 """Compare the ControlNet nodes with the Solstice repository's own draw_controlnet.py: same source, prompt, seeds and
-strength, for all five nets, on Turbo and on Regular. Put a ComfyUI checkout on PYTHONPATH.
+strength, for all seven nets, on Turbo and on Regular. Inpaint redraws --box; palette takes the source's own main colours. Put a ComfyUI checkout on PYTHONPATH.
 
     PYTHONPATH=path/to/ComfyUI:. python scripts/check_controlnet.py --solstice path/to/solstice-62m \
         --nets path/to/solstice-62m-controlnet --source sprite.png --prompt "ship made of pink flowers, side view" \
@@ -19,7 +19,7 @@ import numpy as np
 import torch
 from PIL import Image
 
-STRENGTHS = {"edge": 0.6, "depth": 0.6, "segmentation": 1.2, "scribble": 1.2, "pose": 1.0}
+STRENGTHS = {"inpaint": 0.6, "edge": 0.6, "depth": 0.6, "segmentation": 1.2, "scribble": 1.2, "pose": 1.0, "palette": 1.2}
 
 
 def main():
@@ -29,6 +29,7 @@ def main():
     p.add_argument("--source", type=Path, required=True)
     p.add_argument("--prompt", required=True)
     p.add_argument("--checkpoints", type=Path, nargs="+", required=True)
+    p.add_argument("--box", type=int, nargs=4, default=(0, 0, 32, 13), help="inpaint's area: left, top, right, bottom")
     p.add_argument("--map-models", type=Path)
     p.add_argument("--encoder", default="Solstice Prism 60M")
     p.add_argument("--seeds", type=int, default=4)
@@ -39,7 +40,7 @@ def main():
 
     args.cpu = a.cpu
     from pixelart.clip import ClipEncode, ClipLoader
-    from pixelart.control_maps import MODELS, _pil
+    from pixelart.control_maps import MODELS, _pil, check_map
     from pixelart.controlnet_nodes import ControlNetApply, ControlNetMap
     from pixelart.nodes import Sampler, Spec, free_loaded
 
@@ -47,6 +48,7 @@ def main():
     import controlnet as C
     import draw_controlnet as D
     import estimate as E
+    import maps as M
     from transformers import AutoImageProcessor
 
     # The Solstice repository doesn't install torchvision, so its depth maps, and the nets, come from the Pillow processor. With
@@ -79,24 +81,34 @@ def main():
         def encode_many(self, prompts):
             return [tuple(x.to(device) for x in c) for c in condition[1:]]
 
+    area = torch.zeros(1, 1, 32, 32, device=device)
+    left, top, right, bottom = a.box
+    area[..., top:bottom, left:right] = 1
+
+    def upstream(kind):
+        with torch.inference_mode():
+            if kind == "inpaint":
+                return M.inpaint(source, area)
+            if kind == "palette":
+                return M.palette(*M.colours_of(source, torch.tensor([16])))
+            return D.map_of(kind, image, source)
+
     maps = {}
     for kind in STRENGTHS:
-        (maps[kind],) = ControlNetMap().build(pixels, kind, map_model=local.get(kind, ""))
-        with torch.inference_mode():
-            want = D.map_of(kind, image, source).cpu()
-        gap = (maps[kind].permute(0, 3, 1, 2) - want).abs()
+        more = {"edit_mask": area[0].cpu()} if kind == "inpaint" else {}
+        (maps[kind],) = ControlNetMap().build(pixels, kind, map_model=local.get(kind, ""), **more)
+        gap = (check_map(kind, maps[kind]) - upstream(kind).cpu()).abs()
         print(f"map {kind:13s} largest difference {255 * float(gap.max()):.2f} of 255, {int((gap > 1e-6).any(1).sum())} pixels differ")
     for path in a.checkpoints:
         spec = Spec("Solstice", path)
         condition = ClipEncode().encode(spec, clip, a.prompt)[0]
         backend = D.G.TorchBackend(str(path), device)
         print(f"{path.stem}: {backend.steps} steps, {backend.sampler}")
-        rows = [torch.cat([pixels, *[torch.cat([m, torch.ones_like(m[..., :1])], -1) for m in maps.values()]])]
+        rows = [torch.cat([pixels, *[torch.cat([m, torch.ones_like(m[..., :4 - m.shape[-1]])], -1) for m in maps.values()]])]
         for kind, strength in STRENGTHS.items():
             control = C.load(backend.model, a.nets / f"{kind}.safetensors")
-            with torch.inference_mode():
-                want = D.map_of(kind, image, source)
-            drawn = D.compare(backend, Encoder(), control, a.prompt, source, want, a.seeds, 0, strength=strength)
+            more = {"area": area} if kind == "inpaint" else {}
+            drawn = D.compare(backend, Encoder(), control, a.prompt, source, upstream(kind), a.seeds, 0, strength=strength, **more)
             control.remove()
             with patch("folder_paths.get_full_path_or_raise", side_effect=lambda _, name: str(a.nets / name)):
                 (model,) = ControlNetApply().apply(spec, f"{kind}.safetensors", maps[kind], strength)

@@ -65,7 +65,7 @@ def thumb_content(name):
         return grid(panels(image, 4), 2)
     if name in ("recolour", "retexture"):  # source and first result, for the drawn sprite and the input picture
         return image.crop((0, 0, 64, 64))
-    if name == "controlnet":
+    if name in ("controlnet", "controlnet-inpaint"):
         return grid(panels(image, 6)[:4], 2)  # the source, its map and two results
     if name == "seasons-gradient":
         return grid(panels(image, 8), 4)

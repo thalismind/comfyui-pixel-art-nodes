@@ -26,11 +26,13 @@ from pixelart.guides import Autoguide  # noqa: E402
 from pixelart.nodes import (  # noqa: E402
     Adapter, Edit, GridSampler, Outpaint, Sampler, Spec, TilesetSampler, _checked_backend, autoguide_call,
 )
+from pixelart.palette import PRESETS, Palette, parse_hex  # noqa: E402
 from pixelart.solstice import SolsticeGenerator  # noqa: E402
 from test_heads import TINY, randomize  # noqa: E402
 
 DATA = Path(__file__).with_name("data") / "controlnet_tiny.npz"
 BASE = {"format_version": cn.FORMAT, "kind": "edge", "base": "d62-1224 teacher"}
+PICO = Palette(parse_hex(PRESETS["PICO-8"]))
 
 
 def text(rows=1, seed=0):
@@ -201,6 +203,42 @@ class NodeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Heads do not draw with a ControlNet"):
             head_backend(spec)
 
+    def inpaint(self, source, mask, strength=0.6, model="turbo"):
+        (area,) = ControlNetMap().build(source, "inpaint", edit_mask=mask)
+        net = self.net("inpaint.safetensors", self.wide(5, 32), kind="inpaint")
+        return self.apply(model, net, area, strength)
+
+    def wide(self, channels, hidden):
+        """A branch for a map with this many channels."""
+        return randomize(cn.Branch(SolsticeGenerator(**TINY, guidance=True), channels, hidden), 5).state_dict()
+
+    def test_inpaint_keeps_the_rest(self):
+        """Every pixel outside the area is the source's own, on both models, in batches and with a palette."""
+        source, mask = sprite(), torch.zeros(1, 32, 32)
+        mask[:, 4:14, 6:24] = 1
+        for name in self.specs:
+            for more in ({}, {"batch_size": 2}, {"palette": PICO}):
+                with self.subTest(name, **{k: True for k in more}):
+                    plain, drawn = self.draw(self.specs[name], **more), self.draw(self.inpaint(source, mask, model=name), **more)
+                    for one in drawn:
+                        torch.testing.assert_close(one[mask[0] == 0], source[0][mask[0] == 0], rtol=0, atol=0.51 / 255)  # 8-bit rounding
+                    self.assertFalse(torch.equal(drawn[:, 4:14, 6:24], plain[:, 4:14, 6:24]))
+        weak, strong = (self.draw(self.inpaint(source, mask, s)) for s in (0.6, 2.0))
+        self.assertFalse(torch.equal(weak, strong))
+
+    def test_inpaint_works_in_the_sampler_only(self):
+        mask = torch.ones(1, 32, 32)
+        spec = self.inpaint(sprite(), mask)
+        with self.assertRaisesRegex(ValueError, "Pixel Art Sampler only"):
+            Inpaint().inpaint(spec, CONDITION, sprite(), edit_mask=mask, resample=0, strength=1.0, keep_silhouette=False, seed=1,
+                              steps=0, guidance=4.0, preview_every=0)
+
+    def test_palette_net(self):
+        (colours,) = ControlNetMap().build(kind="palette", palette=PICO)
+        net = self.net("palette.safetensors", self.wide(125, 128), kind="palette")
+        drawn = self.draw(self.apply(net=net, map=colours, strength=1.2))
+        self.assertFalse(torch.equal(drawn, self.draw(self.specs["turbo"])))
+
     def test_wrong_files(self):
         short = {k: v for k, v in self.branch.items() if k != "link_8.weight"}
         wide = {**self.branch, "link_8.weight": torch.zeros(64, 64, 1, 1)}
@@ -232,7 +270,7 @@ class MapTests(unittest.TestCase):
 
     def test_only_its_own_kind(self):
         """Each net takes its own kind of map, also after a trip through an 8-bit PNG, and refuses the others."""
-        for kind in cm.KINDS:
+        for kind in self.maps:
             for given, image in self.maps.items():
                 with self.subTest(net=kind, map=given):
                     if kind == given:
@@ -243,6 +281,39 @@ class MapTests(unittest.TestCase):
                             cm.check_map(kind, image)
             with self.assertRaisesRegex(ValueError, f"isn't an? {kind} map"):
                 cm.check_map(kind, torch.zeros(1, 32, 32, 3))
+
+    def test_inpaint_and_palette_maps(self):
+        """Both come back exactly, also through an 8-bit RGBA PNG, and neither is taken for another kind."""
+        source, mask = sprite(), torch.zeros(1, 32, 32)
+        source[0, 20, 10, :3] = torch.tensor([1.0, 0.0, 1.0])  # a magenta pixel of the sprite itself
+        mask[:, 4:14, 6:24] = 1
+        (erased,) = ControlNetMap().build(source, "inpaint", edit_mask=mask)
+        keep = 1 - mask
+        want = torch.cat([source[..., :3] * source[..., 3:] * keep[..., None], (source[..., 3] * keep)[..., None], mask[..., None]], -1)
+        (colours,) = ControlNetMap().build(source, "palette")
+        for cut in (lambda x: x, lambda x: (x * 255).to(torch.uint8).float() / 255):
+            torch.testing.assert_close(cm.check_map("inpaint", cut(erased)).permute(0, 2, 3, 1), want, rtol=0, atol=1.01 / 255)
+            grid = cm.check_map("palette", cut(colours))
+            self.assertEqual(tuple(grid.shape), (1, 125, 32, 32))
+            torch.testing.assert_close(grid, cm.check_map("palette", colours), rtol=0, atol=0.02)
+        for kind, wrong in (("inpaint", source), ("inpaint", colours), ("inpaint", self.maps["edge"]), ("palette", erased),
+                            ("palette", self.maps["edge"]), ("palette", torch.zeros(1, 32, 32, 4))):
+            with self.subTest(kind), self.assertRaisesRegex(ValueError, f"isn't an? {kind} map"):
+                cm.check_map(kind, wrong)
+
+    def test_inpaint_and_palette_inputs(self):
+        mask, few = torch.ones(1, 32, 32), Palette(parse_hex("#000000, #ffffff"))
+        for message, kw in (
+            ("needs edit_mask", dict(source=sprite(), kind="inpaint")),
+            ("marks nothing", dict(source=sprite(), kind="inpaint", edit_mask=mask * 0)),
+            ("edit_mask is for the inpaint map", dict(source=sprite(), kind="edge", edit_mask=mask)),
+            ("The palette input is for", dict(source=sprite(), kind="edge", palette=few)),
+            ("4 to 16 colours, not 2", dict(kind="palette", palette=few)),
+            ("or connect a palette", dict(kind="palette")),
+            ("Connect the sprite", dict(kind="edge")),
+        ):
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                ControlNetMap().build(**kw)
 
     def test_wrong_shapes(self):
         for shape in ((1, 64, 64, 3), (1, 32, 32, 4), (32, 32, 3)):

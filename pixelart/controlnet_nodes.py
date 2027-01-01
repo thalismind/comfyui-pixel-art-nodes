@@ -7,6 +7,7 @@ import torch
 
 from . import control_maps as cm
 from . import controlnet as cn
+from .equip_nodes import _edit_mask
 from .guides import model_space
 from .to_sprite import source_sprite
 
@@ -20,7 +21,8 @@ class ControlNetMap:
     RETURN_NAMES = ("map",)
     DESCRIPTION = (
         "Make the map a Solstice ControlNet follows from a finished sprite: its edges, a depth map, its parts "
-        "(segmentation), a scribble or a stick figure (pose). Connect it to Pixel Art ControlNet. edge and scribble are "
+        "(segmentation), a scribble or a stick figure (pose). inpaint takes the sprite and the area to redraw (edit_mask), "
+        "palette takes colours. Connect it to Pixel Art ControlNet. edge and scribble are "
         "computed; depth, segmentation and pose download a small model on first use (Depth Anything V2 Small, SAM 2.1 "
         "small, ViTPose++ large). The sprite needs a transparent background. Maps are 32x32 and aren't always right: "
         "look at the map before you blame the net."
@@ -30,12 +32,13 @@ class ControlNetMap:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "source": ("IMAGE", {"tooltip": "The sprite: RGBA (a Sampler's output), or RGB with source_mask (Load "
-                                     "Image). A batch gives one map per sprite"}),
                 "kind": (list(cm.KINDS), {"tooltip": "The kind the ControlNet file was trained on. pose needs one "
                                           "person or creature with arms and legs"}),
             },
             "optional": {
+                "source": ("IMAGE", {"tooltip": "The sprite: RGBA (a Sampler's output), or RGB with source_mask (Load "
+                                     "Image). A batch gives one map per sprite. Needed for every kind; for palette, "
+                                     "either this (its own main colours are used) or the palette input"}),
                 "source_mask": ("MASK", {"tooltip": "Load Image's MASK (1 = transparent)"}),
                 "map_model": ("STRING", {"default": "", "advanced": True,
                                          "tooltip": "depth, segmentation and pose: empty for the model the nets were "
@@ -43,13 +46,32 @@ class ControlNetMap:
                 "allow_download": ("BOOLEAN", {"default": True,
                                                "tooltip": "let transformers fetch the model for depth, segmentation or "
                                                "pose into the Hugging Face cache; off = local files only"}),
+                "edit_mask": ("MASK", {"tooltip": "inpaint: 1 = redraw (Pixel Art Item Mask, or a painted mask). Everything "
+                                       "else stays as it is"}),
+                "palette": ("PALETTE", {"tooltip": "palette: the colours, from Pixel Art Palette (4 to 16). Only its colours "
+                                        "are used"}),
             },
         }
 
     @torch.inference_mode()
-    def build(self, source, kind, source_mask=None, map_model="", allow_download=True):
+    def build(self, source=None, kind="edge", source_mask=None, map_model="", allow_download=True, edit_mask=None, palette=None):
         from comfy import model_management as mm
 
+        if edit_mask is not None and kind != "inpaint":
+            raise ValueError(f"edit_mask is for the inpaint map, not {kind}: choose kind inpaint or disconnect it")
+        if palette is not None and kind != "palette":
+            raise ValueError(f"The palette input is for the palette map, not {kind}: choose kind palette or disconnect it")
+        if palette is not None:
+            if source is not None:
+                raise ValueError("The palette map takes its colours from palette or from source: disconnect one of them")
+            if not 4 <= len(palette.colors) <= 16:
+                raise ValueError(f"The palette ControlNet takes 4 to 16 colours, not {len(palette.colors)}")
+            return (cm.swatches(torch.tensor(palette.colors).float() / 255).permute(0, 2, 3, 1).contiguous(),)
+        if source is None:
+            raise ValueError(f"Connect the sprite to source: the {kind} map is made from it" + (
+                ", or connect a palette" if kind == "palette" else ""))
+        if kind == "inpaint" and edit_mask is None:
+            raise ValueError("The inpaint map needs edit_mask: the area to redraw (Pixel Art Item Mask, or a painted mask)")
         masks = None if source_mask is None else source_mask.reshape(-1, *source_mask.shape[-2:])
         if masks is not None and len(masks) not in (1, len(source)):
             raise ValueError(f"source_mask has {len(masks)} masks for {len(source)} sprites")
@@ -61,6 +83,16 @@ class ControlNetMap:
             for sprite in sprites:
                 mm.throw_exception_if_processing_interrupted()
                 maps.append(make((sprite * 255).round().to(torch.uint8).numpy()))
+        elif kind == "inpaint":
+            areas = _edit_mask(edit_mask, len(sprites))
+            if not areas.flatten(1).any(1).all():
+                raise ValueError("edit_mask marks nothing to redraw: 1 is the area the ControlNet fills")
+            maps = [cm.erased(model_space(sprite), area[None]) for sprite, area in zip(sprites, areas)]
+        elif kind == "palette":
+            found = [cm.colours_of(model_space(sprite))[0].unique(dim=0) for sprite in sprites]
+            if min(map(len, found)) < 4:
+                raise ValueError("The palette ControlNet needs at least 4 colours, and this sprite has fewer: use the palette input")
+            maps = [cm.swatches(colours) for colours in found]
         else:
             maps = [getattr(cm, kind)(model_space(sprite)) for sprite in sprites]
         return (torch.cat(maps).permute(0, 2, 3, 1).contiguous(),)
@@ -74,7 +106,8 @@ class ControlNetApply:
         "Draw a new sprite after a map of an old one: put this between Pixel Art Model and the sampler, like a LoRA, and "
         "connect Pixel Art ControlNet Map. Prompt the whole new sprite. Works with the Regular, Guidance and Turbo "
         f"safetensors of Solstice 62M 1.0 in {cn.SUPPORTED}. Save the files from {LINK} in models/controlnet. Strength: "
-        "0.6 for edge and depth, 1.2 for segmentation and scribble, 1.0 for pose."
+        "0.6 for inpaint, edge and depth, 1.2 for segmentation, scribble and palette, 1.0 for pose. An inpaint net works in "
+        "Pixel Art Sampler, which then keeps every pixel outside the area."
     )
 
     @classmethod
@@ -87,8 +120,8 @@ class ControlNetApply:
                 "map": ("IMAGE", {"tooltip": "From Pixel Art ControlNet Map, or your own 32x32 picture in the same "
                                   "colours. One map for the whole batch, or one per sprite"}),
                 "strength": ("FLOAT", {"default": 0.6, "min": 0.0, "max": 2.0, "step": 0.05,
-                                       "tooltip": "0.6 for edge and depth, 1.2 for segmentation and scribble, 1.0 for "
-                                       "pose. Higher follows the map more closely and the prompt less; 0 is off"}),
+                                       "tooltip": "0.6 for inpaint, edge and depth, 1.2 for segmentation, scribble and "
+                                       "palette, 1.0 for pose. Higher follows the map more closely and the prompt less; 0 is off"}),
             }
         }
 

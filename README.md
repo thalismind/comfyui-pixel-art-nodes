@@ -89,6 +89,12 @@ The Solstice examples use Solstice 62M 1.0 (d62-1224) with the ungated Solstice 
 
 - **ControlNet:** **Pixel Art ControlNet** draws a new sprite after the edges, depth, parts, scribble or pose of a finished one, with the [Solstice 62M ControlNet](https://huggingface.co/ThalisAI/solstice-62m-controlnet) files. Details: [example_workflows/README.md#controlnet](example_workflows/README.md#controlnet)
 
+| ControlNet inpaint: source, area to redraw, then four seeds |
+|:---:|
+| [![ControlNet inpaint: a knight in silver armour, the same knight with the top erased in magenta, and four versions wearing a golden crown, with embedded workflow](example_workflows/controlnet-inpaint.png)](example_workflows/controlnet-inpaint.png) |
+
+- **ControlNet inpaint:** the same nodes erase an area and draw something new there. Every other pixel stays as it was. Details: [example_workflows/README.md#controlnet-inpaint](example_workflows/README.md#controlnet-inpaint)
+
 | Idle animation: frames | Idle animation: GIF |
 |:---:|:---:|
 | [![Pixel Art Idle Animation: a black cat sitting, four frames: the base twice, the upper body 1 px lower, then the same with its eyes closed, with embedded workflow](example_workflows/idle-animation.png)](example_workflows/idle-animation.png) | ![Pixel Art Idle Animation: the black cat loop as an animated GIF at 6 fps](example_workflows/idle-animation.gif) |
@@ -276,7 +282,7 @@ All 27 example workflows of 0.3.0 (d62-1211; Nyx 36M for the Nyx example), the 2
 - **Flare** (faster sampling for d62-1211 Turbo and Guidance models on NVIDIA Blackwell and newer cards, with the optional `solstice_flare` package; what it covers, `if_unsupported`, the allocator flag): [docs/nodes.md#flare-faster-sampling-on-blackwell-cards](docs/nodes.md#flare-faster-sampling-on-blackwell-cards)
 - **Formats and LoRA files:** [docs/nodes.md#formats](docs/nodes.md#formats)
 - **Guides** (Structure Guide, Shading Guide, Symmetry Guide, Autoguidance), **Item Set Sampler**, **Reranker**, **Edit `flowedit`**, **Recolour** and **Atlas / Atlas Split**: [docs/nodes.md#guides](docs/nodes.md#guides)
-- **ControlNet** and **ControlNet Map** (the five files and their strengths, how it works, drawing your own maps, what it works with, sources): [docs/nodes.md#controlnet](docs/nodes.md#controlnet)
+- **ControlNet** and **ControlNet Map** (the files and their strengths, inpaint, how it works, drawing your own maps, what it works with, sources): [docs/nodes.md#controlnet](docs/nodes.md#controlnet)
 - **Experimental sprite cleanup** (grid and outline-aware downsampling, border repair, chroma key, silhouette masks): [docs/nodes.md#experimental-sprite-cleanup](docs/nodes.md#experimental-sprite-cleanup)
 - **Equipment** (Item Mask, Inpaint, Item Extract, Paper Doll: settings and limits): [docs/nodes.md#equipment-item-mask-inpaint-item-extract-paper-doll](docs/nodes.md#equipment-item-mask-inpaint-item-extract-paper-doll)
 - **9-Patch Border** and **Border Preset** (a 9-slice border inside the canvas or around it, tiled or stretched with nearest sampling): [docs/nodes.md#9-patch-border](docs/nodes.md#9-patch-border)

@@ -148,6 +148,18 @@ VRAM is each workflow's measured peak GPU memory as shipped: the ComfyUI process
 - **Your own sprite:** use Load Image with a transparent PNG, and connect IMAGE to `source` and MASK to `source_mask`.
 - **Other maps** (depth, segmentation, scribble, pose): change `kind`, `control_net` and `strength` together. Strengths, maps you draw yourself and limits: [docs/nodes.md#controlnet](../docs/nodes.md#controlnet).
 
+## ControlNet inpaint
+
+| ControlNet inpaint: source, area to redraw, then four seeds |
+| :---: |
+| [![ControlNet inpaint: a knight in silver armour, the same knight with the top erased in magenta, and four versions wearing a golden crown, with embedded workflow](controlnet-inpaint.png)](controlnet-inpaint.png) |
+
+- **Before you run it:** save `inpaint.safetensors` from [Solstice 62M ControlNet](https://huggingface.co/ThalisAI/solstice-62m-controlnet) into `ComfyUI/models/controlnet/`.
+- The d62-1224 Turbo 20-step model draws "knight in silver armour, front view" (seed 42). **Pixel Art ControlNet Map** erases the top 13 rows, and the model fills them as "knight in silver armour wearing a golden crown, front view" four times (seeds 1 to 4). In all four the crown sits on a helmet without its visor, and the rest of the knight is the same.
+- **The area:** `width` and `height` of **Area to redraw** set the box, and `x` and `y` of **Place the area** move it. It must hold the old part completely, with room for the new one. For another shape, connect Pixel Art Item Mask or a painted 32×32 mask to `edit_mask`.
+- **Your own sprite:** use Load Image with a transparent PNG, and connect IMAGE to `source` and MASK to `source_mask`. Prompt the whole new sprite.
+- Settings and limits: [docs/nodes.md#inpaint](../docs/nodes.md#inpaint).
+
 ## Idle animation
 
 | Idle animation: frames | Idle animation: GIF |

@@ -6,8 +6,12 @@ in research/controlnet of github.com/thalismind/solstice-62m: the maps must be e
   depth         Depth Anything V2 Small on the enlarged sprite, stretched over the sprite's own range (nearest is 1)
   segmentation  SAM 2.1 regions, without names, each in a colour of its own
   pose          15 joints found by ViTPose++, drawn as a stick figure
+  inpaint       the sprite with an area erased, and the area
+  palette       4 to 16 colours, without any shape or position
 
-Every map is [B, 3, 32, 32] in 0..1. The last three need transformers and download their model on first use.
+The first five are [B, 3, 32, 32] in 0..1. The net reads 5 channels for inpaint and 125 for palette; between the nodes those
+two travel as RGBA pictures (erased, swatches), and check_map turns them into what the net reads. Depth, segmentation and pose
+need transformers and download their model on first use.
 """
 
 import numpy as np
@@ -15,7 +19,9 @@ import torch
 import torch.nn.functional as F
 from PIL import Image
 
-KINDS = ("edge", "depth", "segmentation", "scribble", "pose")
+from .palette import oklab
+
+KINDS = ("edge", "depth", "segmentation", "scribble", "pose", "inpaint", "palette")
 # Hugging Face model and revision for the estimated maps, all Apache-2.0
 MODELS = {
     "depth": ("depth-anything/Depth-Anything-V2-Small-hf", "5426e4f0f36572d16453bbda7a8389317b1bef99"),
@@ -37,7 +43,10 @@ LAYOUT = {
     "depth": "green 255 on the sprite's filled shape, red from 26 (far) to 255 (near) inside it; blue 0",
     "segmentation": "one flat colour per part with red, green and blue all 38 or more; black background",
     "pose": "a stick figure in the bone colours listed in docs/nodes.md, full or half strength; black background",
+    "inpaint": "RGBA; the sprite outside the area, and magenta at half opacity where it is redrawn",
+    "palette": "RGBA; 4 to 16 flat colours, clear elsewhere",
 }
+MAGENTA = (1.0, 0.0, 1.0)
 
 
 def shape(sprite):
@@ -253,9 +262,93 @@ def load_estimator(kind, device, name="", allow_download=True):
         raise RuntimeError(f"The {kind} map model {name or repo} could not be loaded; {hint}: {e}") from e
 
 
+def erased(sprite, area):
+    """The inpaint map as a picture: sprite [1, 4, 32, 32] in -1..1 and area [1, 1, 32, 32] (1 = redraw) -> RGBA [1, 4, 32, 32]
+    in 0..1. Half opacity marks the area, so that no sprite can be mistaken for it."""
+    left = shape(sprite) * (1 - area)
+    return torch.cat([(sprite[:, :3] + 1) / 2 * left + area * torch.tensor(MAGENTA).view(1, 3, 1, 1), left + area / 2], 1)
+
+
+def swatches(colours):
+    """The palette map as a picture: colours [K, 3] in 0..1, at most 16 -> RGBA [1, 4, 32, 32], 8x8 pixels each."""
+    out = torch.zeros(1, 4, 32, 32)
+    for i, colour in enumerate(colours):
+        y, x = divmod(i, 4)
+        out[0, :3, y * 8:y * 8 + 8, x * 8:x * 8 + 8] = colour[:, None, None]
+        out[0, 3, y * 8:y * 8 + 8, x * 8:x * 8 + 8] = 1
+    return out
+
+
+def colour_grid(colours):
+    """colours [B, K, 3] in 0..1 -> [B, 125, 32, 32]: a 5x5x5 grid of colour space, the same at every pixel. Each colour is
+    spread over the 8 grid points around it, so its value can be read back. The order of the colours makes no difference, and neither do repeats."""
+    b, k = colours.shape[:2]
+    at = colours.clamp(0, 1) * 4
+    low = at.floor().clamp(max=3)
+    share = at - low
+    grid = torch.zeros(b, 125, device=colours.device)
+    for corner in range(8):
+        step = torch.tensor([corner >> 2 & 1, corner >> 1 & 1, corner & 1], device=colours.device)
+        weight = torch.where(step.bool(), share, 1 - share).prod(-1)
+        place = ((low + step) * torch.tensor([25, 5, 1], device=colours.device)).sum(-1).long()
+        grid = grid.scatter_reduce(1, place, weight.to(grid), "amax")
+    return grid[:, :, None, None].expand(-1, -1, 32, 32)
+
+
+def colours_of(sprite, count=16, steps=8):
+    """The sprite's own main colours, [1, count, 3] in 0..1: k-means in OKLab on the opaque pixels, starting from the colours
+    furthest apart; each centre is then replaced by the sprite's own nearest colour. Fewer colours than `count`: repeats."""
+    rgb = ((sprite[0, :3] + 1) / 2).flatten(1).T[shape(sprite).flatten().bool()]
+    lab = oklab(rgb)
+    centres, distance = [lab[lab[:, 0].argmin()]], None   # the darkest first
+    for _ in range(count - 1):
+        away = (lab - centres[-1]).norm(dim=-1)
+        distance = away if distance is None else torch.minimum(distance, away)
+        centres.append(lab[distance.argmax()])
+    centres = torch.stack(centres)
+    for _ in range(steps):
+        mine = F.one_hot(torch.cdist(lab, centres).argmin(-1), count).to(lab)
+        size = mine.sum(0)[:, None]
+        centres = torch.where(size > 0, mine.T @ lab / size.clamp(min=1), centres)
+    return rgb[torch.cdist(centres, lab).argmin(-1)][None]
+
+
+def held(x):
+    """An inpaint map [B, 5, 32, 32] -> the hook that keeps the sprite outside the area: x0 [B, 4, 32, 32], t -> x0."""
+    opaque, area = x[:, 3:4], x[:, 4:]
+    source = torch.cat([(x[:, :3] * 2 - 1) * opaque, opaque * 2 - 1], 1)
+    return lambda x0, t: torch.where(area.to(x0) > 0, x0, source.to(x0))
+
+
+def check_rgba(kind, image):
+    """IMAGE [B, 32, 32, 4] of an inpaint or palette map -> what the net reads."""
+    wrong = ValueError(f"This isn't {'an' if kind == 'inpaint' else 'a'} {kind} map, which this ControlNet needs: {LAYOUT[kind]}. "
+                       f"To make one, use Pixel Art ControlNet Map with kind {kind}")
+    if image.ndim != 4 or tuple(image.shape[1:]) != (32, 32, 4):
+        raise wrong
+    x = image.detach().cpu().float().permute(0, 3, 1, 2)
+    rgb, alpha, slack = x[:, :3], x[:, 3:], 2.01 / 255
+    if kind == "inpaint":
+        area = ((alpha - 0.5).abs() <= slack).float()
+        marked = ((rgb - torch.tensor(MAGENTA).view(1, 3, 1, 1)).abs().amax(1, keepdim=True) <= slack) | (area == 0)
+        if not area.flatten(1).any(1).all() or not marked.all() or not ((alpha.round() - alpha).abs() * (1 - area) <= slack).all():
+            raise wrong
+        left = (alpha > 0.5).float() * (1 - area)
+        return torch.cat([rgb * left, left, area], 1)
+    maps = []
+    for picture, inside in zip(rgb, alpha[:, 0] > 0.5):
+        colours = torch.unique(picture[:, inside].T, dim=0)
+        if not 4 <= len(colours) <= 16:
+            raise wrong
+        maps.append(colour_grid(colours[None]))
+    return torch.cat(maps)
+
+
 def check_map(kind, image):
     """IMAGE [B, 32, 32, 3] in the layout of `kind` -> [B, 3, 32, 32]. Anything else is an error: the net would read it as
-    noise. Two levels of 255 are allowed for, so a map may be saved as PNG and loaded again."""
+    noise. Two levels of 255 are allowed for, so a map may be saved as PNG and loaded again. Inpaint and palette: check_rgba."""
+    if kind in ("inpaint", "palette"):
+        return check_rgba(kind, image)
     if image.ndim != 4 or tuple(image.shape[1:]) != (32, 32, 3):
         size = "x".join(str(n) for n in image.shape[1:])
         raise ValueError(f"A ControlNet map is a 32x32 RGB picture, not {size} (height x width x channels). To use a sprite, "
