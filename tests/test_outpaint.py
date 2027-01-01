@@ -105,6 +105,12 @@ class NodeTests(unittest.TestCase):
         torch.testing.assert_close(sc[2, :, 16, 16], torch.tensor([1.0, -1.0, -1.0, 1.0]))
         self.assertEqual(bar.return_value.update_absolute.call_args_list[-1].args[2][1].size, (512, 171))
 
+    def test_fireflow(self):
+        probe = Probe()
+        (image, _), _, _ = run_node(probe, steps=2, guidance=1., solver="pixel_art_fireflow")
+        self.assertEqual([c[1] for c in probe.calls], [1, .75, .25])
+        torch.testing.assert_close(image[0, :, 32:64], sprite()[0])
+
     def test_rgb_with_mask(self):
         rgb = sprite()[..., :3]
         mask = 1 - sprite()[..., 3]

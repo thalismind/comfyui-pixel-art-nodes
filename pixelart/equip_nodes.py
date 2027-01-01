@@ -5,6 +5,7 @@ import torch
 
 from . import equip as eq
 from . import palette as pal
+from .sampling import NATIVE, native_solver
 
 COLOUR_CHOICES = ("any", *eq.COLOURS)
 
@@ -48,10 +49,6 @@ def _setup(model, conditionings, core_loops=0, cuda_graph=False):
             raise ValueError("Encoder and generator families must match")
     backend = _checked_backend(model, core_loops, cuda_graph)
     return backend, (lambda c: tuple(v.to(backend.device) for v in c))
-
-
-def _solver(backend, solver):
-    return backend.sampler if solver == "checkpoint" else solver.removeprefix("pixel_art_")
 
 
 def _sampler_inputs():
@@ -164,7 +161,7 @@ class Inpaint:
             },
             "optional": {
                 "mask": ("MASK", {"tooltip": "Load Image's mask: 1 where transparent. Ignored for RGBA images."}),
-                "solver": (["checkpoint", "pixel_art_euler", "pixel_art_heun"], {"default": "checkpoint"}),
+                "solver": (["checkpoint", *NATIVE], {"default": "checkpoint"}),
                 "cuda_graph": opt["cuda_graph"],
                 "core_loops": opt["core_loops"],
                 "palette": opt["palette"],
@@ -188,7 +185,7 @@ class Inpaint:
         steps = steps or backend.steps
         out = eq.inpaint(
             backend, x, keep, to(conditioning[1]), to(conditioning[2]), steps, guidance, seed,
-            _solver(backend, solver), resample, strength, pal.guide(palette), lambda y: pal.snap(y, palette),
+            native_solver(backend, solver), resample, strength, pal.guide(palette), lambda y: pal.snap(y, palette),
             _progress(model.family, steps, preview_every, 256), mm.throw_exception_if_processing_interrupted,
         )
         return _image(out, model.family)
@@ -228,7 +225,7 @@ class ItemExtract:
             },
             "optional": {
                 "mask": ("MASK", {"tooltip": "Load Image's mask: 1 where transparent. Ignored for RGBA images."}),
-                "solver": (["checkpoint", "pixel_art_euler", "pixel_art_heun"], {"default": "checkpoint"}),
+                "solver": (["checkpoint", *NATIVE], {"default": "checkpoint"}),
                 "cuda_graph": opt["cuda_graph"],
                 "core_loops": opt["core_loops"],
             },
@@ -256,7 +253,7 @@ class ItemExtract:
                     p = pal.Palette(tuple(tuple(int(round(v * 255)) for v in c) for c in colours.tolist()))
             out = eq.inpaint(
                 backend, layer, keep, to(conditioning[1]), to(conditioning[2]), steps, guidance, seed + b,
-                _solver(backend, solver), resample, 1.0, pal.guide(p), lambda y, p=p: pal.snap(y, p),
+                native_solver(backend, solver), resample, 1.0, pal.guide(p), lambda y, p=p: pal.snap(y, p),
                 _progress(model.family, steps, preview_every, 256), mm.throw_exception_if_processing_interrupted,
             ).cpu()
             items.append(out)

@@ -7,7 +7,7 @@ from . import idle
 from . import walk
 from .clip import ClipEncode
 from .idle_nodes import _sprite
-from .sampling import native, sample
+from .sampling import NATIVE, native, sample
 
 
 def _core():
@@ -120,7 +120,7 @@ class WalkCycle:
             x = sample(backend, cond, uncond, steps, guidance, seed,
                        native(backend.sampler) if solver == "checkpoint" else solver, None, interrupt, scheduler)
             base = core.rgba(x, model.family)[0].numpy()
-        ctx = idle.Context(backend, encode, steps, guidance, backend.sampler, interrupt)
+        ctx = idle.Context(backend, encode, steps, guidance, NATIVE.get(solver, backend.sampler), interrupt)
         out, info = walk.walk(ctx, base, prompt, view, kind, frames, seed, method, repair, window_end, stride,
                               candidates, facing, palette_lock)
         batch = torch.from_numpy(np.stack(out)).float() / 255

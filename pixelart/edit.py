@@ -23,6 +23,8 @@ RF-Inversion. Additions that need new silhouette (crowns, wings) are weaker than
 
 import torch
 
+from .sampling import native_step
+
 MODES = ("rf_inversion", "sdedit", "flowedit")
 
 
@@ -45,11 +47,12 @@ def sample(backend, x_in, condition, uncondition, steps, guidance, seed, mode="r
     """x_in [B, 4, 32, 32] in model space -> the edited sprites. condition / uncondition / source batched like x_in."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {', '.join(MODES)}")
+    if mode == "flowedit" and sampler not in ("euler", "heun"):
+        raise ValueError("FlowEdit has its own fixed update; use checkpoint or select rf_inversion or sdedit for FireFlow")
     dev = backend.device
     x_in = x_in.to(dev)
     eps = torch.randn((1, *x_in.shape[1:]), generator=torch.Generator(device=dev).manual_seed(seed), device=dev)
     eps = eps.expand_as(x_in).clone()
-    heun = sampler == "heun"
     state = {"sc": None}
 
     def guided(x, t, cond=condition, sc=True):
@@ -71,23 +74,23 @@ def sample(backend, x_in, condition, uncondition, steps, guidance, seed, mode="r
         grid = time_grid(steps)
         src = source if source is not None else uncondition
         up = grid[::-1]
+        # Distilled models read the scale even without CFG. Match Solstice inversion for FireFlow.
+        source_guidance = 1.0 if sampler == "fireflow" else guidance
 
         def forward(y, t):  # the source prompt's velocity, no CFG, controlled toward eps
             interrupt()
-            u = backend.call(y, t, src, guidance, state["sc"])
+            u = backend.call(y, t, src, source_guidance, state["sc"])
             if backend.self_cond:
                 state["sc"] = (y - t * u).clamp(-1, 1)
             return u if gamma == 0 or t >= 1 else u + gamma * ((eps - y) / (1 - t) - u)
 
         x = x_in.clone()
-        for i, (a, b) in enumerate(zip(up, up[1:])):
-            f = forward(x, a)
-            if heun and i < len(up) - 2:
-                f = 0.5 * (f + forward(x + (b - a) * f, b))
-            x = x + (b - a) * f
+        midpoint = None
+        for a, b in zip(up, up[1:]):
+            x, midpoint = native_step(sampler, forward, x, a, b, midpoint, last=b == 1)
         state["sc"] = None
 
-    def velocity(x, t, i):
+    def velocity(x, t):
         v = guided(x, t)
         if mode == "rf_inversion" and i < eta_steps and t > 0:
             v = v + eta * ((x - x_in) / t - v)
@@ -97,12 +100,9 @@ def sample(backend, x_in, condition, uncondition, steps, guidance, seed, mode="r
             state["sc"] = (x - t * v).clamp(-1, 1)
         return v
 
-    n = len(grid) - 1
+    midpoint = None
     for i, (t0, t1) in enumerate(zip(grid, grid[1:])):
-        v = velocity(x, t0, i)
-        if heun and i < n - 1:
-            v = 0.5 * (v + velocity(x + (t1 - t0) * v, t1, i))
-        x = x + (t1 - t0) * v
+        x, midpoint = native_step(sampler, velocity, x, t0, t1, midpoint, last=t1 == 0)
         if callback:
             callback(i + 1, x)
     return x

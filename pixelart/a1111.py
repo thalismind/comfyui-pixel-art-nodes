@@ -23,7 +23,10 @@ import re
 import threading
 from pathlib import Path
 
-A1111_SAMPLERS = {"euler": "Euler", "heun": "Heun", "pixel_art_euler": "Euler", "pixel_art_heun": "Heun"}
+A1111_SAMPLERS = {
+    "euler": "Euler", "heun": "Heun", "fireflow": "FireFlow",
+    "pixel_art_euler": "Euler", "pixel_art_heun": "Heun", "pixel_art_fireflow": "FireFlow",
+}
 _RELEASE_DIR = re.compile(r"^[a-z]+\d+-\d{4}")  # d62-1224, l62-1204, s80-1201-100k, ...
 _LORA_TAG_NAME = re.compile(r"^[a-zA-Z0-9_.-]+$")  # what Civitai's <lora:name:weight> pattern accepts
 _HASH_MEMO = {}  # (absolute path, size, mtime_ns) -> SHA-256, for this process

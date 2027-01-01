@@ -145,6 +145,13 @@ class GraphTests(Files):
         self.assertEqual(p["Lora hashes"], {"gold": a1111.autov2(self.lora, None)})
         self.assertEqual((p["Text encoder"], p["Version"]), ("prism-60m", "solstice-62m d62-1224"))
 
+    def test_fireflow_metadata(self):
+        for name in ("pixel_art_fireflow", "fireflow"):
+            g = graph(steps=8)
+            g["3"]["inputs"]["solver"] = name
+            p = a1111.parse_a1111_parameters(self.run_graph(g)[0])
+            self.assertEqual((p["Steps"], p["Sampler"]), ("8", "FireFlow"))
+
     def test_regular_defaults_and_batch_seeds(self):
         texts = self.run_graph(graph(student="teacher", batch=3, lora=False), count=3)
         parsed = [a1111.parse_a1111_parameters(t) for t in texts]

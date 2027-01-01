@@ -11,7 +11,7 @@ from .blend import blend as blend_conditions
 from .clip import ClipEncode, ClipLoader
 from . import flare as fl
 from .flare import FlareOptions
-from .sampling import native, sample, sampler_names, scheduler_names
+from .sampling import NATIVE, native, native_solver, sample, sampler_names, scheduler_names
 from . import grid
 from . import guides as gd
 from . import palette as pal
@@ -396,7 +396,8 @@ class Sampler:
                     ["checkpoint", *sampler_names()],
                     {
                         "tooltip": "Use checkpoint unless intentionally comparing solvers. Turbo models are distilled for Euler. "
-                        "pixel_art_euler and pixel_art_heun are this module's upstream-verified Solstice integrators (checkpoint picks one). "
+                        "checkpoint picks pixel_art_euler or pixel_art_heun. pixel_art_fireflow is experimental "
+                        "(one initial velocity plus one midpoint per step). "
                         "The rest, including plain euler and heun, are ComfyUI's samplers run as a flow model."
                     },
                 ),
@@ -610,13 +611,16 @@ class TilesetSampler:
         if mode != "sheet" and shift != 1.0:
             raise ValueError(f"{mode} mode runs make_tileset.py's own loop on the trained grid: use shift 1, or sheet mode")
         if mode != "sheet" and (
-            solver not in ("checkpoint", "pixel_art_euler", "pixel_art_heun") or scheduler != "pixel_art_uniform"
+            (solver != "checkpoint" and solver not in tileset.NATIVE_NAMES) or scheduler != "pixel_art_uniform"
         ):
             raise ValueError(
-                f"{mode} mode runs make_tileset.py's own loop: use a pixel_art solver (or checkpoint) and "
+                f"{mode} mode cannot use {solver} with {scheduler}: use pixel_art_euler or pixel_art_heun and "
                 "the pixel_art_uniform scheduler, or choose sheet mode"
             )
         backend = _checked_backend(model, core_loops, cuda_graph)
+        sampler = native(backend.sampler) if solver == "checkpoint" else solver
+        if mode != "sheet" and sampler not in tileset.NATIVE_NAMES:
+            raise ValueError(f"{mode} mode does not support {sampler}; choose sheet mode")
         to = lambda c: tuple(x.to(backend.device) for x in c)  # noqa: E731
         encoder = ClipEncode()
         encoded = [
@@ -625,7 +629,6 @@ class TilesetSampler:
         conds, empty = [to(e[1]) for e in encoded], to(encoded[0][2])
         steps = steps or backend.steps
         interrupt = mm.throw_exception_if_processing_interrupted
-        sampler = native(backend.sampler) if solver == "checkpoint" else solver
 
         if mode == "sheet":
             tie = tileset.Tie(seam_px, backend.device)
@@ -852,7 +855,7 @@ class Outpaint:
             },
             "optional": {
                 "mask": ("MASK", {"tooltip": "Load Image's mask: 1 where transparent. Ignored for RGBA images."}),
-                "solver": (["checkpoint", "pixel_art_euler", "pixel_art_heun"], {"default": "checkpoint"}),
+                "solver": (["checkpoint", *NATIVE], {"default": "checkpoint"}),
                 "cuda_graph": optional["cuda_graph"],
                 "core_loops": optional["core_loops"],
                 "palette": optional["palette"],
@@ -911,7 +914,7 @@ class Outpaint:
             steps,
             guidance,
             seed,
-            backend.sampler if solver == "checkpoint" else solver.removeprefix("pixel_art_"),
+            native_solver(backend, solver),
             _progress(model.family, steps, preview_every, 512),
             mm.throw_exception_if_processing_interrupted,
             pal.guide(palette),
@@ -1086,7 +1089,7 @@ class Edit:
                 "mask": ("MASK", {"tooltip": "Load Image's mask: 1 where transparent. Ignored for RGBA images."}),
                 "source_conditioning": ("PIXEL_CONDITION", {"tooltip": "rf_inversion: the original sprite's prompt "
                                         "(default: the empty prompt). flowedit: required."}),
-                "solver": (["checkpoint", "pixel_art_euler", "pixel_art_heun"], {"default": "checkpoint"}),
+                "solver": (["checkpoint", *NATIVE], {"default": "checkpoint"}),
                 "cuda_graph": opt["cuda_graph"],
                 "core_loops": opt["core_loops"],
                 "palette": opt["palette"],
@@ -1127,7 +1130,7 @@ class Edit:
         steps = steps or backend.steps
         out = edit.sample(
             backend, x_in, cond, uncond, steps, guidance, seed, mode, strength, eta, eta_steps, gamma, source,
-            backend.sampler if solver == "checkpoint" else solver.removeprefix("pixel_art_"),
+            native_solver(backend, solver),
             _progress(model.family, steps, preview_every, 256),
             mm.throw_exception_if_processing_interrupted,
             pal.guide(palette),

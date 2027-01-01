@@ -200,6 +200,14 @@ class DrawTests(unittest.TestCase):
         plain = idle.to_rgba(sample(backend, nc, nu, 3, 4.0, 7, "pixel_art_heun"))[0]
         self.assertTrue(np.array_equal(out["base"], plain))
 
+    def test_fireflow_inpaint_not_flowedit(self):
+        backend = Backend()
+        args = (backend, encoder(), PROMPT, ["happy"], 7, 2, 1., "pixel_art_fireflow")
+        ex.draw(*args, method="inpaint", base=sprite(), face=np.ones((32, 32), bool))
+        self.assertEqual([t for _, t in backend.calls], [1, .75] * 4 + [.25])
+        with self.assertRaisesRegex(ValueError, "FlowEdit"):
+            ex.draw(*args, method="flowedit")
+
     def test_inpaint_and_flowedit(self):
         face = np.zeros((32, 32), bool)
         face[8:14, 11:21] = True

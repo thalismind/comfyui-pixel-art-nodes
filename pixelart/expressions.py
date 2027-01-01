@@ -35,7 +35,7 @@ from . import edit as fedit
 from . import equip
 from . import idle
 from . import turnaround as ta
-from .sampling import sample
+from .sampling import NATIVE, sample
 
 EXPRESSIONS = ("neutral", "happy", "sad", "angry", "surprised", "scared", "laughing", "sleepy")
 METHODS = ("reference", "inpaint", "flowedit")
@@ -198,6 +198,8 @@ def draw(backend, encode, prompt, expressions, seed, steps, guidance, sampler, *
     or None), prompts ([(expression, prompt)])."""
     if method not in METHODS:
         raise ValueError(f"method must be one of {', '.join(METHODS)}")
+    if method == "flowedit" and sampler == "pixel_art_fireflow":
+        raise ValueError("FlowEdit has its own fixed update; choose reference or inpaint for FireFlow")
     rerolls = rerolls or {}
     table = {**WORDS, **(table or {})}
     device = backend.device
@@ -239,7 +241,7 @@ def draw(backend, encode, prompt, expressions, seed, steps, guidance, sampler, *
                    shape=(n, 4, 32, 32), call=call, init=lambda _: torch.cat([ta.noise(s, device) for s in seeds]))
         raw = list(idle.to_rgba(x))
     else:
-        isampler = sampler.removeprefix("pixel_art_") if sampler in ("pixel_art_heun", "pixel_art_euler") else "heun"
+        isampler = NATIVE.get(sampler, "heun")
         for offset, idx in groups.items():
             k = len(idx)
             xin = base_x.expand(k, -1, -1, -1).contiguous()

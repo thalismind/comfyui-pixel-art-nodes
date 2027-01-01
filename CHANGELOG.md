@@ -9,6 +9,7 @@ releases may change node inputs and outputs.
 
 ### Added
 
+- **`pixel_art_fireflow`**: experimental native cached-midpoint solver for Pixel Art Sampler and compatible nodes, including Edit (`rf_inversion` and `sdedit`). Checkpoint defaults are unchanged. [How it works, credit and limits](docs/nodes.md#fireflow).
 - **Pixel Art 48 px Sampler**: draws 48×48 sprites with the released 32 px Solstice 62M model, without new weights. `direct` draws on the larger canvas from noise, `hires fix` enlarges a 32×32 sprite (drawn by the node or your own) and redraws its detail, and `partial first pass` finishes a half-drawn 32×32 sprite at 48×48. It works with the Regular, Guidance and Turbo safetensors, LoRAs and batches. Pixel Art Sampler and saved workflows are unchanged. Pixel Art Save Image records the size and the method. Example workflow **48 px sprites** (`sprite-48px`); settings, how it works and sources: [docs/nodes.md#48-px-sprites](docs/nodes.md#48-px-sprites).
 - **Pixel Art Upscale**: enlarges finished pixel art without a model, with nearest (any whole number), Scale2x (2×, 4×), Scale3x (3×), MMPX (2×, 4×), xBR (2×, 3×, 4×), or Scale2x / Scale3x with dark lines thinned back to 1 pixel (2×, 3×). It takes batches and sprites of any size. Only xBR adds colours, and it can snap them back to the sprite's own. Example workflow **Upscale** (`upscale`); methods, limits and sources: [docs/nodes.md#upscale](docs/nodes.md#upscale).
 

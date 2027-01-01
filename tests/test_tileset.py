@@ -203,6 +203,14 @@ class NodeTests(unittest.TestCase):
             (_, _, seed), _, _ = run_node(Probe(), "compose", tries=2)
         self.assertEqual(seed, 8)  # out of tries: the last seed's set
 
+    def test_fireflow_sheet_only(self):
+        probe = Probe()
+        run_node(probe, "sheet", solver="pixel_art_fireflow")
+        self.assertEqual([round(t, 4) for _, t in probe.calls], [1, .8333, .5, .5, .1667, .1667])
+        for mode in ("compose", "plain"):
+            with self.assertRaisesRegex(ValueError, "sheet mode"):
+                run_node(Probe(), mode, solver="pixel_art_fireflow")
+
     def test_rejects_other_solvers(self):
         for mode in ("compose", "plain"):
             self.assertRaisesRegex(ValueError, "pixel_art", run_node, Probe(), mode, solver="dpmpp_2m")

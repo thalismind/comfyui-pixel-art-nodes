@@ -1,7 +1,7 @@
 """Outpainting: a sprite placed on a larger canvas, the new area drawn around it with the 32 px model.
 
 The canvas is denoised from noise with the fused 32x32 windows of grid.py (on a 16 pixel grid, sin^2 taper, every
-window evaluated each step on the one shared canvas). After every step, and on the Heun predictor, the known pixels
+window evaluated each step on the one shared canvas). After every step, and on the predictor, the known pixels
 are put back on their noise path, (1 - t) x_known + t eps with the canvas noise eps, and the self-conditioning input
 keeps the known pixels as they are. A window that holds any new pixels takes the prompt of the side whose new area it
 covers most (each window still draws a whole subject, so the new area needs a prompt of its own: "green tree", not the
@@ -11,6 +11,7 @@ caption of the whole scene); windows over the sprite alone take the global promp
 import torch
 
 from . import grid
+from .sampling import native_step
 
 SIDES = ("left", "right", "top", "bottom")
 
@@ -73,7 +74,7 @@ def window_call(backend, wins):
 @torch.inference_mode()
 def sample(backend, known, mask, wins, condition, uncondition, steps, guidance, seed, sampler="heun", callback=None,
            interrupt=lambda: None, x0_hook=None):
-    """Integrate the canvas from t = 1 to 0 on the uniform grid (Euler, or Heun with a last Euler step) with the
+    """Integrate the canvas from t = 1 to 0 on the uniform grid with the
     known pixels blended back after every step. CFG on t <= 0.75 for teachers; self-conditioning from the guided
     x0 estimate with the known pixels in place. x0_hook as in sampling.sample."""
     dev = backend.device
@@ -99,11 +100,9 @@ def sample(backend, known, mask, wins, condition, uncondition, steps, guidance, 
 
     grid_t = torch.linspace(1, 0, steps + 1).tolist()
     x = blend(eps, 1.0)
+    midpoint = None
     for i, (t0, t1) in enumerate(zip(grid_t, grid_t[1:])):
-        v = velocity(x, t0)
-        if sampler == "heun" and i < steps - 1:
-            v = 0.5 * (v + velocity(blend(x + (t1 - t0) * v, t1), t1))
-        x = blend(x + (t1 - t0) * v, t1)
+        x, midpoint = native_step(sampler, velocity, x, t0, t1, midpoint, last=t1 == 0, blend=blend)
         if callback:
             callback(i + 1, x)
     return mask * known + (1 - mask) * x

@@ -6,15 +6,47 @@ import torch
 
 # The upstream-verified Solstice integrators, named so they are not mistaken for
 # Comfy's samplers of the same name. Every other name is a Comfy sampler.
-NATIVE = {"pixel_art_euler": "euler", "pixel_art_heun": "heun"}
+NATIVE = {"pixel_art_euler": "euler", "pixel_art_heun": "heun", "pixel_art_fireflow": "fireflow"}
 
 
 def native(solver):
-    """The pixel art integrator for a checkpoint's upstream solver name (euler or heun)."""
+    """The pixel art integrator for a checkpoint's upstream solver name."""
     name = f"pixel_art_{solver}"
     if name not in NATIVE:
         raise ValueError(f"No pixel art integrator for checkpoint solver {solver!r}")
     return name
+
+
+def native_solver(backend, solver):
+    """Resolve a native-only solver widget to its upstream name, never a Comfy sampler."""
+    if solver == "checkpoint":
+        solver = native(backend.sampler)
+    if solver not in NATIVE:
+        raise ValueError(f"Unknown pixel art solver: {solver!r}")
+    return NATIVE[solver]
+
+
+def native_step(sampler, velocity, x, t0, t1, midpoint, *, last, blend=None):
+    """Return (next state, cached midpoint velocity). Start each leg or re-noise with midpoint=None.
+    `blend` restores known pixels on both the predictor and the completed step."""
+    dt = t1 - t0
+    if sampler == "fireflow":
+        # Deng et al., FireFlow (arXiv:2412.07517), as in Solstice generate.py. Only the fresh
+        # midpoint advances the full step, even on the last interval and on the inversion leg.
+        predictor = velocity(x, t0) if midpoint is None else midpoint
+        tm = t0 + dt / 2
+        xm = x + (dt / 2) * predictor
+        midpoint = velocity(blend(xm, tm) if blend else xm, tm)
+        v = midpoint
+    elif sampler in ("euler", "heun"):
+        v = velocity(x, t0)
+        if sampler == "heun" and not last:
+            end = x + dt * v
+            v = 0.5 * (v + velocity(blend(end, t1) if blend else end, t1))
+    else:
+        raise ValueError(f"Unknown native sampler: {sampler!r}")
+    x = x + dt * v
+    return (blend(x, t1) if blend else x), midpoint
 
 
 # The exact upstream grid. Comfy's simple scheduler matches it only when the step
@@ -109,7 +141,8 @@ def sample(
 
     pixel_art_euler: one evaluation per step. pixel_art_heun: two per step (the second at the Euler predictor's
     endpoint), except the last step, which is an Euler step to t = 0; 2 * steps - 1 evaluations.
-    Both accept any scheduler; pixel_art_uniform reproduces upstream exactly.
+    pixel_art_fireflow: one initial evaluation plus one midpoint per step (steps + 1).
+    All accept any scheduler; pixel_art_uniform reproduces upstream exactly.
     Teachers get classifier-free guidance on t <= 0.75. A self-conditioning model gets the previous
     evaluation's x0 estimate (x - t * v).clamp(-1, 1) from the guided velocity, zeros at the first;
     within a Heun step the second evaluation sees the first one's estimate.
@@ -160,12 +193,13 @@ def sample(
     if sampler not in NATIVE:
         return _comfy(sampler, velocity, x, sigmas.to(x.device), guidance, seed, callback, shift)
 
+    def guided(x, t):
+        return velocity(x, t)[0]
+
     grid = sigmas.tolist()
+    midpoint = None
     for i, (t0, t1) in enumerate(zip(grid, grid[1:])):
-        v = velocity(x, t0)[0]
-        if NATIVE[sampler] == "heun" and t1 > 0:
-            v = 0.5 * (v + velocity(x + (t1 - t0) * v, t1)[0])
-        x = x + (t1 - t0) * v
+        x, midpoint = native_step(NATIVE[sampler], guided, x, t0, t1, midpoint, last=t1 == 0)
         if callback:
             callback(i + 1, x)
     return x

@@ -37,6 +37,7 @@ from scipy import ndimage
 
 from . import edit
 from . import palette as pal
+from .sampling import native_step
 
 MODES = ("auto", "body", "float", "flame", "liquid", "sway")
 WORDS = [
@@ -117,7 +118,7 @@ def loop_noise(base, seed, frames, spread, device):
 @torch.inference_mode()
 def masked_sample(backend, cond, uncond, noise, x_init, t_start, keep=None, steps=30, guidance=4.0, sampler="heun",
                   interrupt=lambda: None):
-    """img2img from t_start to 0 in round(steps * t_start) equal steps (Heun with a last Euler step, or Euler).
+    """img2img from t_start to 0 in round(steps * t_start) equal steps.
 
     x_init [B, 4, 32, 32] is noised to (1 - t) x_init + t noise. keep [B, 1, 32, 32] in [0, 1]: 1 = frozen to x_init
     (re-noised with the same noise after every step, RePaint-style, and pasted back exactly at the end). A
@@ -140,13 +141,17 @@ def masked_sample(backend, cond, uncond, noise, x_init, t_start, keep=None, step
             state["sc"] = (x - t * v).clamp(-1, 1)
         return v
 
-    for i, (t0, t1) in enumerate(zip(grid, grid[1:])):
-        v = velocity(x, t0)
-        if sampler == "heun" and i < n - 1:
-            v = 0.5 * (v + velocity(x + (t1 - t0) * v, t1))
-        x = x + (t1 - t0) * v
-        if keep is not None:
-            x = keep * ((1 - t1) * x_init + t1 * noise) + (1 - keep) * x
+    def blend(x, t):
+        return keep * ((1 - t) * x_init + t * noise) + (1 - keep) * x
+
+    # Legacy repairs only mask the completed step. FireFlow also masks the midpoint.
+    mask_mid = keep is not None and sampler == "fireflow"
+    midpoint = None
+    for t0, t1 in zip(grid, grid[1:]):
+        x, midpoint = native_step(sampler, velocity, x, t0, t1, midpoint, last=t1 == 0,
+                                  blend=blend if mask_mid else None)
+        if keep is not None and not mask_mid:
+            x = blend(x, t1)
     if keep is not None:
         x = keep * x_init + (1 - keep) * x
     return x.clamp(-1, 1)
@@ -375,7 +380,7 @@ def snap_to_sprite(frames, base):
 
 class Context:
     """What the methods share: backend, encode(prompt) -> (condition, uncondition) on the backend's device,
-    steps, guidance, sampler (heun / euler) and an interrupt check."""
+    steps, guidance, native sampler and an interrupt check."""
 
     def __init__(self, backend, encode, steps, guidance, sampler, interrupt=lambda: None):
         self.backend, self.encode, self.steps, self.guidance = backend, encode, steps, guidance

@@ -221,6 +221,13 @@ class NodeTests(unittest.TestCase):
         frames, _, _, _ = self.run_node(img[..., :3], Oracle(model_target(geo)), mask=1 - img[..., 3], frames=6)
         torch.testing.assert_close(frames[..., 3], torch.from_numpy(np.stack(geo)[..., 3]).float() / 255)
 
+    def test_fireflow_repair_with_input_image(self):
+        s = figure()
+        model = Oracle(model_target([s]))
+        self.run_node(torch.from_numpy(s).float()[None] / 255, model, solver="pixel_art_fireflow",
+                      steps=8, repair=.5, guidance=1.)
+        self.assertEqual(model.calls, 5)  # four steps, not the checkpoint's seven Heun calls
+
     def test_draws_the_sprite_without_an_image(self):
         s = figure()
         model = Oracle(model_target([s]))

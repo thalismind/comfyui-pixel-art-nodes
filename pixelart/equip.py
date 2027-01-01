@@ -1,7 +1,7 @@
 """Equipment swap and item extraction on 32x32 sprites: masked inpainting, text-query masks and paper-doll layers.
 
 inpaint: known-region replacement (blended sampling) with RePaint resampling. After every update (each step and the
-Heun predictor) the kept pixels are put back on their own flow path, (1 - t) x_known + t eps with the run's noise,
+predictor) the kept pixels are put back on their own flow path, (1 - t) x_known + t eps with the run's noise,
 and the self-conditioning estimate holds them as they are; the last step ends at t = 0, so every pixel outside the
 mask is the input exactly. RePaint (Lugmayr et al. 2022): after a step t0 -> t1 the canvas is pushed back up to t0
 with the forward transition of the flow path and the step redone, `resample` times, which blends the seam.
@@ -26,6 +26,8 @@ import math
 
 import torch
 import torch.nn.functional as F
+
+from .sampling import native_step
 
 SIZE = 32
 TRANSPARENT = (0.0, 0.0, 0.0, -1.0)
@@ -102,20 +104,18 @@ def inpaint(backend, known, keep, cond, uncond, steps, guidance, seed, sampler="
             state["sc"] = keep * known + (1 - keep) * (x - t * v).clamp(-1, 1)
         return v
 
-    def step(x, t0, t1, last):
-        v = velocity(x, t0)
-        if sampler == "heun" and not last:
-            v = 0.5 * (v + velocity(blend(x + (t1 - t0) * v, t1), t1))
-        return blend(x + (t1 - t0) * v, t1)
-
     x = blend((1 - grid[0]) * known + grid[0] * eps, grid[0])
-    count = len(grid) - 1
+    midpoint = None
     for i, (t0, t1) in enumerate(zip(grid, grid[1:])):
-        last = i == count - 1
-        x = step(x, t0, t1, last)
+        last = t1 == 0
+        x, midpoint = native_step(sampler, velocity, x, t0, t1, midpoint, last=last, blend=blend)
         if resample and not last:
             for _ in range(resample):
-                x = step(renoise_up(x, t1, t0, torch.randn(x.shape, generator=gen, device=dev)), t0, t1, last)
+                x = renoise_up(x, t1, t0, torch.randn(x.shape, generator=gen, device=dev))
+                # A RePaint jump changes the trajectory: bootstrap from the new state.
+                if sampler == "fireflow":
+                    x = blend(x, t0)
+                x, midpoint = native_step(sampler, velocity, x, t0, t1, None, last=last, blend=blend)
         if callback:
             callback(i + 1, x)
     if finish is not None:

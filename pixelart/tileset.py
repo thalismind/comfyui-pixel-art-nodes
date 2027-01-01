@@ -293,6 +293,8 @@ def upper_share(tiles):
 
 def sample_set(backend, conds, unconds, steps, guidance, seed, sampler, mode, callback=None, interrupt=lambda: None):
     """All 16 tiles in one batch from one noise sample. Returns x [16, 4, 32, 32]. `sampler` is euler or heun."""
+    if sampler not in NATIVE_NAMES.values():
+        raise ValueError(f"{mode} mode does not support {sampler}; use euler or heun")
     dev = backend.device
     g = torch.Generator(device=dev).manual_seed(seed)
     x = torch.randn((1, 4, 32, 32), generator=g, device=dev).expand(16, 4, 32, 32).clone()

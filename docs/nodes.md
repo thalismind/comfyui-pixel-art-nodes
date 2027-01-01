@@ -21,7 +21,7 @@ Pixel Art Palette (presets, `#rrggbb` lists, reference images) and Palette Snap 
 ## Sampler options
 
 - **`steps`:** `0` uses the checkpoint's trained schedule.
-- **`solver`:** `checkpoint` (default) runs `pixel_art_euler` or `pixel_art_heun`, the same integrators as the Solstice CLI. Every ComfyUI sampler is also listed; they keep the Regular model's guidance window and self-conditioning ([Chen et al. 2022](https://arxiv.org/abs/2208.04202): each step also sees the previous step's estimate). The window turns guidance off while the picture is still mostly noise; [Kynkäänniemi et al. 2024](https://arxiv.org/abs/2404.07724) explain why that helps. Turbo models are distilled for Euler, so other solvers are for comparison.
+- **`solver`:** `checkpoint` (default) runs `pixel_art_euler` or `pixel_art_heun`, the same integrators as the Solstice CLI. Choose [pixel_art_fireflow](#fireflow) explicitly to try the experimental midpoint solver. Every ComfyUI sampler is also listed; they keep the Regular model's guidance window and self-conditioning ([Chen et al. 2022](https://arxiv.org/abs/2208.04202): each step also sees the previous step's estimate). The window turns guidance off while the picture is still mostly noise; [Kynkäänniemi et al. 2024](https://arxiv.org/abs/2404.07724) explain why that helps. Turbo models are distilled for Euler, so other solvers are for comparison.
 - **`scheduler`:** `pixel_art_uniform` (default) is the uniform 1→0 grid every release was trained on. Every ComfyUI scheduler is also listed. Comfy's `simple` matches the uniform grid only when the step count divides 1000, so it changes 30-step Regular and Nyx outputs slightly.
 - **`shift`:** rectified-flow timestep shift on the schedule, the SD3/AuraFlow curve `t' = shift·t / (1 + (shift−1)·t)` ([Esser et al. 2024](https://arxiv.org/abs/2403.03206)) ([Flux](https://github.com/black-forest-labs/flux/blob/main/src/flux/sampling.py) writes the same curve with `shift = exp(mu)`). 1 (default) is the trained grid. Above 1 spends more of the steps at high noise (composition), below 1 more at low noise (detail). Turbo models are distilled on shift 1 and can degrade with other values.
 - **`guidance`:** 4 is the upstream default.
@@ -32,6 +32,18 @@ Pixel Art Palette (presets, `#rrggbb` lists, reference images) and Palette Snap 
 - **`batch_size`** (default 1): draws that many sprites of one prompt, sprite i from seed + i's noise, so any one can be redrawn alone with its seed. Not with a batched condition (Prompt Blend). Feeds Pixel Art Reranker.
 - **Outputs:** IMAGE is BHWC RGBA; MASK is 1 where transparent. Use nearest-exact scaling for larger sprites.
 - **Caching:** the sampler keeps the loaded model between runs, so a new seed or prompt starts about 0.5 s sooner. ComfyUI's **Unload models** and **Free model and node cache** release it.
+
+### FireFlow
+
+Set **`solver` → `pixel_art_fireflow`** in Pixel Art Sampler. Start with `pixel_art_uniform` and `shift` 1. `steps` still counts grid intervals, not model calls. Pixel Art Save Image and Preview Image report `Sampler: FireFlow` in the A1111 parameters when metadata is enabled and the sampler is traced.
+
+**How it works.** We adapted the solver from Yingying Deng, Xiangyu He, Changwang Mei, Peisong Wang and Fan Tang, [*FireFlow: Fast Inversion of Rectified Flow for Image Semantic Editing*](https://arxiv.org/abs/2412.07517), as in Solstice's `generate.py`. The first step uses the starting velocity to predict a halfway point. Later steps reuse the previous midpoint velocity for that prediction. Each step, including the last, advances the full interval with the **new** midpoint velocity. Eight steps take nine velocity evaluations, like nine Euler or five Heun steps here. Regular's classifier-free guidance adds model calls.
+
+**Editing.** Pixel Art Edit supports `sdedit` and `rf_inversion`. In `rf_inversion`, FireFlow starts fresh in each direction, resetting the cached velocity and self-conditioning. The source pass uses guidance 1 even on distilled models; the return uses your `guidance`. The node's `gamma` and `eta` controls still apply: set both to 0 for a plain inversion and redraw. This is the numerical solver, not the paper's FLUX attention editing pipeline.
+
+**Limits.** FlowEdit (Edit and Expression Sheet) has its own update and rejects FireFlow. Tileset supports it in `sheet` only, not `compose` or `plain`. Masked redraws restart the predictor after each RePaint jump, so resampling costs extra evaluations. No quality advantage has been established, especially for text-to-image or Euler-distilled Turbo models.
+
+**Checked:** CPU regression tests cover the midpoint trajectory, inversion reset, guidance and masks. A Pixel Art Sampler smoke test in ComfyUI 0.50.0 (`PromptExecutor`, A6000, d62-1224 Regular, Prism 60M, 30 steps, CFG 4) drew a potion on a transparent background in 54 model calls. That GPU check covered generation only, not inversion, other nodes or comparative quality.
 
 ## Flare: faster sampling on Blackwell cards
 
