@@ -222,7 +222,7 @@ A ControlNet draws a new sprite after the edges, depth, parts, scribble or pose 
 | `edge` | the outline and the lines inside it | 0.6 |
 | `depth` | what is near and far | 0.6 |
 | `segmentation` | which pixels belong together | 1.2 |
-| `scribble` | the outline and the longer inner lines, loosely | 1.2 |
+| `scribble` | the outline and the longer inner lines | 1.2 |
 | `pose` | a stick figure | 1.0 |
 
 **Connect it:** put Pixel Art ControlNet between Pixel Art Model and the sampler, like a LoRA. The sprite goes into Pixel Art ControlNet Map, and its `map` into Pixel Art ControlNet. Pick the same kind in both nodes: with the wrong map, the node stops with an error.
@@ -282,8 +282,8 @@ The easiest start is to save a map from Pixel Art ControlNet Map, change it in a
 
 ### What to expect
 
-- **Edge and depth** follow their map clearly better than the [Structure Guide](#retexture-a-sprite), which needs no download and only holds the filled shape, with no clear cost to the prompt. On Turbo 20-step, about 77% of edge drawings and 79% of depth drawings had the right material, subject and outline, against 77% for the guide.
-- **Segmentation** gains very little over the guide. **Scribble** is about a pixel loose by design: about as good as the guide if that is fine, worse if the outline must be exact.
+- **Edge and depth** follow their map clearly better than the [Structure Guide](#retexture-a-sprite), which needs no download and only holds the filled shape, with no clear cost to the prompt. On Turbo 20-step, about 77% of edge drawings and 79% of depth drawings had the right material, subject and filled shape, against 77% for the guide.
+- **Segmentation** gains very little over the guide. **Scribble** is about as good as the guide if the outline may be a pixel off, and worse by our strict shape check.
 - **Pose** hasn't been scored yet. Most poses carry over, but a kick can come out lower.
 - Small things beside the source are drawn again too, since they are in the map. Erase them from the source first.
 - **Same sprites as the Solstice code:** for one source and prompt, four seeds and all five nets, the nodes and the repository's `draw_controlnet.py` gave identical pixels, on Turbo 20-step and on Regular ([log](../verification/controlnet.txt)).
