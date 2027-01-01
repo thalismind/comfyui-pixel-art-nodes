@@ -2,8 +2,8 @@
 
 The offline tests use a tiny random Solstice model and head. HeadFixtureTests compares the cascade with pixels drawn by
 the head repository's own cascade64.py code on that tiny model (tests/data/head64_tiny.npz, made by
-scripts/head64_fixture.py). Head64ReferenceTests runs the real d62-1211 Regular model and 64 px head through the nodes
-and through cascade64.py on the CPU and needs SOLSTICE_REPO (a Solstice 62M clone with the d62-1211 teacher) and
+scripts/head64_fixture.py). Head64ReferenceTests runs the real d62-1224 Regular model and 64 px head through the nodes
+and through cascade64.py on the CPU and needs SOLSTICE_REPO (a Solstice 62M clone with the d62-1224 teacher) and
 HEAD64_REPO (a clone of the head repository); it is skipped without them.
 """
 
@@ -146,6 +146,25 @@ class LoaderTests(unittest.TestCase):
             self.assertEqual(download.call_args.args[1], "abc123")
             self.assertIn("abc123", str(download.call_args.args[3]))
 
+    def test_builtin_64_and_the_model_release(self):
+        """Workflows saved with the d62-1211 head keep it; a head and model that do not match say what to set."""
+        new = Path(self.dir.name) / "d62-1224.safetensors"
+        save_file({"x": torch.zeros(1)}, str(new), metadata={"checkpoint": "d62-1224"})
+        new_head = Path(self.dir.name) / "head-1224.safetensors"
+        save_head(new_head, tiny_head_state(), release="d62-1224")
+        files = {heads.HUB_REVISION: new_head, heads.HUB_REVISION_1211: self.head}
+        old_model, new_model = Spec("Solstice", self.trunk), Spec("Solstice", new)
+        with patch.object(HeadLoader, "fetch", side_effect=lambda revision, *_: files[revision]):
+            load = HeadLoader().load
+            self.assertEqual(load(new_model, BUILTIN)[0].head, (new_head, "head64"))
+            self.assertEqual(load(new_model, BUILTIN, "", "")[0].head, (new_head, "head64"))
+            self.assertEqual(load(old_model, BUILTIN, heads.HUB_FILE, heads.HUB_REVISION_1211)[0].head,
+                             (self.head, "head64"))
+            with self.assertRaisesRegex(ValueError, f"set hub_revision to {heads.HUB_REVISION_1211}"):
+                load(old_model, BUILTIN)
+            with self.assertRaisesRegex(ValueError, "clear hub_revision"):
+                load(new_model, BUILTIN, heads.HUB_FILE, heads.HUB_REVISION_1211)
+
     def test_plain_samplers_refuse_a_headed_model(self):
         headed = self.load(Spec("Solstice", self.trunk))
         cond = ("Solstice", (torch.zeros(1),), (torch.zeros(1),))
@@ -271,7 +290,7 @@ def _reference_env():
 
 @unittest.skipUnless(_reference_env(), "set SOLSTICE_REPO and HEAD64_REPO to run against cascade64.py")
 class Head64ReferenceTests(unittest.TestCase):
-    """The nodes with the real d62-1211 Regular model and 64 px head against cascade64.py, on the CPU in fp32.
+    """The nodes with the real d62-1224 Regular model and 64 px head against cascade64.py, on the CPU in fp32.
 
     Synthetic conditioning (fixed random tokens) stands in for the text encoder, which the pack's other parity checks
     cover; HEAD64_PROMPT=1 also runs cascade64.py itself from the command line with a real prompt."""
@@ -288,7 +307,7 @@ class Head64ReferenceTests(unittest.TestCase):
 
         cls.C, cls.G, cls.Head64 = C, G, Head64
         cls.sol, cls.head_repo = sol, head
-        cls.teacher = sol / "pytorch/d62-1211/teacher.safetensors"
+        cls.teacher = sol / "pytorch/d62-1224/teacher.safetensors"
         cls.head_file = head / "head64.safetensors"
         g = torch.Generator().manual_seed(7)
         tokens = torch.randn(2, 64, 2304, generator=g)
@@ -360,9 +379,9 @@ class Head64ReferenceTests(unittest.TestCase):
 
     def test_lora_under_the_head(self):
         """A LoRA (Pixel Art LoRA before or after the Head Loader) is merged into the frozen model the head wraps."""
-        lora = Path(os.environ.get("SOLSTICE_LORA", self.sol / "loras/d62-1211/ghost/lora.safetensors"))
+        lora = Path(os.environ.get("SOLSTICE_LORA", self.sol / "loras/d62-1224/ghost/lora.safetensors"))
         if not lora.exists():
-            self.skipTest("set SOLSTICE_LORA to a d62-1211 LoRA file (e.g. spectral.safetensors)")
+            self.skipTest("set SOLSTICE_LORA to a d62-1224 LoRA file (e.g. spectral.safetensors)")
         want, _ = self.reference(3, lora=lora)
         got, _, spec = self.node(3, adapters=((str(lora), 1.0),), keep=True)
         native, head = next(iter(spec.loaded.values()))
@@ -398,7 +417,7 @@ class Head64ReferenceTests(unittest.TestCase):
             rgba, _, s32 = HeadSampler().generate(spec, cond, 11, 30, 3.0, 4.0, 0.25, "merge", 0)
         np.testing.assert_array_equal((s32[0].numpy() * 255).round().astype(np.uint8), want32)
         np.testing.assert_array_equal((rgba[0].numpy() * 255).round().astype(np.uint8), want)
-        lora = Path(os.environ.get("SOLSTICE_LORA", self.sol / "loras/d62-1211/ghost/lora.safetensors"))
+        lora = Path(os.environ.get("SOLSTICE_LORA", self.sol / "loras/d62-1224/ghost/lora.safetensors"))
         if lora.exists():   # the LoRA's trigger changes the sprite in both stages
             with patch("comfy.model_management.text_encoder_device", return_value=torch.device("cpu")):
                 cond = Encode().encode(Spec("Solstice", self.teacher), "spectral style, " + prompt)[0]

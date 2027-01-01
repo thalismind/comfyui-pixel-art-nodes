@@ -29,7 +29,10 @@ from .solstice import ConvResBlock, PhaseConv, sinusoidal
 # newer head published under the same name loads by changing the revision.
 HUB_REPO = "ThalisAI/solstice-62m-head64-experimental"
 HUB_FILE = "head64.safetensors"
-HUB_REVISION = "8517c81b55fb439ca80a037bbb50ac3d8dca2534"
+# experimental-3, for the d62-1224 (1.0) Regular model.
+HUB_REVISION = "a6c7ad382c9a1f0fdd7cd4d30b6d962e79ea0d2a"
+# experimental-2, for the d62-1211 model: the default until experimental-3, so workflows saved before then hold it.
+HUB_REVISION_1211 = "8517c81b55fb439ca80a037bbb50ac3d8dca2534"
 
 # The built-in 16 px head, pinned the same way.
 HUB16_REPO = "ThalisAI/solstice-62m-head16"
@@ -39,7 +42,7 @@ HUB16_REVISION = "c14cfc088acf090a55c8e6d2a2c740857e0dbede"
 
 
 class Head64(nn.Module):
-    """The 64 px head for Solstice 62M (d62-1211): new layers around the frozen 32 px model (head64.py).
+    """The 64 px head for Solstice 62M: new layers around the frozen 32 px model (head64.py).
 
     The frozen model sees the noisy 64 px image box-reduced 2x: the 2x2 mean of x_t = (1 - t) x0 + t eps, scaled by
     2 / (2 - t), is a valid 32 px x_t' at t' = t / (2 - t). A 64 px conv stem (image + self-conditioning input) adds its
@@ -69,7 +72,7 @@ class Head64(nn.Module):
     @classmethod
     def check_trunk(cls, trunk):
         if not getattr(trunk, "self_cond", False) or getattr(trunk, "pred", None) != "x0" or trunk.ada_rank:
-            raise ValueError(f"The {cls.label} head needs a self-conditioning x0 Solstice model (d62-1211 Regular)")
+            raise ValueError(f"The {cls.label} head needs a self-conditioning x0 Solstice model (Regular)")
 
     @classmethod
     def build(cls, trunk, state):
@@ -268,7 +271,7 @@ def head_kind(path):
 
 
 def head_release(meta):
-    """The Solstice release a head was trained on (from modelspec.architecture, e.g. solstice-d62-1211/head64)."""
+    """The Solstice release a head was trained on (from modelspec.architecture, e.g. solstice-d62-1224/head64)."""
     arch = str(meta.get("modelspec.architecture", ""))
     m = re.match(r"solstice-([^/]+)/", arch)
     return m.group(1) if m else None

@@ -58,7 +58,8 @@ class HeadLoader:
         "file. The built-in entries download the head from Hugging Face at hub_revision into models/solstice_heads; "
         "other entries are your own files in models/solstice_heads. The built-in 16 px entry is the 1.0 (d62-1224) head; "
         "for the d62-1211 beta model set hub_revision to 798d65dda7c91942fca9f3c4ce670f232af85faf. The built-in 64 px "
-        "entry is the d62-1211 beta head: it has not been retrained for 1.0 yet."
+        "entry (experimental) is for the 1.0 (d62-1224) Regular model too; for the d62-1211 model set hub_revision to "
+        f"{heads.HUB_REVISION_1211}."
     )
 
     @classmethod
@@ -107,8 +108,11 @@ class HeadLoader:
         kind, meta = heads.head_kind(path)
         release, base = heads.head_release(meta), trunk_meta.get("checkpoint")
         if release and base and release != base:
+            hint = {"d62-1224": ", or clear hub_revision to use the 1.0 head",
+                    "d62-1211": f", or set hub_revision to {heads.HUB_REVISION_1211} to use the d62-1211 head",
+                    }.get(base, "") if head == BUILTIN else ""
             raise ValueError(f"{path.name} was trained on Solstice {release}; this model is {base}. Load the "
-                             f"{release} Regular model.")
+                             f"{release} Regular model{hint}.")
         return (replace(model, head=(path, kind)),)
 
     @staticmethod
@@ -131,12 +135,13 @@ class HeadLoader:
 
 def builtin_source(entry, hub_file, hub_revision):
     """(revision, file, repository) to download for a built-in entry. The hub_file / hub_revision widgets default to the
-    64 px head's pins; for another built-in, those defaults (or empty fields) mean that head's own pins."""
+    64 px head's pins; for another built-in, those defaults (or empty fields) mean that head's own pins.
+    Workflows saved before the 64 px pin moved hold the earlier default revision, which counts as the default too."""
     repo, pin_file, pin_rev = BUILTINS[entry]
     f, r = (hub_file or "").strip(), (hub_revision or "").strip()
     if entry != BUILTIN:
         f = pin_file if f in ("", heads.HUB_FILE) else f
-        r = pin_rev if r in ("", heads.HUB_REVISION) else r
+        r = pin_rev if r in ("", heads.HUB_REVISION, heads.HUB_REVISION_1211) else r
     return r or pin_rev, f or pin_file, repo
 
 
@@ -218,20 +223,18 @@ class HeadSampler:
                 "steps": ("INT", {"default": 30, "min": 1, "max": 256,
                                   "tooltip": "Heun steps for each stage (30, as the head was tested)"}),
                 "guidance": ("FLOAT", {"default": 3.0, "min": 0.0, "max": 20.0, "step": 0.1,
-                                       "tooltip": "Head stage guidance. 2 is a little smoother, 4 a little busier; "
-                                       "none changes the design."}),
+                                       "tooltip": "Head stage guidance; 3 is the recommended value"}),
                 "guidance_32": ("FLOAT", {"default": 4.0, "min": 0.0, "max": 20.0, "step": 0.1,
                                           "tooltip": "32 px stage guidance (the Regular model's default 4)"}),
                 "anchor_until": ("FLOAT", {"default": 0.25, "min": 0.0, "max": 1.0, "step": 0.05,
-                                           "tooltip": "Keep the 32 px design while t >= this. 0.5 lets small "
-                                           "details change; 0 anchors to the end (looks nearly the same as 0.25); "
-                                           "1 anchors only the first step."}),
+                                           "tooltip": "Keep the 32 px design while t >= this. 0.5 looks nearly "
+                                           "the same; 0.75 changes colours and small parts and adds no detail"}),
                 "palette_snap": (list(heads.SNAP_MODES), {
                     "default": "merge",
                     "tooltip": "Colour clean-up (cascade64.py --snap). merge: near-duplicate colours merged, then lone "
-                    "pixels take their neighbours' colour; keeps the head's 64 px texture. palette: every pixel snaps "
-                    "to the 32 px sprite's cleaned palette (flatter, the experimental-1 snap). none: the raw output "
-                    "(speckled, about 1,500 colours). Workflows saved with the old on/off switch load as merge / none."}),
+                    "pixels take their neighbours' colour; flatter colours, fewer specks. palette: every pixel snaps "
+                    "to the 32 px sprite's cleaned palette (flatter). none: the raw output "
+                    "(many slightly different colours). Workflows saved with the old on/off switch load as merge / none."}),
                 "preview_every": req["preview_every"],
             },
             "optional": {

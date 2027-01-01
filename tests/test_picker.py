@@ -102,10 +102,10 @@ class DownloadTests(TestCase):
                 family, release, _weight, student = pick
                 if family != "Solstice":
                     continue
-                # Every example uses 1.0 (d62-1224) with Turbo 20-step, except: the 64 px head, which only has a
-                # d62-1211 file; the 16 px head and outpaint, which use the Regular model; and shape-first, which draws
-                # 32 sprites with Turbo 8-step for the reranker.
-                self.assertEqual(release, "d62-1211" if path.name.startswith("head64.") else "d62-1224", path.name)
+                # Every example uses 1.0 (d62-1224) with Turbo 20-step, except: the
+                # heads and outpaint, which use the Regular model; and shape-first, which draws 32 sprites with Turbo
+                # 8-step for the reranker.
+                self.assertEqual(release, "d62-1224", path.name)
                 self.assertIn(tuple(pick), release_files(), path.name)
                 if path.name.startswith(("head64.", "head16.", "outpaint-")):
                     self.assertEqual(student, "teacher", path.name)

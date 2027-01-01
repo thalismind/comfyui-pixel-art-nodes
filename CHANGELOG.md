@@ -17,6 +17,7 @@ releases may change node inputs and outputs.
 
 ### Changed
 
+- **Built-in 64 px head is now experimental-3**, for Solstice 62M 1.0 (d62-1224 Regular), from [ThalisAI/solstice-62m-head64-experimental](https://huggingface.co/ThalisAI/solstice-62m-head64-experimental) (revision `a6c7ad3`). It keeps the 32 px design with smoother outlines and adds little new detail. Workflows saved with the older head keep it on d62-1211: their `hub_revision` is filled in. If a head and a model don't match, the error says what to set. The example workflow uses the new head.
 - **Built-in 16 px head is now version 1.0**, the first stable one, from [ThalisAI/solstice-62m-head16](https://huggingface.co/ThalisAI/solstice-62m-head16) (revision `c14cfc0`). The menu entry is now `Solstice 62M 16 px head (Hugging Face)`, and Pixel Art 16 px Head Sampler is no longer marked experimental. Saved workflows still load, and one with a `hub_revision` filled in keeps that version: clear the field to get the new head. The example workflow uses the new head.
 - **Pixel Art Shading Guide** can brighten a dark source up to 6 times instead of 3 (`match_brightness` on), so a near-black sprite turns properly pale pink, yellow, green or blue at the default `strength`. Sprites that aren't very dark come out the same or nearly the same.
 

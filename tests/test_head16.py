@@ -76,6 +76,10 @@ class Head16LoaderTests(unittest.TestCase):
         pins = (heads.HUB16_REVISION, heads.HUB16_FILE, heads.HUB16_REPO)
         self.assertEqual(builtin_source(BUILTIN16, heads.HUB_FILE, heads.HUB_REVISION), pins)   # untouched widgets
         self.assertEqual(builtin_source(BUILTIN16, "", ""), pins)
+        # a 16 px workflow saved before the 64 px pin moved holds the earlier 64 px default
+        self.assertEqual(builtin_source(BUILTIN16, heads.HUB_FILE, heads.HUB_REVISION_1211), pins)
+        self.assertEqual(builtin_source(BUILTIN, heads.HUB_FILE, heads.HUB_REVISION_1211),
+                         (heads.HUB_REVISION_1211, heads.HUB_FILE, heads.HUB_REPO))
         self.assertEqual(builtin_source(BUILTIN16, "head16-bf16.safetensors", "abc123"),
                          ("abc123", "head16-bf16.safetensors", heads.HUB16_REPO))
 
