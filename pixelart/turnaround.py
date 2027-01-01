@@ -7,13 +7,12 @@ self-attention blocks every view row attends to its own tokens plus the front ro
 is on only for t <= window_end (0.6), so each view's layout forms from the prompt first and the front then carries
 its colours and details in. The left side is an exact horizontal mirror of the right side.
 
-Research (Solstice d62-1211 Regular, Heun 30, guidance 4, 12 subjects x 2 seeds, by eye): same seed alone keeps the
-views but drifts in colour and detail (palette overlap with the front 0.72); reference attention at every t copies
-the front pose (silhouette IoU with the front 0.96); t <= 0.6 keeps the views (IoU 0.79, as same seed alone) and
-the front's colours and details (palette overlap 0.81): the knight's back keeps the red cape and plumed helmet,
-the cat its stripes. It does not hold size between views and cannot rescue a view the model will not draw for that
-seed; re-roll that view's seed. img2img from the front and the front as the self-conditioning input both copy the
-front pose.
+Research (Solstice 62M 1.0, 12 subjects x 2 seeds; research/reference-attention in the solstice-62m repository): the
+same seed alone keeps most views and colours (share of colours found in the front 0.87 on Regular, 0.88 on Turbo
+20-step). The reference at t <= 0.6 added no clear gain (0.87 and 0.90) and put a face on 5 of 18 backs, against 1 of
+18 without it; at every t it copies the front pose (silhouette IoU with the front 0.97 on Regular). It does not hold
+size between views and cannot rescue a view the model will not draw for that seed; re-roll that view's seed. img2img
+from the front and the front as the self-conditioning input both copy the front pose.
 
 PyTorch only: reference attention changes the self-attention inputs, which the ONNX graphs cannot take.
 """
