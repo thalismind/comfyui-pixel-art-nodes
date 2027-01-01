@@ -186,10 +186,10 @@ class AutoguidanceNode:
     DESCRIPTION = (
         "Opt-in autoguidance (Karras et al. 2024) for the Regular (teacher) model: each step also runs a weaker "
         "version of the same model on the prompt and pushes away from it, v += scale (v - v_weak). It acts at high "
-        "noise (t > 0.75, where the Regular model's guidance is off), so it changes composition, not detail: more "
-        "domino dividing lines, steadier views, teapot variety kept. weak_model: an early checkpoint of the same "
-        "release (e.g. its EMA at 30k steps, loaded with a second Pixel Art Model node); without it, the same model "
-        "with its looped core run once (milder; safer on hands, weaker on dominoes). It can drift off-prompt on rare "
+        "noise (t > 0.75, where the Regular model's guidance is off), so it changes composition, not detail. "
+        "weak_model: a less trained checkpoint of the same model, if you have one (loaded with a second Pixel "
+        "Art Model node); without it, the same model with its looped core run once, which repairs a few odd sprites "
+        "but makes the seeds look more alike. It can drift off-prompt on rare "
         "prompts (a spider face turned into a goblin): use scale 0.5 there. About +55% sampling time."
     )
 
@@ -198,7 +198,7 @@ class AutoguidanceNode:
         return {
             "required": {
                 "scale": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 4.0, "step": 0.05,
-                                    "tooltip": "0.5-1; 2 over-cooks (blotches, extra colours)"}),
+                                    "tooltip": "0.5-1; 2 over-cooks (blotches)"}),
                 "t_start": ("FLOAT", {"default": 0.4, "min": 0.0, "max": 1.0, "step": 0.05,
                                       "tooltip": "acts for t_start <= t <= t_end; below 0.4 it changes nothing and "
                                       "only costs time"}),
