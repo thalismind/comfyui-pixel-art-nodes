@@ -235,7 +235,7 @@ Connect the sprite to `source`, set `kind` to `inpaint`, and give the area to re
 
 - **The rest stays as it is.** Pixel Art Sampler puts the pixels outside the area back at every step and at the end. Nothing to connect for that.
 - **Leave room.** The area must hold the old part completely, and the new one has to fit in it. Everything inside is drawn again.
-- **Against Pixel Art Inpaint:** that node needs no extra file, but about four times as many model steps. In our test on Turbo 20-step the ControlNet joined the new part more smoothly and got the new item right about as often: 89% of 896 drawings each.
+- **Against Pixel Art Inpaint:** that node needs no extra file, but about four times as many model steps. In our test on Turbo 20-step the ControlNet joined the new part more smoothly and got the new item right about as often: 89% of 896 drawings each. On Regular we found no clear gain.
 - **Pixel Art Sampler only.** The other samplers stop with an error for this net.
 
 ### Palette
