@@ -269,7 +269,7 @@ def model_chain(graph, link, resolve_model, resolve_lora):
             break
         node = graph[str(link[0])]
         kind, inputs = node.get("class_type", ""), node.get("inputs", {})
-        if kind == "PixelArtAdapter":
+        if kind == "PixelArtLoRA":
             path = resolve_lora(_value(graph, inputs.get("adapter")))
             if path is not None:
                 loras.insert(0, (path, float(_value(graph, inputs.get("strength")) or 0)))

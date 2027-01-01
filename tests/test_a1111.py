@@ -124,7 +124,7 @@ def graph(release="d62-1224", student="student-20-step", steps=0, batch=1, lora=
         "4": {"class_type": save, "inputs": {"images": ["8", 0], "filename_prefix": "t"}},
     }
     if lora:
-        g["6"] = {"class_type": "PixelArtAdapter", "inputs": {"model": ["1", 0], "adapter": "gold.safetensors",
+        g["6"] = {"class_type": "PixelArtLoRA", "inputs": {"model": ["1", 0], "adapter": "gold.safetensors",
                                                               "strength": 0.8}}
     return g
 
