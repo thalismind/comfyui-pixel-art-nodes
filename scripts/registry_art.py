@@ -67,6 +67,8 @@ def thumb_content(name):
         return image.crop((0, 0, 64, 64))
     if name in ("controlnet", "controlnet-inpaint", "controlnet-two"):
         return grid(panels(image, 6)[:4], 2)  # the source, its map and two results
+    if name == "controlnet-outline":  # the outline, its map, and the first result without and with the LoRA
+        return grid([*panels(image.crop((0, 0, image.width, 32)), 6)[:3], panels(image.crop((0, 32, image.width, 64)), 6)[2]], 2)
     if name == "controlnet-rough":
         return grid(panels(image, 5)[:4], 2)  # the placeholder and three results
     if name == "seasons-gradient":

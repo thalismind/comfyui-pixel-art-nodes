@@ -1,0 +1,174 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "d62-1224",
+      "weight": "safetensors",
+      "student": "student-20-step"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice Prism 60M",
+      "allow_download": true
+    }
+  },
+  "3": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "controlnet-outline-input.png"
+    }
+  },
+  "6": {
+    "class_type": "PixelArtControlNetMap",
+    "inputs": {
+      "source": [
+        "3",
+        0
+      ],
+      "source_mask": [
+        "3",
+        1
+      ],
+      "kind": "edge",
+      "line_drawing": true
+    }
+  },
+  "7": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "6",
+        0
+      ],
+      "filename_prefix": "controlnet-outline/map"
+    }
+  },
+  "8": {
+    "class_type": "PixelArtControlNet",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "control_net": "edge.safetensors",
+      "map": [
+        "6",
+        0
+      ],
+      "strength": 0.6
+    }
+  },
+  "9": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "grey stone crate"
+    }
+  },
+  "10": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "8",
+        0
+      ],
+      "conditioning": [
+        "9",
+        0
+      ],
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 0,
+      "batch_size": 4
+    }
+  },
+  "11": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "10",
+        0
+      ],
+      "filename_prefix": "controlnet-outline/sprite"
+    }
+  },
+  "13": {
+    "class_type": "PixelArtLoRA",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "adapter": "isometric.safetensors",
+      "strength": 0.5
+    }
+  },
+  "14": {
+    "class_type": "PixelArtControlNet",
+    "inputs": {
+      "model": [
+        "13",
+        0
+      ],
+      "control_net": "edge.safetensors",
+      "map": [
+        "6",
+        0
+      ],
+      "strength": 0.6
+    }
+  },
+  "15": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "isomtrx, grey stone crate"
+    }
+  },
+  "16": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "14",
+        0
+      ],
+      "conditioning": [
+        "15",
+        0
+      ],
+      "seed": 42,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 0,
+      "batch_size": 4
+    }
+  },
+  "17": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "16",
+        0
+      ],
+      "filename_prefix": "controlnet-outline/sprite-lora"
+    }
+  }
+}

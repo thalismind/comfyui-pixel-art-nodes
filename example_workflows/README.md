@@ -160,6 +160,18 @@ VRAM is each workflow's measured peak GPU memory as shipped: the ComfyUI process
 - **Your own sprite:** use Load Image with a transparent PNG, and connect IMAGE to `source` and MASK to `source_mask`. Prompt the whole new sprite.
 - Settings and limits: [docs/nodes.md#inpaint](../docs/nodes.md#inpaint).
 
+## ControlNet outline
+
+| ControlNet outline: your drawing, its map, then four seeds; below, with the Isometric LoRA |
+| :---: |
+| [![ControlNet outline: a black line drawing of a cube, its edge map in green and yellow, and four grey stone crates of the same shape, then the same with the Isometric LoRA, with embedded workflow](controlnet-outline.png)](controlnet-outline.png) |
+
+- **Before you run it:** save `edge.safetensors` from [Solstice 62M ControlNet](https://huggingface.co/ThalisAI/solstice-62m-controlnet) into `ComfyUI/models/controlnet/`, save `isometric.safetensors` from the [Isometric LoRA](https://huggingface.co/ThalisAI/solstice-isometric-lora) into `ComfyUI/models/loras/`, and copy [controlnet-outline-input.png](controlnet-outline-input.png) to `ComfyUI/input/`. To run without the LoRA, select the lower row and press Ctrl+M.
+- Load Image opens the drawing, black lines on white, saved at 8×. **Pixel Art ControlNet Map** has `line_drawing` on, so it fills what the lines close off. The d62-1224 Turbo 20-step model then draws "grey stone crate" four times (seeds 42 to 45) with the edge net at 0.6. The lower row adds the LoRA at 0.5 and its trigger, "isomtrx, grey stone crate", at the same seeds.
+- **Make a set:** keep the outline and change the prompt, such as "block of light blue ice" or "wooden crate with metal corners".
+- **Your own outline:** a 32×32 canvas with a black 1-pixel pen, on white or transparent. Close the outline. **Keep `line_drawing` on:** with it off, lines on a transparent background give hollow sprites, without an error.
+- Settings and limits: [docs/nodes.md#line-drawings](../docs/nodes.md#line-drawings). More outlines to try, and the same with `generate.py`: [One outline, a matching set](https://github.com/thalismind/solstice-62m/blob/main/docs/techniques.md#one-outline-a-matching-set).
+
 ## ControlNet rough art
 
 | ControlNet rough art: your drawing, then four seeds |

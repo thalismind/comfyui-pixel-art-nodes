@@ -213,7 +213,7 @@ Shading Guide and Structure Guide's `source` read the same pictures:
 
 ## ControlNet
 
-A ControlNet draws something new in one area of a sprite (inpaint), a finished sprite from a rough drawing (rough), or a whole new sprite after the edges, depth, parts, scribble or pose of one you already have. **Pixel Art ControlNet Map** makes the map from a finished sprite, and **Pixel Art ControlNet** makes the model follow it. Prompt the whole new sprite: "sailing ship made of pink flowers, side view". Example workflows: [`controlnet`](../example_workflows/README.md#controlnet), [`controlnet-inpaint`](../example_workflows/README.md#controlnet-inpaint) and [`controlnet-rough`](../example_workflows/README.md#controlnet-rough-art).
+A ControlNet draws something new in one area of a sprite (inpaint), a finished sprite from a rough drawing (rough), or a whole new sprite after the edges, depth, parts, scribble or pose of one you already have. **Pixel Art ControlNet Map** makes the map from a finished sprite, and **Pixel Art ControlNet** makes the model follow it. Prompt the whole new sprite: "sailing ship made of pink flowers, side view". Example workflows: [`controlnet`](../example_workflows/README.md#controlnet), [`controlnet-inpaint`](../example_workflows/README.md#controlnet-inpaint), [`controlnet-outline`](../example_workflows/README.md#controlnet-outline) and [`controlnet-rough`](../example_workflows/README.md#controlnet-rough-art).
 
 **Set up:** download the files you want from [ThalisAI/solstice-62m-controlnet](https://huggingface.co/ThalisAI/solstice-62m-controlnet) into `ComfyUI/models/controlnet`, then refresh the menus (R). Each is 67 MB and reads one kind of map:
 
@@ -238,6 +238,19 @@ Connect the sprite to `source`, set `kind` to `inpaint`, and give the area to re
 - **Leave room.** The area must hold the old part completely, and the new one has to fit in it. Everything inside is drawn again.
 - **Against Pixel Art Inpaint:** that node needs no extra file, but about four times as many model steps. In our test on Turbo 20-step the ControlNet joined the new part more smoothly and got the new item right about as often: 89% of 896 drawings each. On Regular we found no clear gain.
 - **Pixel Art Sampler only.** The other samplers stop with an error for this net.
+
+### Line drawings
+
+Draw a plain outline, and let the prompt choose the material. Every sprite from one outline has the same angle and size, so a crate of wood, stone and ice match. Connect Load Image to `source` and `source_mask`, set `kind` to `edge`, and turn on **`line_drawing`**.
+
+- **Turn it on for every line drawing.** With it off, the node reads the picture as a finished sprite. Lines on a transparent background then give hollow sprites, without an error. Lines on white stop with an error.
+- **The drawing:** a 32×32 canvas with dark lines, 1 pixel wide, on white or transparent. A copy enlarged by a whole number (8×, 16×) is read at its own size. Other sizes stop with an error, because thin lines break when they are shrunk.
+- **Close the outline.** What the lines close off from the border of the canvas is filled. A gap leaves that part empty, and a hole, such as the one in a cup's handle, is filled too. Look at the map: the whole object must be green.
+- **Lines with a white fill** on a transparent background work with the option on or off, and give the same sprite.
+- **Strength:** edge 0.6. For a loose sketch, `scribble` at 1.2 changes more.
+- **Isometric objects:** the [Isometric LoRA](https://huggingface.co/ThalisAI/solstice-isometric-lora) can be added at 0.5. At 1.0, stone gets flatter.
+
+**How it works.** The edge net was trained on maps of finished sprites: a line around the shape and at clear colour changes, and the filled shape. `line_drawing` fills the area behind your lines with white, and the map is then made as from any sprite. `generate.py --control-lines` in the Solstice repository does the same, and gave identical pixels in our check. Examples and outlines to download: [One outline, a matching set](https://github.com/thalismind/solstice-62m/blob/main/docs/techniques.md#one-outline-a-matching-set).
 
 ### Rough art
 
@@ -265,6 +278,7 @@ Here the copy holds the model's 32×32 and 16×16 layers, 17.4M parameters. Its 
 - **`source`** and **`source_mask`:** the finished sprite, read as under [Source pictures](#source-pictures), except that a batch gives one map per sprite. It needs a transparent background.
 - **`kind`:** `inpaint`, `palette`, `rough`, `edge` and `scribble` are computed. The other three run a model made for photographs on the enlarged sprite, and download it on first use into the Hugging Face cache: [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf), [SAM 2.1 small](https://huggingface.co/facebook/sam2.1-hiera-small) or [ViTPose++ large](https://huggingface.co/usyd-community/vitpose-plus-large). They use `transformers` and `scipy`, which this pack already installs.
 - **`allow_download`** (default on): off, only files already on your computer are used.
+- **`line_drawing`** (default off) is for `edge` and `scribble` only: see [Line drawings](#line-drawings).
 - **`edit_mask`** is for `inpaint` only, and **`palette`** for `palette` only.
 - **`map_model`** (advanced): a local folder with the same model, for a computer without a connection.
 - **Look at the map.** About 56 of 60 depth maps and 50 of 60 segmentation maps were usable in our check, and 96 of 120 stick figures. Robes and unusual bodies fail most.

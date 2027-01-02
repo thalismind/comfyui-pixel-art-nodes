@@ -1,11 +1,12 @@
-"""Build the four ControlNet example workflows, and their images from a running ComfyUI.
+"""Build the five ControlNet example workflows, and their images from a running ComfyUI.
 
     PYTHONPATH=path/to/ComfyUI:. python scripts/controlnet_example.py                               # the JSON files
     PYTHONPATH=path/to/ComfyUI:. python scripts/controlnet_example.py --server http://127.0.0.1:8188   # and the PNG
 
-The server needs this pack, edge, inpaint and rough.safetensors in models/controlnet, and controlnet-rough-input.png and
-controlnet-two-input.png in its input folder. Each PNG shows the source, its map (a placeholder is its own map) and four results
-at 8x.
+The server needs this pack, edge, inpaint and rough.safetensors in models/controlnet, isometric.safetensors from
+https://huggingface.co/ThalisAI/solstice-isometric-lora in models/loras, and the controlnet-*-input.png pictures in its input
+folder. Each PNG shows the source, its map (a placeholder is its own map) and four results at 8x; the outline example has a second
+row, with the LoRA. --only NAME builds one of them.
 """
 
 import argparse
@@ -79,6 +80,26 @@ A small 3D render becomes a sprite. The **edge** net keeps its shape and angle, 
 **Prompt**: name the colours, the view, and only the parts that this view shows. A door in the prompt is drawn even on a wall that has none.
 
 **Strengths**: edge 0.6 and rough 1.2. Rough up to 1.6 brings the colours a little closer.
+"""
+OUTLINE = "controlnet-outline"
+OUTLINE_INPUT = "controlnet-outline-input.png"
+OUTLINE_NOTE = """# From a drawn outline to a matching set
+
+Draw a plain outline, and let the prompt choose the material. Every prompt you give the same outline comes out at the same angle and size.
+
+**First**
+- Save `edge.safetensors` from [huggingface.co/ThalisAI/solstice-62m-controlnet](https://huggingface.co/ThalisAI/solstice-62m-controlnet) in `ComfyUI/models/controlnet`.
+- For the lower row, save `isometric.safetensors` from [huggingface.co/ThalisAI/solstice-isometric-lora](https://huggingface.co/ThalisAI/solstice-isometric-lora) in `ComfyUI/models/loras`. To leave it out, select the lower row and press Ctrl+M.
+- Copy `example_workflows/controlnet-outline-input.png` to `ComfyUI/input`, then press R.
+
+**Your own outline**
+- 32x32 pixels, with black 1-pixel lines on white or on a transparent background. A copy enlarged by a whole number works too.
+- Close the outline. What it closes off is filled, so look at the map: the whole object must be green.
+- Keep `line_drawing` on. With it off, lines on a transparent background give hollow sprites, without an error.
+
+**Prompt**: the object and its material, such as `block of light blue ice`.
+
+**Lower row**: the same outline and seeds with the Isometric LoRA at 0.5. At 1.0, stone gets flatter.
 """
 
 
@@ -162,6 +183,24 @@ def two_prompt():
     return dict(sorted(api.items(), key=lambda item: int(item[0])))
 
 
+def outline_prompt():
+    """One line drawing, then the edge net alone and with the Isometric LoRA, at the same seeds."""
+    api = rough_prompt()
+    api["3"]["inputs"]["image"] = OUTLINE_INPUT
+    api["6"]["inputs"].update(kind="edge", line_drawing=True)
+    api["7"] = {"class_type": "SaveImage", "inputs": {"images": ["6", 0], "filename_prefix": f"{OUTLINE}/map"}}
+    api["8"]["inputs"].update(control_net="edge.safetensors", strength=0.6)
+    api["9"]["inputs"]["prompt"] = "grey stone crate"
+    api["10"]["inputs"]["seed"] = 42
+    api["11"]["inputs"]["filename_prefix"] = f"{OUTLINE}/sprite"
+    api["13"] = {"class_type": "PixelArtLoRA", "inputs": {"model": ["1", 0], "adapter": "isometric.safetensors", "strength": 0.5}}
+    api["14"] = {"class_type": "PixelArtControlNet", "inputs": {**api["8"]["inputs"], "model": ["13", 0]}}
+    api["15"] = {"class_type": "PixelArtClipEncode", "inputs": {**api["9"]["inputs"], "prompt": "isomtrx, grey stone crate"}}
+    api["16"] = {"class_type": "PixelArtSampler", "inputs": {**api["10"]["inputs"], "model": ["14", 0], "conditioning": ["15", 0]}}
+    api["17"] = {"class_type": "SaveImage", "inputs": {"images": ["16", 0], "filename_prefix": f"{OUTLINE}/sprite-lora"}}
+    return dict(sorted(api.items(), key=lambda item: int(item[0])))
+
+
 def canvas(api, note=NOTE):
     import scripts.game_jam_kit as kit
     from pixelart.nodes import NODE_CLASS_MAPPINGS
@@ -169,7 +208,13 @@ def canvas(api, note=NOTE):
     kit.TITLES = {"4": "Source sprite", "5": "Draw the source", "6": "Make the map", "7": "Save: map",
                   "8": "Follow the map", "9": "New sprite", "10": "Draw 4 new sprites", "11": "Save: new sprites", "13": "Whole canvas",
                   "14": "Area to redraw", "15": "Place the area", "3": "Your placeholder"}
-    if "14" in api and api["14"]["class_type"] == "PixelArtControlNet":
+    outline = "17" in api
+    two = "14" in api and api["14"]["class_type"] == "PixelArtControlNet" and not outline
+    if outline:
+        kit.TITLES |= {"3": "Your outline", "8": "Follow the outline", "9": "Object and material", "10": "Draw 4 sprites",
+                       "11": "Save: net alone", "13": "Isometric LoRA", "14": "Follow the outline", "15": "The same, with the trigger",
+                       "16": "Draw 4 sprites", "17": "Save: net and LoRA"}
+    if two:
         kit.TITLES |= {"3": "Your render", "13": "Make the edge map", "14": "1. Follow the edges", "6": "Make the rough map",
                        "8": "2. Follow the colours", "7": "Save: edge map"}
     graph = kit.canvas(api, {**NODE_CLASS_MAPPINGS, **MASKS})
@@ -177,13 +222,17 @@ def canvas(api, note=NOTE):
               9: (1200, 240), 10: (1600, 40), 11: (1980, 40), 13: (20, 460), 14: (20, 640), 15: (400, 720), 3: (400, 40)}
     sizes = {"PixelArtClipEncode": [340, 130], "PixelArtModelPicker": [340, 170], "SaveImage": [340, 400],
              "PixelArtTextEncoderLoader": [340, 130], "PixelArtSampler": [340, 430], "PixelArtControlNetMap": [340, 200],
-             "PixelArtControlNet": [340, 140], "LoadImage": [340, 400], "SolidMask": [340, 120], "MaskComposite": [340, 150]}
-    if "14" in api and api["14"]["class_type"] == "PixelArtControlNet":  # two nets, one above the other
+             "PixelArtLoRA": [340, 110], "PixelArtControlNet": [340, 140], "LoadImage": [340, 400], "SolidMask": [340, 120], "MaskComposite": [340, 150]}
+    if outline:  # the LoRA row under the plain one
+        places |= {13: (800, 740), 14: (1200, 740), 15: (1200, 940), 16: (1600, 740), 17: (1980, 740)}
+    if two:  # two nets, one above the other
         places |= {13: (800, 40), 7: (800, 300), 14: (1200, 40), 6: (800, 740), 8: (1200, 740), 9: (1200, 240)}
     for node in graph["nodes"]:
         node["pos"], node["size"] = list(places[node["id"]]), sizes[node["type"]]
         if node["type"] == "PixelArtControlNet":
             node["widgets_values"][0] = api[str(node["id"])]["inputs"]["control_net"]
+        if node["type"] == "PixelArtLoRA":
+            node["widgets_values"][0] = api[str(node["id"])]["inputs"]["adapter"]
         if node["type"] == "LoadImage":
             node["widgets_values"] = [api["3"]["inputs"]["image"], "image"]
     graph["nodes"].append({
@@ -197,6 +246,7 @@ def canvas(api, note=NOTE):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--server", help="a running ComfyUI with this pack; also draws the PNG")
+    ap.add_argument("--only", help="build only this example")
     a = ap.parse_args()
     from comfy.cli_args import args
 
@@ -206,18 +256,22 @@ def main():
     from scripts.restyle_examples import results
 
     for name, api, note in ((NAME, api_prompt(), NOTE), (INPAINT, inpaint_prompt(), INPAINT_NOTE),
-                            (ROUGH, rough_prompt(), ROUGH_NOTE), (TWO, two_prompt(), TWO_NOTE)):
+                            (ROUGH, rough_prompt(), ROUGH_NOTE), (TWO, two_prompt(), TWO_NOTE),
+                            (OUTLINE, outline_prompt(), OUTLINE_NOTE)):
+        if a.only not in (None, name):
+            continue
         graph = canvas(api, note)
         (EXAMPLES / f"{name}.json").write_text(json.dumps(graph, indent=2) + "\n")
         (EXAMPLES / "api" / f"{name}.api.json").write_text(json.dumps(api, indent=2) + "\n")
         if a.server:
             got = results(a.server.rstrip("/"), api)  # 20: a preview of node 5, the source
-            file = {ROUGH: ROUGH_INPUT, TWO: TWO_INPUT}.get(name)
+            file = {ROUGH: ROUGH_INPUT, TWO: TWO_INPUT, OUTLINE: OUTLINE_INPUT}.get(name)
             source = [*([Image.open(EXAMPLES / file)] if file else got["20"]), *got.get("7", [])]
-            row = [*source, *got["11"]]
-            sheet = Image.new("RGBA", (256 * len(row), 256))
-            for x, image in enumerate(row):
-                sheet.paste(image.resize((256, 256), Image.Resampling.NEAREST), (256 * x, 0))
+            rows = [[*source, *got[node]] for node in ("11", "17") if node in got]
+            sheet = Image.new("RGBA", (256 * len(rows[0]), 256 * len(rows)))
+            for y, row in enumerate(rows):
+                for x, image in enumerate(row):
+                    sheet.paste(image.resize((256, 256), Image.Resampling.NEAREST), (256 * x, 256 * y))
             info = PngInfo()
             info.add_text("prompt", json.dumps(api))
             info.add_text("workflow", json.dumps(graph))

@@ -95,6 +95,12 @@ The Solstice examples use Solstice 62M 1.0 (d62-1224) with the ungated Solstice 
 
 - **ControlNet inpaint:** the same nodes erase an area and draw something new there. Every other pixel stays as it was. Details: [example_workflows/README.md#controlnet-inpaint](example_workflows/README.md#controlnet-inpaint)
 
+| ControlNet outline: your drawing, its map, then four seeds; below, with the Isometric LoRA |
+|:---:|
+| [![ControlNet outline: a black line drawing of a cube, its edge map in green and yellow, and four grey stone crates of the same shape, then the same with the Isometric LoRA, with embedded workflow](example_workflows/controlnet-outline.png)](example_workflows/controlnet-outline.png) |
+
+- **ControlNet outline:** draw a plain outline, and the prompt chooses the material. One outline gives a matching set of objects at the same angle and size. Details: [example_workflows/README.md#controlnet-outline](example_workflows/README.md#controlnet-outline)
+
 | ControlNet rough art: your drawing, then four seeds |
 |:---:|
 | [![ControlNet rough art: a flat blue shield shape with a yellow cross, and four finished blue shields with a golden cross, with embedded workflow](example_workflows/controlnet-rough.png)](example_workflows/controlnet-rough.png) |
