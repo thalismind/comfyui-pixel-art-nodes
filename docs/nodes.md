@@ -458,14 +458,14 @@ A 48×48 call handles 2.25 times the pixels of a 32×32 one, and a 64×64 call 4
 
 **What was tested at 48×48.** A small set of common subjects (people, animals, objects, a vehicle, buildings) with two seeds each, looked over by one viewer. The Regular model drew the whole set with all three methods at 0.6, and part of it at other levels: `hires fix` from 0.3 to 0.8, `partial first pass` from 0.45 to 0.8. Turbo 20-step drew a smaller set. No canvas had a repeated subject. The faults seen were one cat with two tails (`direct`) and one sprite with stray pixels (`partial first pass`). The other current model files, T5Gemma-2b fp8 and two LoRAs were tried on one to three sprites each. Not tested: unusual subjects, crowded scenes and most LoRAs. 40×40 and 56×56 had only a quick look, six subjects with one seed on Turbo 20-step: one subject per canvas, but the `direct` pickup truck at 56×56 had a third wheel. The [research page](https://github.com/thalismind/solstice-62m/tree/main/research/stretched-position-encoding) has the 48×48 counts, and the methods we dropped.
 
-**What was tested at 64×64.** 36 prompts (people, creatures, animals, objects, vehicles, buildings) with Prism 60M and `switch_level` 0.6. One viewer, an AI assistant, looked at one sprite per prompt for each method, with the names hidden and the order shuffled. A fault is a repeated subject, an extra part, stray pixels or an object that can't be read:
+**What was tested at 64×64.** 36 prompts (people, creatures, animals, objects, vehicles, buildings) with Prism 60M and `switch_level` 0.6. One viewer, an AI assistant, looked at one sprite per prompt for each method, with the names hidden and the order shuffled. A fault is a repeated subject, an extra part, stray pixels or an object that can't be read. A script also checked for loose pixels:
 
 | Sprites with a fault, of 36 | `direct` | `hires fix` | `partial first pass` |
 |---|---:|---:|---:|
-| Regular | 9 | 0 | 1 |
-| Turbo 20-step | 9 | 4 | 2 |
+| Regular | 9 | 1 | 2 |
+| Turbo 20-step | 11 | 5 | 3 |
 
-A wrong detail carried over from the 32×32 sprite isn't one of these faults. Not tested at 64×64: quality with LoRAs, the other text encoders and other model files.
+With `hires fix` and `partial first pass` on Regular, the only faults were stray pixels, which are easy to erase. A wrong detail carried over from the 32×32 sprite isn't one of these faults. Not tested at 64×64: quality with LoRAs, the other text encoders and other model files.
 
 **Sources.** None of these ideas is new:
 
