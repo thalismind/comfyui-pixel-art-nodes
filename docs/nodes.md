@@ -343,6 +343,7 @@ Example workflow: [controlnet-two](../example_workflows/README.md#controlnet-two
 - **Half strength for both nets** was clearly worse for five of these seven.
 - **Colours you can name** work better in the prompt than through the palette net, when the other net is edge with a filled outline: 85% against 68%.
 - **One picture can feed both nets,** as in the example workflow. Name only the parts that this view shows.
+- **On Regular** we tried three pairs: edge + rough, pose + rough and the new hat. The rates were close to these, but the gain over the better net alone wasn't clear.
 - **Many drawings still miss something,** so draw a few seeds.
 
 **How it works:** each net adds its features to the model at the same three places, so the model reads their sum. This is section 3.4 of the [ControlNet paper](https://arxiv.org/abs/2302.05543) (Zhang, Rao and Agrawala).
