@@ -21,8 +21,8 @@ from comfy.cli_args import args
 
 args.cpu = True
 from pixelart import heads  # noqa: E402
-from pixelart.head_nodes import (BUILTIN, BUILTIN16, Head16Sampler, HeadLoader, HeadSampler,  # noqa: E402
-                                 builtin_source, hub_path)
+from pixelart.head_nodes import (BUILTIN, BUILTIN16, BUILTIN16_ATLAS, Head16Sampler, HeadLoader,  # noqa: E402
+                                 HeadSampler, builtin_source, hub_path)
 from pixelart.nodes import Spec  # noqa: E402
 from test_heads import TinyBackend, save_head, tiny_trunk  # noqa: E402
 
@@ -82,6 +82,28 @@ class Head16LoaderTests(unittest.TestCase):
                          (heads.HUB_REVISION_1211, heads.HUB_FILE, heads.HUB_REPO))
         self.assertEqual(builtin_source(BUILTIN16, "head16-bf16.safetensors", "abc123"),
                          ("abc123", "head16-bf16.safetensors", heads.HUB16_REPO))
+
+    def test_two_16px_heads(self):
+        """Both are in the menu by name, with the earlier entry where it was; each name gives its own file, also in a
+        saved workflow that still holds the other head's pins."""
+        menu = HeadLoader.INPUT_TYPES()["required"]["head"]
+        self.assertEqual(menu[0][:3], [BUILTIN, BUILTIN16, BUILTIN16_ATLAS])
+        self.assertEqual(menu[1]["default"], BUILTIN)
+        self.assertIs(HeadLoader.VALIDATE_INPUTS(BUILTIN16_ATLAS), True)
+        pins = {BUILTIN: (heads.HUB_REVISION, heads.HUB_FILE, heads.HUB_REPO),
+                BUILTIN16: (heads.HUB16_REVISION, heads.HUB16_FILE, heads.HUB16_REPO),
+                BUILTIN16_ATLAS: (heads.HUB16_ATLAS_REVISION, heads.HUB16_ATLAS_FILE, heads.HUB16_REPO)}
+        for name, want in pins.items():
+            self.assertEqual(len(want[0]), 40)   # a commit, not a branch
+            self.assertEqual(builtin_source(name, "", ""), want)
+            for revision, file, _ in pins.values():
+                self.assertEqual(builtin_source(name, file, revision), want)
+        for revision in heads.HUB16_EARLIER:   # a workflow from an earlier release keeps its head, and can switch
+            self.assertEqual(builtin_source(BUILTIN16, heads.HUB16_FILE, revision),
+                             (revision, heads.HUB16_FILE, heads.HUB16_REPO))
+            self.assertEqual(builtin_source(BUILTIN16_ATLAS, heads.HUB16_FILE, revision), pins[BUILTIN16_ATLAS])
+        self.assertEqual(builtin_source(BUILTIN16_ATLAS, "head16-atlas-bf16.safetensors", ""),
+                         (heads.HUB16_ATLAS_REVISION, "head16-atlas-bf16.safetensors", heads.HUB16_REPO))
 
     def test_builtin16_downloads_its_own_repo(self):
         with tempfile.TemporaryDirectory() as root:

@@ -39,6 +39,11 @@ HUB16_REPO = "ThalisAI/solstice-62m-head16"
 HUB16_FILE = "head16.safetensors"
 # Version 1.0, for the d62-1224 model. The d62-1211 beta head is revision 798d65dda7c91942fca9f3c4ce670f232af85faf.
 HUB16_REVISION = "c14cfc088acf090a55c8e6d2a2c740857e0dbede"
+# The second 16 px head in the same repository, trained on sprites drawn at 16 px (Pixel Art Atlas).
+HUB16_ATLAS_FILE = "head16-atlas.safetensors"
+HUB16_ATLAS_REVISION = "579219a21aa7ca659baf28dc25363121b8487dc5"
+# Earlier pins of the first 16 px head, from before the Atlas head was there.
+HUB16_EARLIER = ("47e1780873d93d60920c0a75b21c838a41e008ca", "798d65dda7c91942fca9f3c4ce670f232af85faf")
 
 
 class Head64(nn.Module):

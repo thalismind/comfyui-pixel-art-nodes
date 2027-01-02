@@ -15,12 +15,14 @@ FOLDER = "solstice_heads"
 folder_paths.add_model_folder_path(FOLDER, str(Path(folder_paths.models_dir) / FOLDER))
 BUILTIN = "Solstice 62M 64 px head (Hugging Face)"
 BUILTIN16 = "Solstice 62M 16 px head (Hugging Face)"
+BUILTIN16_ATLAS = "Solstice 62M 16 px Atlas head (Hugging Face)"
 # earlier names of built-in entries, still accepted from saved workflows
 RENAMED = {"Solstice 62M 16 px head (Hugging Face, experimental)": BUILTIN16}
 # built-in entry -> (repository, pinned file, pinned revision)
 BUILTINS = {
     BUILTIN: (heads.HUB_REPO, heads.HUB_FILE, heads.HUB_REVISION),
     BUILTIN16: (heads.HUB16_REPO, heads.HUB16_FILE, heads.HUB16_REVISION),
+    BUILTIN16_ATLAS: (heads.HUB16_REPO, heads.HUB16_ATLAS_FILE, heads.HUB16_ATLAS_REVISION),
 }
 
 
@@ -56,8 +58,10 @@ class HeadLoader:
         "before or after this node apply to the 32 px model and the head draws on top. Draw with Pixel Art Head "
         "Sampler (64 px head) or Pixel Art 16 px Head Sampler (16 px head). The head's kind and size come from its "
         "file. The built-in entries download the head from Hugging Face at hub_revision into models/solstice_heads; "
-        "other entries are your own files in models/solstice_heads. The built-in 16 px entry is the 1.0 (d62-1224) head; "
-        "for the d62-1211 beta model set hub_revision to 798d65dda7c91942fca9f3c4ce670f232af85faf. The built-in 64 px "
+        "other entries are your own files in models/solstice_heads. There are two built-in 16 px heads for "
+        "the 1.0 (d62-1224) Regular model: the 16 px head trained on 32 px sprites reduced to 16 px, and the 16 px Atlas "
+        "head trained on sprites drawn at 16 px, from Pixel Art Atlas. For the d62-1211 beta model pick the 16 px head "
+        "and set hub_revision to 798d65dda7c91942fca9f3c4ce670f232af85faf. The built-in 64 px "
         "entry (experimental) is for the 1.0 (d62-1224) Regular model too; for the d62-1211 model set hub_revision to "
         f"{heads.HUB_REVISION_1211}."
     )
@@ -70,18 +74,20 @@ class HeadLoader:
                 "model": ("PIXEL_MODEL",),
                 "head": ([*BUILTINS, *names], {"default": BUILTIN,
                                                "tooltip": "A head file in models/solstice_heads, or a built-in head "
-                                               "(downloaded on first use): the 64 px head or the 16 px head"}),
+                                               "(downloaded on first use): the 64 px head, the 16 px head (trained on "
+                                               "32 px sprites reduced to 16 px) or the 16 px Atlas head (trained on "
+                                               "sprites drawn at 16 px)"}),
             },
             "optional": {
                 "hub_file": ("STRING", {"default": heads.HUB_FILE,
                                         "tooltip": f"Built-in entries only: the file in the head's repository "
                                         f"({heads.HUB_REPO} or {heads.HUB16_REPO}). Left at the 64 px default "
-                                        "(or empty), the 16 px entry uses its own pinned file."}),
+                                        "(or empty), the 16 px entries use their own pinned files."}),
                 "hub_revision": ("STRING", {"default": heads.HUB_REVISION,
                                             "tooltip": "Built-in entries only: the repository commit to download. A "
                                             "newer head published under the same file name loads by changing this. "
                                             "Each revision gets its own folder. Left at the 64 px default (or empty), "
-                                            "the 16 px entry uses its own pinned revision."}),
+                                            "the 16 px entries use their own pinned revisions."}),
             },
         }
 
@@ -136,12 +142,18 @@ class HeadLoader:
 def builtin_source(entry, hub_file, hub_revision):
     """(revision, file, repository) to download for a built-in entry. The hub_file / hub_revision widgets default to the
     64 px head's pins; for another built-in, those defaults (or empty fields) mean that head's own pins.
+    So do the pins of any other built-in, which a saved workflow keeps when you pick another head in it.
     Workflows saved before the 64 px pin moved hold the earlier default revision, which counts as the default too."""
     repo, pin_file, pin_rev = BUILTINS[entry]
     f, r = (hub_file or "").strip(), (hub_revision or "").strip()
+    others = [pins for name, pins in BUILTINS.items() if name != entry]
+    stale = {rev for _, _, rev in others}
     if entry != BUILTIN:
-        f = pin_file if f in ("", heads.HUB_FILE) else f
-        r = pin_rev if r in ("", heads.HUB_REVISION, heads.HUB_REVISION_1211) else r
+        stale.add(heads.HUB_REVISION_1211)
+    if entry == BUILTIN16_ATLAS:
+        stale.update(heads.HUB16_EARLIER)
+    f = pin_file if f in {file for _, file, _ in others} else f
+    r = pin_rev if r in stale else r
     return r or pin_rev, f or pin_file, repo
 
 
