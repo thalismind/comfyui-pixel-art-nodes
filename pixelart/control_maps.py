@@ -102,6 +102,31 @@ def scribble(sprite):
     return torch.cat([lines, torch.zeros_like(lines), torch.zeros_like(lines)], 1)
 
 
+def fill_drawing(pixels):
+    """A line drawing, RGBA [32, 32, 4] in 0..1 with dark lines on white or transparent -> the same lines around a white fill, on
+    a transparent background, so that edge() and scribble() read it like a sprite. Filled is what the lines close off from the
+    border of the canvas; lines that only touch at a corner count as closed."""
+    line = pixels[..., 3] * (1 - pixels[..., :3].mean(-1)) > 0.5
+    free = np.pad(~line, 1, constant_values=True)
+    outside = np.zeros_like(free)
+    outside[0] = True
+    while True:
+        wider = outside.copy()
+        wider[1:] |= outside[:-1]
+        wider[:-1] |= outside[1:]
+        wider[:, 1:] |= outside[:, :-1]
+        wider[:, :-1] |= outside[:, 1:]
+        wider &= free
+        if (wider == outside).all():
+            break
+        outside = wider
+    inside = ~outside[1:-1, 1:-1]
+    if (inside == line).all():
+        raise ValueError("the line drawing closes off no area: it needs dark lines on white or transparent, and an outline without "
+                         "gaps")
+    return np.concatenate([np.repeat((inside & ~line)[..., None], 3, -1), inside[..., None]], -1).astype(np.float32)
+
+
 def draw_pose(joints):
     """joints [B, 15, 3]: x, y in pixels (0..32) and visible (1), hidden (0.5: drawn at half strength) or absent (0)."""
     joints = joints.float()

@@ -384,6 +384,35 @@ class MapTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no transparent pixels"):
             node.build(torch.ones(1, 32, 32, 4), "edge")
 
+    def test_line_drawing(self):
+        """Black lines on white or on transparent, also enlarged, give the map of the same lines around a white fill."""
+        node, line = ControlNetMap(), torch.zeros(32, 32, dtype=torch.bool)
+        for i in range(10):  # a diamond whose pixels only touch at the corners, with a line across
+            line[[6 + i, 25 - i, 6 + i, 25 - i], [15 - i, 15 - i, 16 + i, 16 + i]] = True
+        line[15, 7:25] = True
+        inside = (line.cumsum(1) > 0) & (line.flip(1).cumsum(1).flip(1) > 0)
+        white = (~line).float()[None, ..., None].expand(-1, -1, -1, 3)
+        filled = torch.cat([white, inside.float()[None, ..., None]], -1)
+        clear = torch.cat([white * 0, line.float()[None, ..., None]], -1)
+        big = white.repeat_interleave(16, 1).repeat_interleave(16, 2)
+        for kind in ("edge", "scribble"):
+            (want,) = node.build(filled, kind)
+            self.assertTrue((want[0, ..., 0][line] == 1).all())
+            for name, source, mask in (("filled", filled, None), ("white", white, torch.zeros(1, 64, 64)), ("clear", clear, None),
+                                       ("big", big, None), ("masked", clear[..., :3], 1 - clear[..., 3])):
+                with self.subTest(kind, drawing=name):
+                    got = node.build(source, kind, mask, line_drawing=True)[0]
+                    torch.testing.assert_close(got, want, rtol=0, atol=0)
+        (hollow,) = node.build(clear, "edge")  # off: read as a sprite, as before
+        self.assertEqual(float(hollow[..., 1].sum()), float(line.sum()))
+        smooth = torch.nn.functional.interpolate(white.permute(0, 3, 1, 2), size=(200, 200), mode="bilinear").permute(0, 2, 3, 1)
+        for message, source, kind, on in (
+            ("without gaps", torch.ones(1, 32, 32, 3), "edge", True), ("without gaps", torch.zeros(1, 32, 32, 3), "edge", True),
+            ("32x32 pixels", smooth, "edge", True), ("not rough", clear, "rough", True), ("turn on line_drawing", white, "edge", False),
+        ):
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                node.build(source, kind, line_drawing=on)
+
     def test_estimators(self):
         """Depth, segmentation and pose call their model once per sprite; a missing package or model says what to do."""
         seen = []
