@@ -29,3 +29,24 @@ teacher: 30 steps, heun
   scribble      identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
   pose          identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
   palette       identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+
+Rough art, added the same day with --kinds rough. Same versions, text, seeds and GPU; draw_controlnet.py with the rough net's code.
+The public d62-1224 Turbo 20-step and Regular safetensors. Seeds 0 to 3, strength 1.2.
+
+Source: example_workflows/controlnet-rough-input.png at 32x32. Prompt: "blue shield with a gold cross, front view".
+map rough         largest difference 0.00 of 255, 0 pixels differ
+student-20-step: 20 steps, euler
+  no net        identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+  rough         identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+teacher: 30 steps, heun
+  no net        identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+  rough         identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+
+Source: a gold key in one flat colour, 32x32. Prompt: "gold key, side view".
+map rough         largest difference 0.00 of 255, 0 pixels differ
+student-20-step: 20 steps, euler
+  no net        identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+  rough         identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+teacher: 30 steps, heun
+  no net        identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+  rough         identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255

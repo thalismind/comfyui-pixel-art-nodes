@@ -67,6 +67,8 @@ def thumb_content(name):
         return image.crop((0, 0, 64, 64))
     if name in ("controlnet", "controlnet-inpaint"):
         return grid(panels(image, 6)[:4], 2)  # the source, its map and two results
+    if name == "controlnet-rough":
+        return grid(panels(image, 5)[:4], 2)  # the placeholder and three results
     if name == "seasons-gradient":
         return grid(panels(image, 8), 4)
     if name in ("turnaround", "enemy-tiers"):

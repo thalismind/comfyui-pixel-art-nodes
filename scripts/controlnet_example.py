@@ -1,10 +1,10 @@
-"""Build the two ControlNet example workflows, and their images from a running ComfyUI.
+"""Build the three ControlNet example workflows, and their images from a running ComfyUI.
 
     PYTHONPATH=path/to/ComfyUI:. python scripts/controlnet_example.py                               # the JSON files
     PYTHONPATH=path/to/ComfyUI:. python scripts/controlnet_example.py --server http://127.0.0.1:8188   # and the PNG
 
-The server needs this pack, and edge.safetensors and inpaint.safetensors in models/controlnet. Each PNG shows the source, its map
-and four results at 8x.
+The server needs this pack, edge, inpaint and rough.safetensors in models/controlnet, and controlnet-rough-input.png in its input
+folder. Each PNG shows the source, its map (a placeholder is its own map) and four results at 8x.
 """
 
 import argparse
@@ -44,6 +44,24 @@ INPAINT_NOTE = """# Draw something new in one area
 - **Your own area**: connect Pixel Art Item Mask or a painted 32x32 mask to `edit_mask`.
 
 Strength 0.6 is what we tested.
+"""
+ROUGH = "controlnet-rough"
+ROUGH_INPUT = "controlnet-rough-input.png"
+ROUGH_NOTE = """# Turn a rough drawing into a sprite
+
+Draw the rough shape in flat colours, and name the colours in the prompt. **Pixel Art ControlNet** makes the model keep the layout and draw the details.
+
+**First**
+- Save `rough.safetensors` from [huggingface.co/ThalisAI/solstice-62m-controlnet](https://huggingface.co/ThalisAI/solstice-62m-controlnet) in `ComfyUI/models/controlnet`, then press R.
+- Copy `example_workflows/controlnet-rough-input.png` to `ComfyUI/input`, or pick your own drawing in **Your placeholder**.
+
+**Your own placeholder**
+- 32x32 pixels with a transparent background. A copy enlarged by a whole number works too.
+- A few flat colours, without an outline or shading.
+
+**Prompt**: the subject with its colours and the view, such as `gold key, side view`.
+
+Strength 1.2 is what we tested. To keep your exact colours, try the Doodle To Sprite example, which redraws the picture without this net.
 """
 
 
@@ -99,23 +117,38 @@ def inpaint_prompt():
     return api
 
 
+def rough_prompt():
+    """A placeholder from a file, in place of the drawn source."""
+    api = api_prompt()
+    for node in ("4", "5", "7"):
+        del api[node]
+    api["3"] = {"class_type": "LoadImage", "inputs": {"image": ROUGH_INPUT}}
+    api["6"]["inputs"] = {"source": ["3", 0], "source_mask": ["3", 1], "kind": "rough"}
+    api["8"]["inputs"].update(control_net="rough.safetensors", strength=1.2)
+    api["9"]["inputs"]["prompt"] = "blue shield with a gold cross, front view"
+    api["11"]["inputs"]["filename_prefix"] = f"{ROUGH}/sprite"
+    return dict(sorted(api.items(), key=lambda item: int(item[0])))
+
+
 def canvas(api, note=NOTE):
     import scripts.game_jam_kit as kit
     from pixelart.nodes import NODE_CLASS_MAPPINGS
 
     kit.TITLES = {"4": "Source sprite", "5": "Draw the source", "6": "Make the map", "7": "Save: map",
                   "8": "Follow the map", "9": "New sprite", "10": "Draw 4 new sprites", "11": "Save: new sprites", "13": "Whole canvas",
-                  "14": "Area to redraw", "15": "Place the area"}
+                  "14": "Area to redraw", "15": "Place the area", "3": "Your placeholder"}
     graph = kit.canvas(api, {**NODE_CLASS_MAPPINGS, **MASKS})
     places = {1: (20, 40), 2: (20, 260), 4: (400, 40), 5: (400, 220), 6: (800, 40), 7: (800, 300), 8: (1200, 40),
-              9: (1200, 240), 10: (1600, 40), 11: (1980, 40), 13: (20, 460), 14: (20, 640), 15: (400, 720)}
+              9: (1200, 240), 10: (1600, 40), 11: (1980, 40), 13: (20, 460), 14: (20, 640), 15: (400, 720), 3: (400, 40)}
     sizes = {"PixelArtClipEncode": [340, 130], "PixelArtModelPicker": [340, 170], "SaveImage": [340, 400],
              "PixelArtTextEncoderLoader": [340, 130], "PixelArtSampler": [340, 430], "PixelArtControlNetMap": [340, 200],
-             "PixelArtControlNet": [340, 140], "SolidMask": [340, 120], "MaskComposite": [340, 150]}
+             "PixelArtControlNet": [340, 140], "LoadImage": [340, 400], "SolidMask": [340, 120], "MaskComposite": [340, 150]}
     for node in graph["nodes"]:
         node["pos"], node["size"] = list(places[node["id"]]), sizes[node["type"]]
         if node["type"] == "PixelArtControlNet":
             node["widgets_values"][0] = api["8"]["inputs"]["control_net"]
+        if node["type"] == "LoadImage":
+            node["widgets_values"] = [ROUGH_INPUT, "image"]
     graph["nodes"].append({
         "id": 12, "type": "MarkdownNote", "pos": [-440, 40], "size": [420, 620], "flags": {},
         "order": len(graph["nodes"]), "mode": 0, "inputs": [], "outputs": [], "properties": {},
@@ -135,13 +168,15 @@ def main():
     from PIL.PngImagePlugin import PngInfo
     from scripts.restyle_examples import results
 
-    for name, api, note in ((NAME, api_prompt(), NOTE), (INPAINT, inpaint_prompt(), INPAINT_NOTE)):
+    for name, api, note in ((NAME, api_prompt(), NOTE), (INPAINT, inpaint_prompt(), INPAINT_NOTE),
+                            (ROUGH, rough_prompt(), ROUGH_NOTE)):
         graph = canvas(api, note)
         (EXAMPLES / f"{name}.json").write_text(json.dumps(graph, indent=2) + "\n")
         (EXAMPLES / "api" / f"{name}.api.json").write_text(json.dumps(api, indent=2) + "\n")
         if a.server:
             got = results(a.server.rstrip("/"), api)  # 20: a preview of node 5, the source
-            row = [*got["20"], *got["7"], *got["11"]]
+            source = [Image.open(EXAMPLES / ROUGH_INPUT)] if name == ROUGH else [*got["20"], *got["7"]]
+            row = [*source, *got["11"]]
             sheet = Image.new("RGBA", (256 * len(row), 256))
             for x, image in enumerate(row):
                 sheet.paste(image.resize((256, 256), Image.Resampling.NEAREST), (256 * x, 0))

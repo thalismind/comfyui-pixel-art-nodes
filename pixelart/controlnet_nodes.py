@@ -22,7 +22,7 @@ class ControlNetMap:
     DESCRIPTION = (
         "Make the map a Solstice ControlNet follows from a finished sprite: its edges, a depth map, its parts "
         "(segmentation), a scribble or a stick figure (pose). inpaint takes the sprite and the area to redraw (edit_mask), "
-        "palette takes colours. Connect it to Pixel Art ControlNet. edge and scribble are "
+        "palette takes colours, and rough takes a placeholder you draw in flat colours. Connect it to Pixel Art ControlNet. edge and scribble are "
         "computed; depth, segmentation and pose download a small model on first use (Depth Anything V2 Small, SAM 2.1 "
         "small, ViTPose++ large). The sprite needs a transparent background. Maps are 32x32 and aren't always right: "
         "look at the map before you blame the net."
@@ -38,7 +38,8 @@ class ControlNetMap:
             "optional": {
                 "source": ("IMAGE", {"tooltip": "The sprite: RGBA (a Sampler's output), or RGB with source_mask (Load "
                                      "Image). A batch gives one map per sprite. Needed for every kind; for palette, "
-                                     "either this (its own main colours are used) or the palette input"}),
+                                     "either this (its own main colours are used) or the palette input. For rough, your "
+                                     "placeholder: flat colours, no outline"}),
                 "source_mask": ("MASK", {"tooltip": "Load Image's MASK (1 = transparent)"}),
                 "map_model": ("STRING", {"default": "", "advanced": True,
                                          "tooltip": "depth, segmentation and pose: empty for the model the nets were "
@@ -94,7 +95,8 @@ class ControlNetMap:
                 raise ValueError("The palette ControlNet needs at least 4 colours, and this sprite has fewer: use the palette input")
             maps = [cm.swatches(colours) for colours in found]
         else:
-            maps = [getattr(cm, kind)(model_space(sprite)) for sprite in sprites]
+            make = cm.drawing if kind == "rough" else getattr(cm, kind)
+            maps = [make(model_space(sprite)) for sprite in sprites]
         return (torch.cat(maps).permute(0, 2, 3, 1).contiguous(),)
 
 
@@ -106,7 +108,8 @@ class ControlNetApply:
         "Draw a new sprite after a map of an old one: put this between Pixel Art Model and the sampler, like a LoRA, and "
         "connect Pixel Art ControlNet Map. Prompt the whole new sprite. Works with the Regular, Guidance and Turbo "
         f"safetensors of Solstice 62M 1.0 in {cn.SUPPORTED}. Save the files from {LINK} in models/controlnet. Strength: "
-        "0.6 for inpaint, edge and depth, 1.2 for segmentation, scribble and palette, 1.0 for pose. An inpaint net works in "
+        "0.6 for inpaint, edge and depth, 1.2 for segmentation, scribble, palette and rough, 1.0 for pose. For rough, name the colours "
+        "in the prompt. An inpaint net works in "
         "Pixel Art Sampler, which then keeps every pixel outside the area."
     )
 
@@ -120,8 +123,8 @@ class ControlNetApply:
                 "map": ("IMAGE", {"tooltip": "From Pixel Art ControlNet Map, or your own 32x32 picture in the same "
                                   "colours. One map for the whole batch, or one per sprite"}),
                 "strength": ("FLOAT", {"default": 0.6, "min": 0.0, "max": 2.0, "step": 0.05,
-                                       "tooltip": "0.6 for inpaint, edge and depth, 1.2 for segmentation, scribble and "
-                                       "palette, 1.0 for pose. Higher follows the map more closely and the prompt less; 0 is off"}),
+                                       "tooltip": "0.6 for inpaint, edge and depth, 1.2 for segmentation, scribble, "
+                                       "palette and rough, 1.0 for pose. Higher follows the map more closely and the prompt less; 0 is off"}),
             }
         }
 

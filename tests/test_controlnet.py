@@ -239,6 +239,13 @@ class NodeTests(unittest.TestCase):
         drawn = self.draw(self.apply(net=net, map=colours, strength=1.2))
         self.assertFalse(torch.equal(drawn, self.draw(self.specs["turbo"])))
 
+    def test_rough_net(self):
+        """The net reads the placeholder itself, 4 channels.."""
+        (placeholder,) = ControlNetMap().build(sprite(2), "rough")
+        net = self.net("rough.safetensors", self.wide(4, 32), kind="rough")
+        drawn = self.draw(self.apply(net=net, map=placeholder, strength=1.2), batch_size=2)
+        self.assertFalse(torch.equal(drawn, self.draw(self.specs["turbo"], batch_size=2)))
+
     def test_wrong_files(self):
         short = {k: v for k, v in self.branch.items() if k != "link_8.weight"}
         wide = {**self.branch, "link_8.weight": torch.zeros(64, 64, 1, 1)}
@@ -300,6 +307,23 @@ class MapTests(unittest.TestCase):
                             ("palette", self.maps["edge"]), ("palette", torch.zeros(1, 32, 32, 4))):
             with self.subTest(kind), self.assertRaisesRegex(ValueError, f"isn't an? {kind} map"):
                 cm.check_map(kind, wrong)
+
+    def test_rough_map(self):
+        """The placeholder comes through exactly, black where clear, also when it was saved enlarged or through a PNG."""
+        source = sprite()
+        source[..., :3][source[..., 3] == 0] = 0.4  # a colour hidden under full transparency
+        want = (source * source[..., 3:]).permute(0, 3, 1, 2)
+        (got,) = ControlNetMap().build(source, "rough")
+        (big,) = ControlNetMap().build(source.repeat_interleave(8, 1).repeat_interleave(8, 2), "rough")
+        for image in (got, big, source):
+            torch.testing.assert_close(cm.check_map("rough", image), want, rtol=0, atol=1e-6)
+        cut = (got * 255).to(torch.uint8).float() / 255
+        torch.testing.assert_close(cm.check_map("rough", cut), want, rtol=0, atol=1.01 / 255)
+        soft = got.clone()
+        soft[0, 10, 10, 3] = 0.5
+        for wrong in (soft, got * 0, self.maps["edge"]):
+            with self.assertRaisesRegex(ValueError, "isn't a rough map"):
+                cm.check_map("rough", wrong)
 
     def test_inpaint_and_palette_inputs(self):
         mask, few = torch.ones(1, 32, 32), Palette(parse_hex("#000000, #ffffff"))

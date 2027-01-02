@@ -160,6 +160,18 @@ VRAM is each workflow's measured peak GPU memory as shipped: the ComfyUI process
 - **Your own sprite:** use Load Image with a transparent PNG, and connect IMAGE to `source` and MASK to `source_mask`. Prompt the whole new sprite.
 - Settings and limits: [docs/nodes.md#inpaint](../docs/nodes.md#inpaint).
 
+## ControlNet rough art
+
+| ControlNet rough art: your drawing, then four seeds |
+| :---: |
+| [![ControlNet rough art: a flat blue shield shape with a yellow cross, and four finished blue shields with a golden cross, with embedded workflow](controlnet-rough.png)](controlnet-rough.png) |
+
+- **Before you run it:** save `rough.safetensors` from [Solstice 62M ControlNet](https://huggingface.co/ThalisAI/solstice-62m-controlnet) into `ComfyUI/models/controlnet/`, and copy [controlnet-rough-input.png](controlnet-rough-input.png) to `ComfyUI/input/`.
+- Load Image opens the drawing, a flat blue shield with a yellow cross, saved at 8×. **Pixel Art ControlNet Map** reads it as 32×32 pixels, and the d62-1224 Turbo 20-step model draws "blue shield with a gold cross, front view" four times (seeds 1 to 4). All four keep the place and size of the shield and its cross. The flat top edge became a curved one.
+- **Your own drawing:** 32×32 pixels with a transparent background, in a few flat colours, without an outline or shading. Name the colours in the prompt.
+- **To keep your exact colours,** try [Doodle To Sprite](#doodle-to-sprite), which needs no ControlNet file. In our test it kept the colours better, but its sprites looked finished less often.
+- Settings, test results and how it works: [docs/nodes.md#rough-art](../docs/nodes.md#rough-art).
+
 ## Idle animation
 
 | Idle animation: frames | Idle animation: GIF |

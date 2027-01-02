@@ -1,0 +1,95 @@
+{
+  "1": {
+    "class_type": "PixelArtModelPicker",
+    "inputs": {
+      "family": "Solstice",
+      "release": "d62-1224",
+      "weight": "safetensors",
+      "student": "student-20-step"
+    }
+  },
+  "2": {
+    "class_type": "PixelArtTextEncoderLoader",
+    "inputs": {
+      "encoder": "Solstice Prism 60M",
+      "allow_download": true
+    }
+  },
+  "3": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "controlnet-rough-input.png"
+    }
+  },
+  "6": {
+    "class_type": "PixelArtControlNetMap",
+    "inputs": {
+      "source": [
+        "3",
+        0
+      ],
+      "source_mask": [
+        "3",
+        1
+      ],
+      "kind": "rough"
+    }
+  },
+  "8": {
+    "class_type": "PixelArtControlNet",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "control_net": "rough.safetensors",
+      "map": [
+        "6",
+        0
+      ],
+      "strength": 1.2
+    }
+  },
+  "9": {
+    "class_type": "PixelArtClipEncode",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "blue shield with a gold cross, front view"
+    }
+  },
+  "10": {
+    "class_type": "PixelArtSampler",
+    "inputs": {
+      "model": [
+        "8",
+        0
+      ],
+      "conditioning": [
+        "9",
+        0
+      ],
+      "seed": 1,
+      "steps": 0,
+      "guidance": 4.0,
+      "preview_every": 0,
+      "batch_size": 4
+    }
+  },
+  "11": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "10",
+        0
+      ],
+      "filename_prefix": "controlnet-rough/sprite"
+    }
+  }
+}

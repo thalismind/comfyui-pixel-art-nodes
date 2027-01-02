@@ -8,9 +8,10 @@ in research/controlnet of github.com/thalismind/solstice-62m: the maps must be e
   pose          15 joints found by ViTPose++, drawn as a stick figure
   inpaint       the sprite with an area erased, and the area
   palette       4 to 16 colours, without any shape or position
+  rough         a placeholder that you draw: flat colours on a transparent background, without an outline
 
-The first five are [B, 3, 32, 32] in 0..1. The net reads 5 channels for inpaint and 125 for palette; between the nodes those
-two travel as RGBA pictures (erased, swatches), and check_map turns them into what the net reads. Depth, segmentation and pose
+The first five are [B, 3, 32, 32] in 0..1. The net reads 5 channels for inpaint, 125 for palette and 4 for rough; between the
+nodes those three travel as RGBA pictures, and check_map turns them into what the net reads. Depth, segmentation and pose
 need transformers and download their model on first use.
 """
 
@@ -21,7 +22,7 @@ from PIL import Image
 
 from .palette import oklab
 
-KINDS = ("edge", "depth", "segmentation", "scribble", "pose", "inpaint", "palette")
+KINDS = ("edge", "depth", "segmentation", "scribble", "pose", "inpaint", "palette", "rough")
 # Hugging Face model and revision for the estimated maps, all Apache-2.0
 MODELS = {
     "depth": ("depth-anything/Depth-Anything-V2-Small-hf", "5426e4f0f36572d16453bbda7a8389317b1bef99"),
@@ -45,6 +46,7 @@ LAYOUT = {
     "pose": "a stick figure in the bone colours listed in docs/nodes.md, full or half strength; black background",
     "inpaint": "RGBA; the sprite outside the area, and magenta at half opacity where it is redrawn",
     "palette": "RGBA; 4 to 16 flat colours, clear elsewhere",
+    "rough": "RGBA; your placeholder in flat colours, clear elsewhere, without soft edges",
 }
 MAGENTA = (1.0, 0.0, 1.0)
 
@@ -269,6 +271,12 @@ def erased(sprite, area):
     return torch.cat([(sprite[:, :3] + 1) / 2 * left + area * torch.tensor(MAGENTA).view(1, 3, 1, 1), left + area / 2], 1)
 
 
+def drawing(sprite):
+    """The rough map: a placeholder [1, 4, 32, 32] in -1..1 -> RGBA in 0..1, black where clear. The net reads it as it is."""
+    inside = shape(sprite)
+    return torch.cat([(sprite[:, :3] + 1) / 2 * inside, inside], 1)
+
+
 def swatches(colours):
     """The palette map as a picture: colours [K, 3] in 0..1, at most 16 -> RGBA [1, 4, 32, 32], 8x8 pixels each."""
     out = torch.zeros(1, 4, 32, 32)
@@ -321,7 +329,7 @@ def held(x):
 
 
 def check_rgba(kind, image):
-    """IMAGE [B, 32, 32, 4] of an inpaint or palette map -> what the net reads."""
+    """IMAGE [B, 32, 32, 4] of an inpaint, palette or rough map -> what the net reads."""
     wrong = ValueError(f"This isn't {'an' if kind == 'inpaint' else 'a'} {kind} map, which this ControlNet needs: {LAYOUT[kind]}. "
                        f"To make one, use Pixel Art ControlNet Map with kind {kind}")
     if image.ndim != 4 or tuple(image.shape[1:]) != (32, 32, 4):
@@ -335,6 +343,11 @@ def check_rgba(kind, image):
             raise wrong
         left = (alpha > 0.5).float() * (1 - area)
         return torch.cat([rgb * left, left, area], 1)
+    if kind == "rough":
+        inside = (alpha > 0.5).float()
+        if not inside.flatten(1).any(1).all() or not ((alpha - inside).abs() <= slack).all():
+            raise wrong
+        return torch.cat([rgb * inside, inside], 1)
     maps = []
     for picture, inside in zip(rgb, alpha[:, 0] > 0.5):
         colours = torch.unique(picture[:, inside].T, dim=0)
@@ -346,8 +359,8 @@ def check_rgba(kind, image):
 
 def check_map(kind, image):
     """IMAGE [B, 32, 32, 3] in the layout of `kind` -> [B, 3, 32, 32]. Anything else is an error: the net would read it as
-    noise. Two levels of 255 are allowed for, so a map may be saved as PNG and loaded again. Inpaint and palette: check_rgba."""
-    if kind in ("inpaint", "palette"):
+    noise. Two levels of 255 are allowed for, so a map may be saved as PNG and loaded again. Inpaint, palette and rough: check_rgba."""
+    if kind in ("inpaint", "palette", "rough"):
         return check_rgba(kind, image)
     if image.ndim != 4 or tuple(image.shape[1:]) != (32, 32, 3):
         size = "x".join(str(n) for n in image.shape[1:])
