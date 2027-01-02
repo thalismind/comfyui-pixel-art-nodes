@@ -1,10 +1,11 @@
-"""Build the three ControlNet example workflows, and their images from a running ComfyUI.
+"""Build the four ControlNet example workflows, and their images from a running ComfyUI.
 
     PYTHONPATH=path/to/ComfyUI:. python scripts/controlnet_example.py                               # the JSON files
     PYTHONPATH=path/to/ComfyUI:. python scripts/controlnet_example.py --server http://127.0.0.1:8188   # and the PNG
 
-The server needs this pack, edge, inpaint and rough.safetensors in models/controlnet, and controlnet-rough-input.png in its input
-folder. Each PNG shows the source, its map (a placeholder is its own map) and four results at 8x.
+The server needs this pack, edge, inpaint and rough.safetensors in models/controlnet, and controlnet-rough-input.png and
+controlnet-two-input.png in its input folder. Each PNG shows the source, its map (a placeholder is its own map) and four results
+at 8x.
 """
 
 import argparse
@@ -62,6 +63,22 @@ Draw the rough shape in flat colours, and name the colours in the prompt. **Pixe
 **Prompt**: the subject with its colours and the view, such as `gold key, side view`.
 
 Strength 1.2 is what we tested. To keep your exact colours, try the Doodle To Sprite example, which redraws the picture without this net.
+"""
+TWO = "controlnet-two"
+TWO_INPUT = "controlnet-two-input.png"
+TWO_NOTE = """# Two ControlNets at once
+
+A small 3D render becomes a sprite. The **edge** net keeps its shape and angle, and the **rough** net puts the colours in the right places. Two **Pixel Art ControlNet** nodes in a row add up.
+
+**First**
+- Save `edge.safetensors` and `rough.safetensors` from [huggingface.co/ThalisAI/solstice-62m-controlnet](https://huggingface.co/ThalisAI/solstice-62m-controlnet) in `ComfyUI/models/controlnet`, then press R.
+- Copy `example_workflows/controlnet-two-input.png` to `ComfyUI/input`, or pick your own render in **Your render**.
+
+**Your own render**: 32x32 pixels with a transparent background, without a dark outline. A copy enlarged by a whole number works too.
+
+**Prompt**: name the colours, the view, and only the parts that this view shows. A door in the prompt is drawn even on a wall that has none.
+
+**Strengths**: edge 0.6 and rough 1.2. Rough up to 1.6 brings the colours a little closer.
 """
 
 
@@ -130,6 +147,21 @@ def rough_prompt():
     return dict(sorted(api.items(), key=lambda item: int(item[0])))
 
 
+def two_prompt():
+    """One picture, two maps, two nets in a chain."""
+    api = rough_prompt()
+    api["3"]["inputs"]["image"] = TWO_INPUT
+    api["13"] = {"class_type": "PixelArtControlNetMap", "inputs": {**api["6"]["inputs"], "kind": "edge"}}
+    api["7"] = {"class_type": "SaveImage", "inputs": {"images": ["13", 0], "filename_prefix": f"{TWO}/map"}}
+    api["14"] = {"class_type": "PixelArtControlNet", "inputs": {
+        "model": ["1", 0], "control_net": "edge.safetensors", "map": ["13", 0], "strength": 0.6}}
+    api["8"]["inputs"]["model"] = ["14", 0]
+    api["9"]["inputs"]["prompt"] = ("small house with cream walls, a red roof, a brown door, small blue windows and a grey chimney, "
+                                    "three-quarter view")
+    api["11"]["inputs"]["filename_prefix"] = f"{TWO}/sprite"
+    return dict(sorted(api.items(), key=lambda item: int(item[0])))
+
+
 def canvas(api, note=NOTE):
     import scripts.game_jam_kit as kit
     from pixelart.nodes import NODE_CLASS_MAPPINGS
@@ -137,18 +169,23 @@ def canvas(api, note=NOTE):
     kit.TITLES = {"4": "Source sprite", "5": "Draw the source", "6": "Make the map", "7": "Save: map",
                   "8": "Follow the map", "9": "New sprite", "10": "Draw 4 new sprites", "11": "Save: new sprites", "13": "Whole canvas",
                   "14": "Area to redraw", "15": "Place the area", "3": "Your placeholder"}
+    if "14" in api and api["14"]["class_type"] == "PixelArtControlNet":
+        kit.TITLES |= {"3": "Your render", "13": "Make the edge map", "14": "1. Follow the edges", "6": "Make the rough map",
+                       "8": "2. Follow the colours", "7": "Save: edge map"}
     graph = kit.canvas(api, {**NODE_CLASS_MAPPINGS, **MASKS})
     places = {1: (20, 40), 2: (20, 260), 4: (400, 40), 5: (400, 220), 6: (800, 40), 7: (800, 300), 8: (1200, 40),
               9: (1200, 240), 10: (1600, 40), 11: (1980, 40), 13: (20, 460), 14: (20, 640), 15: (400, 720), 3: (400, 40)}
     sizes = {"PixelArtClipEncode": [340, 130], "PixelArtModelPicker": [340, 170], "SaveImage": [340, 400],
              "PixelArtTextEncoderLoader": [340, 130], "PixelArtSampler": [340, 430], "PixelArtControlNetMap": [340, 200],
              "PixelArtControlNet": [340, 140], "LoadImage": [340, 400], "SolidMask": [340, 120], "MaskComposite": [340, 150]}
+    if "14" in api and api["14"]["class_type"] == "PixelArtControlNet":  # two nets, one above the other
+        places |= {13: (800, 40), 7: (800, 300), 14: (1200, 40), 6: (800, 740), 8: (1200, 740), 9: (1200, 240)}
     for node in graph["nodes"]:
         node["pos"], node["size"] = list(places[node["id"]]), sizes[node["type"]]
         if node["type"] == "PixelArtControlNet":
-            node["widgets_values"][0] = api["8"]["inputs"]["control_net"]
+            node["widgets_values"][0] = api[str(node["id"])]["inputs"]["control_net"]
         if node["type"] == "LoadImage":
-            node["widgets_values"] = [ROUGH_INPUT, "image"]
+            node["widgets_values"] = [api["3"]["inputs"]["image"], "image"]
     graph["nodes"].append({
         "id": 12, "type": "MarkdownNote", "pos": [-440, 40], "size": [420, 620], "flags": {},
         "order": len(graph["nodes"]), "mode": 0, "inputs": [], "outputs": [], "properties": {},
@@ -169,13 +206,14 @@ def main():
     from scripts.restyle_examples import results
 
     for name, api, note in ((NAME, api_prompt(), NOTE), (INPAINT, inpaint_prompt(), INPAINT_NOTE),
-                            (ROUGH, rough_prompt(), ROUGH_NOTE)):
+                            (ROUGH, rough_prompt(), ROUGH_NOTE), (TWO, two_prompt(), TWO_NOTE)):
         graph = canvas(api, note)
         (EXAMPLES / f"{name}.json").write_text(json.dumps(graph, indent=2) + "\n")
         (EXAMPLES / "api" / f"{name}.api.json").write_text(json.dumps(api, indent=2) + "\n")
         if a.server:
             got = results(a.server.rstrip("/"), api)  # 20: a preview of node 5, the source
-            source = [Image.open(EXAMPLES / ROUGH_INPUT)] if name == ROUGH else [*got["20"], *got["7"]]
+            file = {ROUGH: ROUGH_INPUT, TWO: TWO_INPUT}.get(name)
+            source = [*([Image.open(EXAMPLES / file)] if file else got["20"]), *got.get("7", [])]
             row = [*source, *got["11"]]
             sheet = Image.new("RGBA", (256 * len(row), 256))
             for x, image in enumerate(row):

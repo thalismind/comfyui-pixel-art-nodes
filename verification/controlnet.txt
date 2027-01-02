@@ -50,3 +50,16 @@ student-20-step: 20 steps, euler
 teacher: 30 steps, heun
   no net        identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
   rough         identical pixels 100.00%  over 8 levels  0.00%  largest 0 of 255
+
+Two nets in one drawing, 2027-01-01, with --pairs edge+rough pose+inpaint. Same versions and GPU; code of the
+Solstice repository at 71350c0. The public d62-1224 Turbo 20-step and Regular safetensors, Solstice Prism 60M, seeds 0 to 3, each net
+at the card's strength. Source: a knight sprite, 32x32. Prompt: "knight in silver armour wearing a golden crown, front view".
+student-20-step: 20 steps, euler
+  no net, edge, rough, inpaint, pose    identical pixels 100.00%  largest 0 of 255
+  edge+rough                            identical pixels 100.00%  largest 0 of 255
+  pose+inpaint                          identical pixels 100.00%  largest 0 of 255
+teacher: 30 steps, heun
+  no net, edge, rough, inpaint, pose    identical pixels 100.00%  largest 0 of 255
+  edge+rough                            identical pixels 100.00%  largest 0 of 255
+  pose+inpaint                          identical pixels 100.00%  largest 0 of 255
+start and end, with cuda_graph on and off: largest difference 0 of 255

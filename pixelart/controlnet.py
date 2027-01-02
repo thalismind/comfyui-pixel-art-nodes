@@ -30,11 +30,14 @@ INPAINT_CHANNELS = 5
 
 @dataclass(frozen=True, eq=False)  # compared by identity: the map is a tensor
 class ControlNet:
-    """One applied net: its file, its strength and its map [1 or B, channels, 32, 32] in 0..1."""
+    """One applied net: its file, its strength, its map [1 or B, channels, 32, 32] in 0..1, and the part of the drawing it
+    works in (0 is pure noise, 1 the finished sprite)."""
 
     path: Path
     strength: float
     map: torch.Tensor
+    start: float = 0.0
+    end: float = 1.0
 
 
 def keep_rest(controls):
@@ -120,17 +123,28 @@ def load_branch(model, path):
 
 
 class Controls:
-    """The nets applied to one loaded model. features() runs them all and adds them up, each at its own strength."""
+    """The nets applied to one loaded model. features() runs them, each at its own strength; the model adds them up. at(t)
+    picks the ones that work at that time."""
 
     def __init__(self, model, controls, device):
         self.nets = [(load_branch(model, c.path).to(device), c.map.to(device), c.strength) for c in controls]
+        self.spans = [(c.start, c.end) for c in controls]
+        self.working = (True,) * len(self.nets)
+
+    def at(self, t):
+        """Call before every forward. t: 1 is pure noise, 0 the finished sprite. Returns which nets work, for cuda_graph."""
+        done = 1 - float(t) + 1e-6
+        self.working = tuple(start <= done and (done < end or end >= 1) for start, end in self.spans)
+        return self.working
 
     def features(self, x, t, pool, tokens, mask, sc=None):
-        total = None
-        for branch, drawn, strength in self.nets:
+        """For each working net, its 32x32, 16x16 and 8x8 features."""
+        found = []
+        for (branch, drawn, strength), working in zip(self.nets, self.working):
+            if not working:
+                continue
             if len(drawn) not in (1, len(x)):
                 raise ValueError(f"The ControlNet has {len(drawn)} maps for a batch of {len(x)} sprites: give one map, or "
                                  "one for each sprite")
-            found = [v * strength for v in branch(drawn.to(x).expand(len(x), -1, -1, -1), x, t, pool, tokens, mask, sc)]
-            total = found if total is None else [a + b for a, b in zip(total, found)]
-        return total
+            found.append([v * strength for v in branch(drawn.to(x).expand(len(x), -1, -1, -1), x, t, pool, tokens, mask, sc)])
+        return found

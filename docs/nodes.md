@@ -307,8 +307,31 @@ The easiest start is to save a map from Pixel Art ControlNet Map, change it in a
 - **`strength`:** higher follows the map more closely and the prompt less. 0 is off and gives exactly the sprite without the net.
 - **Batches:** one map serves the whole batch. With one map per sprite, set the sampler's `batch_size` to the same number.
 - **Works with** the Regular, Guidance and Turbo safetensors of Solstice 62M 1.0 (bf16 and fp8 too), every Solstice text encoder, LoRAs on either side of it, guides, palettes and `cuda_graph`, in Pixel Art Sampler, Item Set Sampler, Edit, Inpaint and NPC Crowd (the inpaint net: Pixel Art Sampler).
-- **Two nets** can be chained, each with its own map. They add up. We haven't tested how well that draws; start with lower strengths.
+- **Two or more nets:** put one Pixel Art ControlNet after another, each with its own map and `strength`. They add up. Their order changes next to nothing. Only one of them can be an inpaint net.
+- **`start` and `end`** (advanced): the part of the drawing in which the net works, from 0 (the first step) to 1 (the last). The defaults, 0 and 1, are all of it.
 - **Stops with an error on** the beta (d62-1211) and older models, ONNX, Nyx, Flare, the 64 px and 16 px heads, the BNS and fitted schedules, and nodes that draw larger canvases or sets of their own, such as Tileset, Region Grid, Outpaint, 48 px, Turnaround and Walk Cycle. ControlNets for other models don't fit either.
+
+### Two ControlNets at once
+
+Example workflow: [controlnet-two](../example_workflows/README.md#controlnet-two-at-once). Start with each net's usual strength from the table above. We tested seven pairs with Turbo 20-step and Solstice Prism 60M. A drawing counts when the subject is right and it keeps both maps:
+
+| Nets | First alone | Second alone | Both |
+|---|---:|---:|---:|
+| inpaint + pose, a new hat on a posed character | 47% | 54% | 60% |
+| inpaint + pose, a new body under the same head | 22% | 54% | 52% |
+| edge + rough | 33% | 0% | 42% |
+| pose + rough | 35% | 30% | 56% |
+| scribble + palette | 41% | 2% | 47% |
+| edge (filled outline) + palette | 55% | 3% | 68% |
+| depth + segmentation | 35% | 37% | 38% |
+
+- **Pair nets that control different things,** such as the shape and the colours. Depth and segmentation both describe the shape, and together they did no clearly better than either alone.
+- **Half strength for both nets** was clearly worse for five of these seven.
+- **Colours you can name** work better in the prompt than through the palette net, when the other net is edge with a filled outline: 85% against 68%.
+- **One picture can feed both nets,** as in the example workflow. Name only the parts that this view shows.
+- **Many drawings still miss something,** so draw a few seeds.
+
+**How it works:** each net adds its features to the model at the same three places, so the model reads their sum. This is section 3.4 of the [ControlNet paper](https://arxiv.org/abs/2302.05543) (Zhang, Rao and Agrawala).
 
 ### What to expect
 

@@ -1,0 +1,600 @@
+{
+  "last_node_id": 14,
+  "last_link_id": 14,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "PixelArtModelPicker",
+      "pos": [
+        20,
+        40
+      ],
+      "size": [
+        340,
+        170
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "PIXEL_MODEL",
+          "type": "PIXEL_MODEL",
+          "links": [
+            3,
+            8
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtModelPicker"
+      },
+      "widgets_values": [
+        "Solstice",
+        "d62-1224",
+        "safetensors",
+        "student-20-step"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "PixelArtTextEncoderLoader",
+      "pos": [
+        20,
+        260
+      ],
+      "size": [
+        340,
+        130
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtTextEncoderLoader"
+      },
+      "widgets_values": [
+        "Solstice Prism 60M",
+        "default",
+        true
+      ]
+    },
+    {
+      "id": 3,
+      "type": "LoadImage",
+      "pos": [
+        400,
+        40
+      ],
+      "size": [
+        340,
+        400
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            1,
+            5
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": [
+            2,
+            6
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "controlnet-two-input.png",
+        "image"
+      ],
+      "title": "Your render"
+    },
+    {
+      "id": 6,
+      "type": "PixelArtControlNetMap",
+      "pos": [
+        800,
+        740
+      ],
+      "size": [
+        340,
+        200
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "IMAGE",
+          "link": 1
+        },
+        {
+          "name": "source_mask",
+          "type": "MASK",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "map",
+          "type": "IMAGE",
+          "links": [
+            11
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtControlNetMap"
+      },
+      "widgets_values": [
+        "rough",
+        "",
+        true
+      ],
+      "title": "Make the rough map"
+    },
+    {
+      "id": 9,
+      "type": "PixelArtClipEncode",
+      "pos": [
+        1200,
+        240
+      ],
+      "size": [
+        340,
+        130
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 3
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "PIXEL_CONDITION",
+          "type": "PIXEL_CONDITION",
+          "links": [
+            13
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtClipEncode"
+      },
+      "widgets_values": [
+        "small house with cream walls, a red roof, a brown door, small blue windows and a grey chimney, three-quarter view"
+      ],
+      "title": "New sprite"
+    },
+    {
+      "id": 13,
+      "type": "PixelArtControlNetMap",
+      "pos": [
+        800,
+        40
+      ],
+      "size": [
+        340,
+        200
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "IMAGE",
+          "link": 5
+        },
+        {
+          "name": "source_mask",
+          "type": "MASK",
+          "link": 6
+        }
+      ],
+      "outputs": [
+        {
+          "name": "map",
+          "type": "IMAGE",
+          "links": [
+            7,
+            9
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtControlNetMap"
+      },
+      "widgets_values": [
+        "edge",
+        "",
+        true
+      ],
+      "title": "Make the edge map"
+    },
+    {
+      "id": 7,
+      "type": "SaveImage",
+      "pos": [
+        800,
+        300
+      ],
+      "size": [
+        340,
+        400
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 7
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "controlnet-two/map"
+      ],
+      "title": "Save: edge map"
+    },
+    {
+      "id": 14,
+      "type": "PixelArtControlNet",
+      "pos": [
+        1200,
+        40
+      ],
+      "size": [
+        340,
+        140
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 8
+        },
+        {
+          "name": "map",
+          "type": "IMAGE",
+          "link": 9
+        }
+      ],
+      "outputs": [
+        {
+          "name": "PIXEL_MODEL",
+          "type": "PIXEL_MODEL",
+          "links": [
+            10
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtControlNet"
+      },
+      "widgets_values": [
+        "edge.safetensors",
+        0.6,
+        0.0,
+        1.0
+      ],
+      "title": "1. Follow the edges"
+    },
+    {
+      "id": 8,
+      "type": "PixelArtControlNet",
+      "pos": [
+        1200,
+        740
+      ],
+      "size": [
+        340,
+        140
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 10
+        },
+        {
+          "name": "map",
+          "type": "IMAGE",
+          "link": 11
+        }
+      ],
+      "outputs": [
+        {
+          "name": "PIXEL_MODEL",
+          "type": "PIXEL_MODEL",
+          "links": [
+            12
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtControlNet"
+      },
+      "widgets_values": [
+        "rough.safetensors",
+        1.2,
+        0.0,
+        1.0
+      ],
+      "title": "2. Follow the colours"
+    },
+    {
+      "id": 10,
+      "type": "PixelArtSampler",
+      "pos": [
+        1600,
+        40
+      ],
+      "size": [
+        340,
+        430
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "PIXEL_MODEL",
+          "link": 12
+        },
+        {
+          "name": "conditioning",
+          "type": "PIXEL_CONDITION",
+          "link": 13
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rgba",
+          "type": "IMAGE",
+          "links": [
+            14
+          ]
+        },
+        {
+          "name": "transparency",
+          "type": "MASK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PixelArtSampler"
+      },
+      "widgets_values": [
+        1,
+        "fixed",
+        0,
+        4.0,
+        0,
+        "checkpoint",
+        "pixel_art_uniform",
+        1.0,
+        false,
+        0,
+        4
+      ],
+      "title": "Draw 4 new sprites"
+    },
+    {
+      "id": 11,
+      "type": "SaveImage",
+      "pos": [
+        1980,
+        40
+      ],
+      "size": [
+        340,
+        400
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 14
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "controlnet-two/sprite"
+      ],
+      "title": "Save: new sprites"
+    },
+    {
+      "id": 12,
+      "type": "MarkdownNote",
+      "pos": [
+        -440,
+        40
+      ],
+      "size": [
+        420,
+        620
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "title": "How to use",
+      "widgets_values": [
+        "# Two ControlNets at once\n\nA small 3D render becomes a sprite. The **edge** net keeps its shape and angle, and the **rough** net puts the colours in the right places. Two **Pixel Art ControlNet** nodes in a row add up.\n\n**First**\n- Save `edge.safetensors` and `rough.safetensors` from [huggingface.co/ThalisAI/solstice-62m-controlnet](https://huggingface.co/ThalisAI/solstice-62m-controlnet) in `ComfyUI/models/controlnet`, then press R.\n- Copy `example_workflows/controlnet-two-input.png` to `ComfyUI/input`, or pick your own render in **Your render**.\n\n**Your own render**: 32x32 pixels with a transparent background, without a dark outline. A copy enlarged by a whole number works too.\n\n**Prompt**: name the colours, the view, and only the parts that this view shows. A door in the prompt is drawn even on a wall that has none.\n\n**Strengths**: edge 0.6 and rough 1.2. Rough up to 1.6 brings the colours a little closer.\n"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      3,
+      0,
+      6,
+      0,
+      "IMAGE"
+    ],
+    [
+      2,
+      3,
+      1,
+      6,
+      1,
+      "MASK"
+    ],
+    [
+      3,
+      1,
+      0,
+      9,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      4,
+      2,
+      0,
+      9,
+      1,
+      "CLIP"
+    ],
+    [
+      5,
+      3,
+      0,
+      13,
+      0,
+      "IMAGE"
+    ],
+    [
+      6,
+      3,
+      1,
+      13,
+      1,
+      "MASK"
+    ],
+    [
+      7,
+      13,
+      0,
+      7,
+      0,
+      "IMAGE"
+    ],
+    [
+      8,
+      1,
+      0,
+      14,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      9,
+      13,
+      0,
+      14,
+      1,
+      "IMAGE"
+    ],
+    [
+      10,
+      14,
+      0,
+      8,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      11,
+      6,
+      0,
+      8,
+      1,
+      "IMAGE"
+    ],
+    [
+      12,
+      8,
+      0,
+      10,
+      0,
+      "PIXEL_MODEL"
+    ],
+    [
+      13,
+      9,
+      0,
+      10,
+      1,
+      "PIXEL_CONDITION"
+    ],
+    [
+      14,
+      10,
+      0,
+      11,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

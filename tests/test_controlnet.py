@@ -113,9 +113,9 @@ class NodeTests(unittest.TestCase):
         save_file(state or self.branch, self.dir / name, metadata={k: v for k, v in {**BASE, **meta}.items() if v})
         return name
 
-    def apply(self, model="turbo", net="edge.safetensors", map=None, strength=0.6):
+    def apply(self, model="turbo", net="edge.safetensors", map=None, strength=0.6, **more):
         model = self.specs[model] if isinstance(model, str) else model
-        return ControlNetApply().apply(model, net, self.map if map is None else map, strength)[0]
+        return ControlNetApply().apply(model, net, self.map if map is None else map, strength, **more)[0]
 
     def draw(self, model, **kw):
         with patch("comfy.utils.ProgressBar"):
@@ -162,6 +162,35 @@ class NodeTests(unittest.TestCase):
             torch.testing.assert_close(value, branches[1][key], rtol=0, atol=0)
         twice = self.draw(self.apply(self.apply(strength=0.3), strength=0.3))
         torch.testing.assert_close(twice, one, atol=0.01, rtol=0)
+
+    def test_two_kinds_and_the_part_of_the_drawing(self):
+        """An edge and a rough net add up in either order, and start and end give each its own steps, with cuda_graph's key."""
+        (placeholder,) = ControlNetMap().build(sprite(), "rough")
+        net = self.net("rough.safetensors", self.wide(4, 32), kind="rough")
+        rough = lambda m, **more: self.apply(m, net=net, map=placeholder, strength=1.2, **more)  # noqa: E731
+        both = self.draw(rough(self.apply()))
+        torch.testing.assert_close(both, self.draw(self.apply(rough(self.specs["turbo"]))), atol=0.01, rtol=0)
+        for one in (self.apply(), rough(self.specs["turbo"])):
+            self.assertFalse(torch.equal(both, self.draw(one)))
+        torch.testing.assert_close(self.draw(self.apply(start=0.0, end=1.0)), self.draw(self.apply()), rtol=0, atol=0)
+        half = self.draw(rough(self.apply(), end=0.5))
+        self.assertFalse(torch.equal(half, both) or torch.equal(half, self.draw(self.apply())))
+        controls = _checked_backend(rough(self.apply(), start=0.25, end=0.5), 0, False, controlnet=True).controls
+        self.assertEqual([controls.at(t) for t in (1.0, 0.75, 0.55, 0.5, 0.05)],
+                         [(True, False), (True, True), (True, True), (True, False), (True, False)])
+        with self.assertRaisesRegex(ValueError, "must be after start"):
+            self.apply(start=0.5, end=0.5)
+
+    def test_inpaint_with_another_net(self):
+        source, mask = sprite(), torch.zeros(1, 32, 32)
+        mask[:, 4:14, 6:24] = 1
+        alone = self.draw(self.inpaint(source, mask))
+        for spec in (self.apply(self.inpaint(source, mask)), self.inpaint(source, mask, model=self.apply())):
+            drawn = self.draw(spec)
+            torch.testing.assert_close(drawn[0][mask[0] == 0], source[0][mask[0] == 0], rtol=0, atol=0.51 / 255)
+            self.assertFalse(torch.equal(drawn, alone))
+        with self.assertRaisesRegex(ValueError, "Only one inpaint"):
+            self.inpaint(source, mask, model=self.inpaint(source, mask))
 
     def test_edit_inpaint_and_autoguidance(self):
         edit = dict(mode="sdedit", strength=0.7, eta=0.9, eta_steps=1, gamma=0.5, seed=1, steps=0, guidance=4.0, preview_every=0)

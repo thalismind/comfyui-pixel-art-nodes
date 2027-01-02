@@ -110,7 +110,8 @@ class ControlNetApply:
         f"safetensors of Solstice 62M 1.0 in {cn.SUPPORTED}. Save the files from {LINK} in models/controlnet. Strength: "
         "0.6 for inpaint, edge and depth, 1.2 for segmentation, scribble, palette and rough, 1.0 for pose. For rough, name the colours "
         "in the prompt. An inpaint net works in "
-        "Pixel Art Sampler, which then keeps every pixel outside the area."
+        "Pixel Art Sampler, which then keeps every pixel outside the area. To use two nets, connect a second one of these after "
+        "the first: they add up."
     )
 
     @classmethod
@@ -125,16 +126,27 @@ class ControlNetApply:
                 "strength": ("FLOAT", {"default": 0.6, "min": 0.0, "max": 2.0, "step": 0.05,
                                        "tooltip": "0.6 for inpaint, edge and depth, 1.2 for segmentation, scribble, "
                                        "palette and rough, 1.0 for pose. Higher follows the map more closely and the prompt less; 0 is off"}),
-            }
+            },
+            "optional": {
+                "start": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.05, "advanced": True,
+                                    "tooltip": "The net joins in after this part of the drawing. 0: from the start"}),
+                "end": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.05, "advanced": True,
+                                  "tooltip": "The net stops after this part of the drawing. 1: never"}),
+            },
         }
 
-    def apply(self, model, control_net, map, strength):
+    def apply(self, model, control_net, map, strength, start=0.0, end=1.0):
         if model.family != "Solstice" or model.path.suffix == ".onnx":
             raise ValueError("Pixel Art ControlNet needs a Solstice safetensors model, not Nyx or an ONNX graph")
         path = folder_paths.get_full_path_or_raise("controlnet", control_net)
         kind, release = cn.read_kind(path)
         cn.check_release(model.path, path, release)
         drawn = cm.check_map(kind, map)
+        if not start < end:
+            raise ValueError(f"end ({end:g}) must be after start ({start:g}): they are parts of the drawing, from 0 to 1")
         if not strength:
             return (model,)
-        return (replace(model, controls=(*model.controls, cn.ControlNet(path, strength, drawn))),)
+        if kind == "inpaint" and cn.keep_rest(model.controls):
+            raise ValueError("Only one inpaint ControlNet at a time: each keeps everything outside its own area. Give one net "
+                             "both areas in edit_mask")
+        return (replace(model, controls=(*model.controls, cn.ControlNet(path, strength, drawn, start, end))),)

@@ -101,6 +101,12 @@ The Solstice examples use Solstice 62M 1.0 (d62-1224) with the ungated Solstice 
 
 - **ControlNet rough art:** draw the rough shape in flat colours, name the colours in the prompt, and the same nodes draw a finished sprite with that layout. Details: [example_workflows/README.md#controlnet-rough-art](example_workflows/README.md#controlnet-rough-art)
 
+| Two ControlNets: a 3D render, its edge map, then four seeds |
+|:---:|
+| [![ControlNet, two at once: a small 3D render of a house with a red roof, its edge map in green and yellow, and four pixel-art houses with the same shape and angle, with embedded workflow](example_workflows/controlnet-two.png)](example_workflows/controlnet-two.png) |
+
+- **Two ControlNets at once:** the edge net keeps the shape of a small 3D render, and the rough net puts its colours in the right places. Details: [example_workflows/README.md#controlnet-two-at-once](example_workflows/README.md#controlnet-two-at-once)
+
 | Idle animation: frames | Idle animation: GIF |
 |:---:|:---:|
 | [![Pixel Art Idle Animation: a black cat sitting, four frames: the base twice, the upper body 1 px lower, then the same with its eyes closed, with embedded workflow](example_workflows/idle-animation.png)](example_workflows/idle-animation.png) | ![Pixel Art Idle Animation: the black cat loop as an animated GIF at 6 fps](example_workflows/idle-animation.gif) |

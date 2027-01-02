@@ -160,10 +160,11 @@ class Native:
         tokens, mask, pool = condition
         tt = x.new_full((x.shape[0],), t)  # one per row, as in generate.py, so batches work
         w = x.new_full((x.shape[0],), guidance) if self.guided and self.family != "Nyx" else None
+        working = None if self.controls is None else self.controls.at(t)
         if not self.cuda_graph or ropes is not None:
             return self._forward(x, tt, pool, tokens, mask, w, sc, ropes)
         inputs = [x, tt, pool, tokens, mask, w, sc]
-        key = tuple(None if v is None else (tuple(v.shape), v.dtype) for v in inputs)
+        key = (working, *(None if v is None else (tuple(v.shape), v.dtype) for v in inputs))
         if key not in self.graphs:
             static = [None if v is None else v.detach().clone().contiguous() for v in inputs]
             stream = torch.cuda.Stream(self.device)

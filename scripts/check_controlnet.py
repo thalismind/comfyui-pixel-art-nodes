@@ -1,6 +1,7 @@
 """Compare the ControlNet nodes with the Solstice repository's own draw_controlnet.py: same source, prompt, seeds and
 strength, for all eight nets, on Turbo and on Regular. Inpaint redraws --box; palette takes the source's own main colours;
-rough reads the source as if it were a placeholder. --kinds: only these. Put a ComfyUI checkout on PYTHONPATH.
+rough reads the source as if it were a placeholder. --kinds: only these. --pairs: also two nets at once, such as edge+rough, with
+two ControlNet nodes in a chain. Put a ComfyUI checkout on PYTHONPATH.
 
     PYTHONPATH=path/to/ComfyUI:. python scripts/check_controlnet.py --solstice path/to/solstice-62m \
         --nets path/to/solstice-62m-controlnet --source sprite.png --prompt "ship made of pink flowers, side view" \
@@ -33,6 +34,7 @@ def main():
     p.add_argument("--checkpoints", type=Path, nargs="+", required=True)
     p.add_argument("--box", type=int, nargs=4, default=(0, 0, 32, 13), help="inpaint's area: left, top, right, bottom")
     p.add_argument("--kinds", nargs="+", choices=STRENGTHS, default=list(STRENGTHS))
+    p.add_argument("--pairs", nargs="*", default=[])
     p.add_argument("--map-models", type=Path)
     p.add_argument("--encoder", default="Solstice Prism 60M")
     p.add_argument("--seeds", type=int, default=4)
@@ -77,7 +79,7 @@ def main():
         """got: a node's IMAGE. want: the same sprites as upstream writes them, uint8."""
         got = (got * 255).round().to(torch.uint8).numpy().astype(int)
         gap = np.abs(got - want.astype(int)).max(-1)
-        print(f"  {label:13s} identical pixels {100 * (gap == 0).mean():6.2f}%  over 8 levels {100 * (gap > 8).mean():5.2f}%  "
+        print(f"  {label:20s} identical pixels {100 * (gap == 0).mean():6.2f}%  over 8 levels {100 * (gap > 8).mean():5.2f}%  "
               f"largest {gap.max()} of 255", flush=True)
 
     class Encoder:  # the nodes' own text, so that the comparison is of the image model
@@ -110,21 +112,27 @@ def main():
         backend = D.G.TorchBackend(str(path), device)
         print(f"{path.stem}: {backend.steps} steps, {backend.sampler}")
         rows = [torch.cat([pixels, *[torch.cat([m, torch.ones_like(m[..., :4 - m.shape[-1]])], -1) for m in maps.values()]])]
-        for kind in a.kinds:
-            strength = STRENGTHS[kind]
+        for name in [*a.kinds, *a.pairs]:
+            *before, kind = name.split("+")
+            others, model = [], spec
+            for k in before:
+                others.append(C.load(backend.model, a.nets / f"{k}.safetensors"))
+                others[-1].map, others[-1].strength = upstream(k).expand(a.seeds, -1, -1, -1), STRENGTHS[k]
             control = C.load(backend.model, a.nets / f"{kind}.safetensors")
             more = {"area": area} if kind == "inpaint" else {}
-            drawn = D.compare(backend, Encoder(), control, a.prompt, source, upstream(kind), a.seeds, 0, strength=strength, **more)
-            control.remove()
+            drawn = D.compare(backend, Encoder(), control, a.prompt, source, upstream(kind), a.seeds, 0, strength=STRENGTHS[kind], **more)
+            for net in (control, *others):
+                net.remove()
             with patch("folder_paths.get_full_path_or_raise", side_effect=lambda _, name: str(a.nets / name)):
-                (model,) = ControlNetApply().apply(spec, f"{kind}.safetensors", maps[kind], strength)
+                for k in (*before, kind):
+                    (model,) = ControlNetApply().apply(model, f"{k}.safetensors", maps[k], STRENGTHS[k])
             draw = lambda m: Sampler().generate(m, condition, 0, 0, 4.0, 0, batch_size=a.seeds)[0]  # noqa: E731
             if len(rows) == 1:
                 plain = draw(spec)
                 show("no net", plain, u8(drawn["plain prompt"]))
                 rows.append(plain)
             image_ = draw(model)
-            show(kind, image_, u8(drawn["ControlNet"]))
+            show(name, image_, u8(drawn["ControlNet"]))
             rows.append(image_)
             free_loaded()
         if a.out:

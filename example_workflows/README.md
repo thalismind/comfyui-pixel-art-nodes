@@ -172,6 +172,17 @@ VRAM is each workflow's measured peak GPU memory as shipped: the ComfyUI process
 - **To keep your exact colours,** try [Doodle To Sprite](#doodle-to-sprite), which needs no ControlNet file. In our test it kept the colours better, but its sprites looked finished less often.
 - Settings, test results and how it works: [docs/nodes.md#rough-art](../docs/nodes.md#rough-art).
 
+## ControlNet two at once
+
+| Two ControlNets: a 3D render, its edge map, then four seeds |
+| :---: |
+| [![ControlNet, two at once: a small 3D render of a house with a red roof, its edge map in green and yellow, and four pixel-art houses with the same shape and angle, with embedded workflow](controlnet-two.png)](controlnet-two.png) |
+
+- **Before you run it:** save `edge.safetensors` and `rough.safetensors` from [Solstice 62M ControlNet](https://huggingface.co/ThalisAI/solstice-62m-controlnet) into `ComfyUI/models/controlnet/`, and copy [controlnet-two-input.png](controlnet-two-input.png) to `ComfyUI/input/`.
+- Load Image opens a 32×32 render of a simple 3D house, saved at 8×. Two **Pixel Art ControlNet Map** nodes read it, one as edges and one as rough art. Two **Pixel Art ControlNet** nodes in a row add both nets to the d62-1224 Turbo 20-step model, edge at 0.6 and rough at 1.2.
+- **Name only the parts that this view shows,** and the view.
+- Which pairs help and which don't: [docs/nodes.md#two-controlnets-at-once](../docs/nodes.md#two-controlnets-at-once).
+
 ## Idle animation
 
 | Idle animation: frames | Idle animation: GIF |
